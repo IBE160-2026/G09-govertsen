@@ -25,11 +25,11 @@ This PRD turns the PTS product brief into requirements that architecture, UX, ep
 **How to read it:**
 
 - **Glossary.** Every domain term is defined once in §3 and used verbatim everywhere else.
-- **Requirement IDs.** Features (§4) carry globally numbered requirements, FR-1 … FR-32. IDs are stable and never renumbered. FRs are grouped by feature, so numbers are not always in order: FR-28, FR-29 and FR-31 sit in §4.1, and FR-30 in §4.3. A range such as "FR-11 … FR-16" means those numbers only. FR-14, FR-15 and FR-29 are each split into an **a** part (Core) and a **b** part (Extension), so that no requirement has two priorities. The letter keeps the number stable.
+- **Requirement IDs.** Features (§4) carry globally numbered requirements, FR-1 … FR-35. IDs are stable and never renumbered. FRs are grouped by feature, so numbers are not always in order: FR-28, FR-29 and FR-31 sit in §4.1, and FR-30 in §4.3. A range such as "FR-11 … FR-16" means those numbers only. FR-14, FR-15 and FR-29 are each split into an **a** part (Core) and a **b** part (Extension), so that no requirement has two priorities. The letter keeps the number stable.
 - **Traceability.** The "Realized by" line of each user journey maps the journey to its FRs. FR-2, FR-4, FR-17, FR-26, FR-27a, FR-27b, FR-30 and FR-32 are support requirements, listed under "Support requirements" at the end of §2.4. "Realizes UJ-N" notes on FRs are shortcuts for the main journeys.
 - **Rule IDs.** Validation rules keep the IDs from the brief: F1–F4, R1–R8 and W8–W15, plus F5 added by this PRD. The same rule has the same ID in the brief, this PRD, the stories and the tests. R8 was added on 2026-12-04. R3 and R4 are retired and their IDs are not reused.
 - **Priority.** Every FR has a priority, **Core** or **Extension** (§7.1). Core is the flow that must be finished and stable first: *create job → generate supplier file → import → change view → approve → dashboard*. The **Core minimum** (§7.1) is the smallest part of Core that works end to end, and is built first.
-- **Success metrics.** SM-1 … SM-12 correspond to success criteria 1–12 in the brief. SM-13 … SM-16 and the counter-metrics SM-C1 and SM-C2 are added by this PRD.
+- **Success metrics.** SM-1 … SM-12 correspond to success criteria 1–12 in the brief. SM-13 … SM-17 and the counter-metrics SM-C1 and SM-C2 are added by this PRD.
 - **Assumptions.** Inferences not yet confirmed are tagged `[ASSUMPTION]` inline and listed in §11. All assumptions made up to 2026-11-25 are confirmed by the project owner. Later ones are listed in §11.
 - **Addendum.** Technical hints, template build details and screen sketches live in `addendum.md`.
 
@@ -74,6 +74,10 @@ For reviewers. The first table lists the changes from brief v3 that were decided
 
 | Change | Where | Reason |
 |---|---|---|
+| The dashboard is two screens: an overview with progress figures and a job list with search. New FR-33 and FR-34 (Core, after the Core minimum), SM-17. | §3, §4.5, FR-23, FR-25 | Project owner wish after reviewing an example prototype: progress must be visible at a glance. |
+| New Extension requirement: a printable progress report. | FR-35 | Used in meetings; placed last so it cannot delay Core. |
+| *Stopped* hides *Ready for inspection*. A comment is shown in its own column, not as a flag. | FR-24 | A stopped job cannot be inspected, and fewer flags are easier to read. |
+| The planner's own comments are deferred. | §7.2 | Needs more data model and history; the supplier comment covers v1. |
 | New Extension requirement: the planner can choose theme and text size. | FR-32 | Project owner wish, placed last so it cannot delay Core. |
 | The dashboard groups jobs by area and room, with counts per stage in each group heading (decided in `bmad-ux`). | FR-23 | The project owner needs a progress overview per room. |
 | New supplier-reported field **Weight** (kg), filled in by the supplier. Optional, and shown in the supplier file, change view, job detail and dashboard. New row rule **R8** and example file `invalid-weight.xlsx`. Part of Core. | §3, FR-5, FR-7, FR-9, FR-13, FR-23, FR-27a | Project owner decision after reviewing a real example file: the weight is a useful control point. |
@@ -172,7 +176,7 @@ The persona is fictional: **Ingrid, production planner** at a marine engineering
   4. A delivery arrives for PTS-0001. She registers it as delivered with today's date, and the job closes.
 - **Climax:** she has a short list of jobs to act on without opening any Excel file, and the phone call is recorded with her name in the job history.
 - **Resolution:** she books an inspection for PTS-0004 and follows up the delayed jobs.
-- Realized by FR-5, FR-23 … FR-25 and FR-29a. Step 3 (the manual update) is realized by FR-28 and is Extension.
+- Realized by FR-5, FR-23 … FR-25, FR-29a, FR-33 and FR-35. Step 3 (the manual update) is realized by FR-28 and is Extension.
 
 **UJ-5. A returned file disagrees with the phone call (Extension).**
 - **Entry state:** after the call in UJ-4, Leverandør Alfa returns the file Ingrid sent last week. In that file, *Material* for PTS-0003 is still empty, because the supplier forgot to update that row. For PTS-0005, Ingrid had recorded *Sveiset* = 20.11.2026 by hand after the export, and the supplier has now entered 21.11.2026.
@@ -197,7 +201,7 @@ The persona is fictional: **Ingrid, production planner** at a marine engineering
 - **Resolution:** both decisions, and the choices made, are in the import log.
 - Realized by FR-14b (W9, W14), FR-15b, FR-18, FR-19, FR-20, FR-21.
 
-**Support requirements.** These requirements are not part of one journey but make the journeys work: FR-2 (edit a job), FR-4 (manage suppliers), FR-17 (no change before approval), FR-26 (seed data), FR-27a and FR-27b (example files), FR-30 (the stop reason follows *Stoppet*) and FR-32 (theme and text size).
+**Support requirements.** These requirements are not part of one journey but make the journeys work: FR-2 (edit a job), FR-4 (manage suppliers), FR-17 (no change before approval), FR-26 (seed data), FR-27a and FR-27b (example files), FR-30 (the stop reason follows *Stoppet*), FR-34 (search) and FR-32 (theme and text size).
 
 ## 3. Glossary
 
@@ -259,7 +263,7 @@ The persona is fictional: **Ingrid, production planner** at a marine engineering
 **Screens and flags**
 
 - **Job register** — the screens where the production planner creates and edits jobs and sees a single job in detail, including its flags and job history. The dashboard is the overview across jobs.
-- **Dashboard** — the main overview of jobs, with flags and filters.
+- **Dashboard** — the two screens that give the overview across jobs: the **overview** (*Oversikt*, FR-33) with progress figures and action counts, and the **job list** (*Jobber*, FR-23) with flags, filters and search. A job "on the dashboard" is in the job list.
 - **Delayed** — an open job whose expected delivery date is later than its due date, or whose due date has passed.
 - **Ready for inspection** — a job whose active stage is Inspected or Final inspection.
 - **Revision mismatch (warning W8)** — a returned supplier file reports a revision other than the job's current revision. Calculated against current data whenever the import is shown (principle in §4).
@@ -702,18 +706,19 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - A newly created job appears with all these fields.
 - Jobs can be sorted by due date and filtered by supplier, room and area.
 - By default, jobs are grouped by area and room under headings that can be collapsed, and sorting applies within each group.
-- Each group heading shows the number of jobs, the number of jobs with a date for each stage, and the number of stopped jobs. The counts cover the jobs currently listed.
+- Each group heading names the area and room and the number of jobs listed.
 
 #### FR-24: Flags
 
 **Priority: Core.** Each job shows the flags that apply:
 
 - **Stopped** — with the reason.
-- **Ready for inspection** — the active stage is Inspected or Final inspection.
+- **Ready for inspection** — the active stage is Inspected or Final inspection, and the job is not stopped.
 - **Delayed** — the expected delivery date is later than the due date, or the due date has passed and the job is still open.
 - **New revision — send updated file to supplier** — the job has a new-revision mark.
 - **Revision mismatch flag** — an approved import reported a revision other than the one that was current for the job when the import was approved. Rejected rows do not count. The flag is cleared when a later approved import reports the current revision, or when the planner registers a new revision (the new-revision mark then takes over).
-- **Has comment** — the comment / issue description is not empty.
+
+The comment / issue description is not a flag. It is shown in its own column and in the job detail.
 
 **Consequences (testable):**
 - A job with expected delivery date 09.12.2026 and due date 27.11.2026 shows *Delayed*.
@@ -723,6 +728,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - **Scenario:** a file reports revision B while the current revision is C, and the import is approved: the flag is set. The planner then registers revision D: the flag is cleared and the new-revision mark is set.
 - A job with *Material*, *Sveiset* and *Kontrollert* filled in and the later stages empty has the active stage *Sandblåst*. A job with *Material* and *Sveiset* filled in and *Kontrollert* empty has the active stage *Kontrollert* and is *Ready for inspection*.
 - A job with *Sveiset* filled in but *Material* empty has the active stage *Material*.
+- A stopped job with the active stage *Kontrollert* shows *Stopped* and not *Ready for inspection*, and is not counted by that filter. When *Stoppet* is set to *Nei*, *Ready for inspection* shows again.
 
 #### FR-25: Action filters
 
@@ -742,6 +748,34 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - The choice is still in effect after the browser is restarted.
 - Flags, warnings and rejected rows can be told apart in every theme, by text or symbol and not by colour alone.
 - The choice does not change job data or the supplier file.
+
+#### FR-33: Progress overview
+
+**Priority: Core** (after the Core minimum). The overview shows how far production has come and what needs action. Realizes UJ-4.
+
+**Consequences (testable):**
+- Progress counts all open jobs and all delivered jobs. Jobs closed by hand (FR-29b) are not counted.
+- Three main figures show the number and share of those jobs that are welded, surface treated (both Blasted and Painted have a date) and delivered.
+- Each of the six stages shows the number and share of jobs with a date for it.
+- Each room shows its progress: registered stage dates divided by six per job. With 2 jobs and 6 dates in total, progress is 50 %.
+- The number of open jobs per action filter (FR-25) and the number of pending imports are shown. Selecting one opens the job list with that filter, or the pending imports.
+
+#### FR-34: Search the job list
+
+**Priority: Core** (after the Core minimum). The production planner can search the job list.
+
+**Consequences (testable):**
+- The search matches part of the Job ID, drawing number, room or comment, ignoring case.
+- Search and filters apply together. Clearing the search shows the filtered list again.
+
+#### FR-35: Progress report
+
+**Priority: Extension.** The production planner can show a progress report and print it from the browser. Realizes UJ-4.
+
+**Consequences (testable):**
+- The report shows the report date, the figures of FR-33, and a table per area and per room with job count, jobs per stage, delivered jobs and progress.
+- The report can be limited to one area or room.
+- Printing leaves out navigation and buttons.
 
 ### 4.6 Demo Data and Example Files
 
@@ -856,15 +890,16 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 4. Approval: no change before approval, approve/reject, import log, user name (FR-17, FR-18, FR-21, FR-22)
 5. Dashboard and demo data: overview, flags, seed data (FR-23, FR-24, FR-26)
 
-**Rest of Core** — after the minimum (4 requirements): edit a job (FR-2), action filters (FR-25), register delivery (FR-29a), example files for Core rules (FR-27a).
+**Rest of Core** — after the minimum (6 requirements): edit a job (FR-2), action filters (FR-25), register delivery (FR-29a), progress overview (FR-33), search (FR-34), example files for Core rules (FR-27a).
 
-**Extension** — built after Core is stable (10 requirements), in this order:
+**Extension** — built after Core is stable (11 requirements), in this order:
 
 1. Conflict handling: manual update (FR-28), warnings W9, W12, W13, W14 and W15 (FR-14b), conflict fields and the planner's choice (FR-15b), several pending imports (FR-19), always current (FR-20), example files and scenario tests for these (FR-27b)
 2. Import a job package (FR-31)
 3. Close and reopen by hand (FR-29b)
 4. Supplier management (FR-4)
-5. Theme and text size (FR-32)
+5. Progress report (FR-35)
+6. Theme and text size (FR-32)
 
 ### 7.2 Out of Scope for v1
 
@@ -876,6 +911,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - History of edits made through FR-2 and FR-3. Only supplier-reported fields, deliveries, closes and reopens are recorded in the job history.
 - Logging of file rejections and of job package imports. They are shown but not stored.
 - Deleting jobs or suppliers. Jobs are closed instead (FR-29a, FR-29b).
+- The planner's own comments on a job, separate from the supplier's comment. Later versions.
 - A customer or order field on jobs, for the same drawing produced for different customers. Later versions.
 
 ## 8. Success Metrics
@@ -897,6 +933,7 @@ The v1 success criteria are functional and checked by tests and a demo run. SM-1
 - **SM-12** — A file that is not a valid PTS supplier file is rejected as a whole with a clear message. Validates FR-12.
 
 **Secondary**
+- **SM-17** — The overview figures and the search results match the seed data in automated tests. Validates FR-33, FR-34.
 - **SM-13** — Every example file produces its expected result per row in the automated tests. Validates FR-27a, FR-27b, NFR-7.
 - **SM-14** — The examiner can run PTS and complete UJ-1 and UJ-2 from the README alone. Validates NFR-3, FR-26.
 - **SM-15** (Extension) — A file that disagrees with a manual update made after the export shows W15. An untouched cell never overwrites the newer value, and a changed cell is applied only after the planner chooses the file value. Validates FR-28, FR-14b (W15), FR-15a, FR-15b, FR-8.

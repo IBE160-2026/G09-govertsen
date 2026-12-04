@@ -227,7 +227,8 @@ The repository includes example Excel files with expected results, used both in 
 - Excel export per supplier, using the fixed template with dropdown lists and new revisions marked
 - Excel import with file checks, row validation, change view, warnings and rejected rows
 - Approval or rejection of a whole import, with an import log, and as an extension several pending imports and a choice per conflict field
-- Dashboard with stages, stopped jobs, delays, jobs ready for inspection and a clear new-revision mark
+- Dashboard: a progress overview, and a searchable job list with stages, stopped jobs, delays, jobs ready for inspection and a clear new-revision mark
+- As an extension, a printable progress report
 - Seed data and example Excel files with fictional data, so the app can be run and tried locally
 - A Norwegian user interface and supplier file
 - As an extension, a choice of theme and text size
@@ -241,6 +242,7 @@ The PRD divides v1 into **Core** (create job → export → import → change vi
 - Revision history
 - Approving or rejecting individual rows in an import
 - A customer or order field on jobs (later versions)
+- The user's own comments on a job (later versions)
 - Sending email or integrating with shared folders — file transfer is manual
 - Replacing the company's ERP, PDM, PLM, MES, or quality systems
 - Storing engineering drawings as the authoritative source
@@ -273,6 +275,7 @@ The system should remain simple and focused: helping people make better decision
 | Change | Reason |
 |---|---|
 | New supplier-reported field *Weight* (kg), optional, with row rule R8 | The weight is a useful control point for the company |
+| The dashboard is a progress overview and a searchable job list; a printable report is an extension; the user's own comments are deferred | Progress must be visible at a glance without delaying the core flow |
 | Choice of theme and text size added as the last extension | Wanted by the user, but it must not delay Core |
 
 ### Version 5 — 2026-11-25

@@ -14,21 +14,23 @@ Desktop web application in current Chrome or Edge (PRD NFR-9). One user role, th
 
 ## Information Architecture
 
-Top navigation: **Oversikt**, **Importer**, **Leverandører**, **Importlogg**.
+Side navigation: **Oversikt**, **Jobber**, **Importer**, **Leverandører**, **Importlogg**, **Rapport** (Ext.), **Visningsvalg** (Ext.).
 
-| Surface | Reached from | Content | FRs |
-|---|---|---|---|
-| Oversikt (start page) | Navigation | Action filters, other filters, grouped job table | FR-23 … FR-25 |
-| Jobb (job detail) | Click a job row | All fields, stage dates, flags, last export, history, actions | FR-2, FR-3, FR-5, FR-29a; FR-28, FR-29b (Ext.) |
-| Ny jobb | Button on Oversikt | Form | FR-1 |
-| Importer jobbpakke (Ext.) | Button on Oversikt | Supplier, upload, preview, confirm | FR-31 |
-| Leverandører | Navigation | Supplier list, **Lag leverandørfil** per supplier | FR-6; FR-4 (Ext.) |
-| Importer | Navigation, **Importer fil** on Oversikt | Upload, pending imports | FR-11, FR-19 |
-| Endringsvisning | After upload, or from a pending import | Review, approve, reject | FR-15a, FR-18; FR-15b (Ext.) |
-| Importlogg | Navigation | Decided imports and their frozen change views | FR-21 |
-| Visningsvalg (Ext.) | Navigation, right side | Theme, text size | FR-32 |
+| Surface | Reached from | Content | FRs | Mockup |
+|---|---|---|---|---|
+| Oversikt (start page) | Navigation | Progress figures, action cards, stage and room progress | FR-33 | [oversikt](mockups/oversikt.html) |
+| Jobber | Navigation, action cards | Search, filters, grouped job table | FR-23 … FR-25, FR-34 | [jobber](mockups/jobber.html) |
+| Jobb (job detail) | A job row | Stage steps, fields, flags, history, actions | FR-2, FR-3, FR-5, FR-29a; FR-28, FR-29b (Ext.) | [jobb](mockups/jobb.html) |
+| Ny jobb | Button on Jobber | Form | FR-1 | – |
+| Importer jobbpakke (Ext.) | Button on Jobber | Supplier, upload, preview, confirm | FR-31 | – |
+| Leverandører | Navigation, **Lag leverandørfil** | Supplier list, one **Lag leverandørfil** per supplier | FR-6; FR-4 (Ext.) | – |
+| Importer | Navigation, **Importer fil** | Upload, pending imports | FR-11, FR-19 | – |
+| Endringsvisning | After upload, or a pending import | Review, approve, reject | FR-15a, FR-18; FR-15b (Ext.) | [endringsvisning](mockups/endringsvisning.html) |
+| Importlogg | Navigation | Decided imports and their frozen change views | FR-21 | – |
+| Rapport (Ext.) | Navigation | Printable progress report | FR-35 | – |
+| Visningsvalg (Ext.) | Navigation | Theme, text size | FR-32 | – |
 
-The job register is a read-only table plus a separate detail view with forms. There is no editing in table cells.
+Surfaces without a mockup are built from this document. The mockups are static illustrations with fictional data; where they differ from the PRD or this document, the document wins. The job register is a read-only table plus a separate detail view with forms; there is no editing in table cells.
 
 ## Voice and Tone
 
@@ -40,19 +42,26 @@ Example: «R2: Stoppet er Ja, men årsak til stopp mangler. Raden importeres ikk
 
 ### Oversikt
 
-- **Action filters**, in the order the planner works in the morning: *Klar for kontroll*, *Stoppet*, *Forsinket*, *Ny revisjon / avvik*. Each shows its count. `[ASSUMPTION]` One is active at a time, and clicking it again clears it.
-- Other filters: *Leverandør*, *Område*, *Rom*, and *Vis lukkede jobber* (off by default).
-- **Importer fil** is the primary button. `[ASSUMPTION]` A notice shows the number of pending imports and links to them.
-- **Grouping:** by area, then room, ascending. Jobs without an area are under *Uten område* `[ASSUMPTION]`. Groups are open by default `[ASSUMPTION]` and can be collapsed.
-- **Group heading:** area and room, number of jobs, number with a date per stage, number stopped. Counts cover the jobs listed.
+- Order: progress panel with three rings (*Sveiset*, *Overflatebehandlet*, *Levert*); action cards; progress per stage and per room.
+- **Action cards**, in the planner's morning order: *Klar for kontroll*, *Stoppet*, *Forsinket*, *Ny revisjon / avvik*, *Importer som venter*. A card opens Jobber with that filter, or Importer.
+- Counting rules are in PRD FR-33.
+- Before any job exists: a short text and a link to **Ny jobb** instead of empty rings.
+
+### Jobber
+
+- Search field (Job ID, drawing number, room, comment) and filters: *Område*, *Rom*, *Leverandør*, flag, *Vis lukkede jobber* (off by default). Each flag choice shows its count.
+- `[ASSUMPTION]` One flag filter is active at a time. **Nullstill** clears search and filters.
+- **Grouping:** by area, then room, ascending; jobs without an area under *Uten område* `[ASSUMPTION]`. Groups are open by default `[ASSUMPTION]` and can be collapsed. The heading shows area, room and job count.
 - **Sorting:** by due date within each group.
-- **Columns:** frozen: *Jobb-ID*, *Rom*, *Tegningsnummer*, *Revisjon*. Then flags, supplier, area, active stage, the six stage dates, weight, stopped and reason, due date, expected date, comment, last export. `[ASSUMPTION]` column order.
-- A whole row opens the job.
+- **Columns:** frozen *Jobb-ID*, *Tegningsnummer*, *Revisjon*; then area and room, supplier, active stage, flags, the six stage dates, weight, comment, stopped and reason, due date, expected date, last export. `[ASSUMPTION]` column order.
+- **Flags:** as PRD FR-24. *Stoppet* hides *Klar for kontroll*; the comment is a column, not a flag.
+- The whole row opens the job; the Job ID is a link, so the keyboard can reach it.
 
 ### Jobb
 
 - Order: heading with Job ID, drawing, revision and flags; stage dates as a row of six steps; other fields; history, newest first.
 - Actions open a form or dialog: *Rediger*, *Ny revisjon*, *Registrer levert*.
+- The history and the mockup columns follow PRD FR-5, including the user name.
 - **Registrer levert:** date suggested as today, no future date. The confirmation names stages without a date.
 
 ### Endringsvisning
@@ -80,7 +89,7 @@ Example: «R2: Stoppet er Ja, men årsak til stopp mangler. Raden importeres ikk
 
 ## Interaction Primitives
 
-Mouse and keyboard. Click to open, buttons to act. No drag and drop is required, no inline editing, no bulk actions. The browser's back button returns to Oversikt with filters kept `[ASSUMPTION]`.
+Mouse and keyboard. Click to open, buttons to act. No drag and drop is required, no inline editing, no bulk actions. The browser's back button returns to the previous list with search and filters kept `[ASSUMPTION]`.
 
 ## Accessibility Floor
 
@@ -97,10 +106,10 @@ The protagonist is Ingrid, the fictional production planner of PRD §2.4.
 ### Morning round (UJ-4)
 
 1. Ingrid opens PTS and lands on Oversikt.
-2. She clicks *Klar for kontroll* and books inspections.
-3. She clicks *Stoppet*, then *Forsinket*, and phones the suppliers.
+2. She selects the *Klar for kontroll* card and books inspections.
+3. Back on Oversikt she selects *Stoppet*, then *Forsinket*, and phones the suppliers.
 4. She imports the files that have arrived.
-5. She clears the filters and reads progress per room from the group headings. **Climax:** without opening a spreadsheet, she knows which rooms are behind.
+5. She reads progress per room on Oversikt. **Climax:** without opening a spreadsheet, she knows which rooms are behind.
 
 ### Import and approve (UJ-2)
 
