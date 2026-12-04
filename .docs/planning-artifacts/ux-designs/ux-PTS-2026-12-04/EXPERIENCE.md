@@ -1,6 +1,6 @@
 ---
 name: PTS
-status: draft
+status: final
 updated: 2026-12-04
 sources:
   - ../../prds/prd-PTS-2026-11-08/prd.md
@@ -56,10 +56,10 @@ Example: «R2: Stoppet er Ja, men årsak til stopp mangler. Raden importeres ikk
 ### Jobber
 
 - Search field (Job ID, drawing number, room, comment) and filters: *Område*, *Rom*, *Leverandør*, flag, *Vis lukkede jobber* (off by default). Each flag choice shows its count.
-- `[ASSUMPTION]` One flag filter is active at a time. **Nullstill** clears search and filters.
-- **Grouping:** by area, then room, ascending; jobs without an area under *Uten område* `[ASSUMPTION]`. Groups are open by default `[ASSUMPTION]` and can be collapsed. The heading shows area, room and job count.
+- One flag filter is active at a time. **Nullstill** clears search and filters.
+- **Grouping:** by area, then room, ascending; jobs without an area under *Uten område*. Groups are open by default and can be collapsed. The heading shows area, room and job count.
 - **Sorting:** by due date within each group.
-- **Columns:** frozen *Jobb-ID*, *Tegningsnummer*, *Revisjon*; then area and room, supplier, active stage, flags, the six stage dates, weight, comment, stopped and reason, due date, expected date, last export. `[ASSUMPTION]` column order.
+- **Columns:** frozen *Jobb-ID*, *Tegningsnummer*, *Revisjon*; then area and room, supplier, active stage, flags, the six stage dates, weight, comment, stopped and reason, due date, expected date, last export. column order.
 - **Flags:** as PRD FR-24. *Stoppet* hides *Klar for kontroll*; the comment is a column, not a flag.
 - The whole row opens the job; the Job ID is a link, so the keyboard can reach it.
 
@@ -74,8 +74,8 @@ Example: «R2: Stoppet er Ja, men årsak til stopp mangler. Raden importeres ikk
 
 - Order: header (file, supplier, Export ID, upload time); summary; filter (*Alle*, *Endret*, *Avvist*, *Advarsler*); rejected rows; warnings; changes per job (field, *I PTS nå*, *I fila*); jobs with no change.
 - **Avvis import** and **Godkjenn import** are at the bottom, after the content. Neither is preselected or pre-focused.
-- `[ASSUMPTION]` Both ask for confirmation; approval states how many jobs change and how many rows are not imported.
-- A job that has both a warning and changes shows the warning with its changes, and is counted in both filters `[ASSUMPTION]`.
+- Both ask for confirmation; approval states how many jobs change and how many rows are not imported.
+- A job that has both a warning and changes shows the warning with its changes, and is counted in both filters.
 - Extension: conflict fields come first, above everything else, with both values and no preselected choice (FR-15b).
 
 ### Shared components
@@ -123,7 +123,7 @@ Rejections and failures are announced as alerts, and progress and confirmations 
 
 ## Interaction Primitives
 
-Mouse and keyboard. Click to open, buttons to act. No drag and drop is required, no inline editing, no bulk actions. The browser's back button returns to the previous list with search and filters kept `[ASSUMPTION]`.
+Mouse and keyboard. Click to open, buttons to act. No drag and drop is required, no inline editing, no bulk actions. The browser's back button returns to the previous list with search and filters kept.
 
 ## Accessibility Floor
 

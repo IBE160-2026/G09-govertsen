@@ -1,7 +1,7 @@
 ---
 name: PTS
 description: Sober desktop work tool for tracking supplier production jobs
-status: draft
+status: final
 updated: 2026-12-04
 sources:
   - ../../prds/prd-PTS-2026-11-08/prd.md
