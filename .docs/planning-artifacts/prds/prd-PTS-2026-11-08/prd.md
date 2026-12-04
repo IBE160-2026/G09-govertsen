@@ -70,10 +70,11 @@ For reviewers. The first table lists the changes from brief v3 that were decided
 | All assumptions are confirmed, and the status is `final`. | front matter, §11 | Lecturer feedback 4.4. |
 | Review changes: *Delayed* also covers an open job whose due date has passed. W12 also covers a future stage date and a stage date earlier than an earlier stage. Rows for closed jobs are shown but never applied. F5 is checked at approval, and files are limited to 500 rows. | FR-14b, FR-24, FR-29a, FR-12 | Review on 2026-11-25, decided by the project owner. |
 
-**Weight (2026-12-04)**
+**Changes of 2026-12-04**
 
 | Change | Where | Reason |
 |---|---|---|
+| The dashboard groups jobs by area and room, with counts per stage in each group heading (decided in `bmad-ux`). | FR-23 | The project owner needs a progress overview per room. |
 | New supplier-reported field **Weight** (kg), filled in by the supplier. Optional, and shown in the supplier file, change view, job detail and dashboard. New row rule **R8** and example file `invalid-weight.xlsx`. Part of Core. | §3, FR-5, FR-7, FR-9, FR-13, FR-23, FR-27a | Project owner decision after reviewing a real example file: the weight is a useful control point. |
 
 ## 1. Vision
@@ -699,6 +700,8 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 **Consequences (testable):**
 - A newly created job appears with all these fields.
 - Jobs can be sorted by due date and filtered by supplier, room and area.
+- By default, jobs are grouped by area and room under headings that can be collapsed, and sorting applies within each group.
+- Each group heading shows the number of jobs, the number of jobs with a date for each stage, and the number of stopped jobs. The counts cover the jobs currently listed.
 
 #### FR-24: Flags
 
