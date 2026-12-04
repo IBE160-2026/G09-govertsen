@@ -105,7 +105,7 @@ Example with a stage date, E = empty, D = 20.11.2026 (manual update after the ex
 
 ## A3. Screens and Sketches (low fidelity)
 
-These are inputs for `bmad-ux`, not designs. The lecturer asked for a sketch of how changes and errors are shown before approval. Labels and values are in Norwegian, as on the real screens.
+**Superseded on 2026-12-04** by `ux-designs/ux-PTS-2026-12-04/` (`EXPERIENCE.md`, `DESIGN.md`, `mockups/`), which differs on screens, the dashboard and flags. Kept for history. These are inputs for `bmad-ux`, not designs. The lecturer asked for a sketch of how changes and errors are shown before approval. Labels and values are in Norwegian, as on the real screens.
 
 ### A3.1 Screens
 
