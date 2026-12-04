@@ -965,7 +965,13 @@ The v1 success criteria are functional and checked by tests and a demo run. SM-1
 
 ## 10. Open Questions
 
-None open. The job register layout was decided in `bmad-ux` on 2026-12-04: a read-only table with a separate detail view and forms (`ux-designs/ux-PTS-2026-12-04/EXPERIENCE.md`).
+Three questions were raised by the architecture review on 2026-12-04. Owner: project owner. The suggestion is used in stories until decided.
+
+1. **A row for a job that was not in the export** (created or moved to the supplier afterwards). There is no exported value to compare with. Suggestion: reject the row under R6.
+2. **Revision mismatch flag** for a row of a closed job, or with an empty revision cell. Suggestion: leave the flag unchanged.
+3. **(Extension) Conflict choices that split *Stoppet* and its reason**, giving *Ja* without a reason. Suggestion: decide *Stoppet*, reason and comment together.
+
+The job register layout was decided in `bmad-ux` on 2026-12-04: a read-only table with a separate detail view and forms (`ux-designs/ux-PTS-2026-12-04/EXPERIENCE.md`).
 
 ## 11. Assumptions Index
 
