@@ -40,6 +40,7 @@ A **job** is one drawing that a supplier must produce. A production order can ha
 - Supplier
 - The date each production stage was completed, and the **active stage**
 - Whether the job is stopped, and the reason
+- The weight reported by the supplier, as a control point
 - Due date and the supplier's expected delivery date
 - Open issues and warnings (delay, revision mismatch, ready for inspection)
 
@@ -113,12 +114,13 @@ Each export is a fixed template with locked and editable columns. The column nam
 | Column | Allowed values |
 |---|---|
 | Material, Welded, Inspected, Blasted, Painted, Final inspection | A valid date, or empty (real Excel date, or text as `dd.mm.yyyy` or `yyyy-mm-dd`) |
+| Weight (kg) | A number greater than 0, decimals allowed, or empty |
 | Stopped | `Yes` or `No` |
 | Stop reason | `Drawing issue`, `Missing material`, `Check requested`, `Other` (required when Stopped is `Yes`) |
 | Expected delivery date | A valid date, or empty |
 | Comment / issue description | Free text (required when Stop reason is `Other`) |
 
-**Dropdowns:** Stopped and Stop reason are dropdown lists in the Excel file (Excel data validation), so the supplier picks from the allowed values instead of typing them. The stage columns and the expected delivery date use Excel data validation for dates. Because suppliers can still paste values or use other spreadsheet programs, PTS validates every row on import regardless of the dropdowns.
+**Dropdowns:** Stopped and Stop reason are dropdown lists in the Excel file (Excel data validation), so the supplier picks from the allowed values instead of typing them. The stage columns and the expected delivery date use Excel data validation for dates, and the weight column for numbers. Because suppliers can still paste values or use other spreadsheet programs, PTS validates every row on import regardless of the dropdowns.
 
 The area, the delivered date and internal-only information, such as inspection results, are not included in the file.
 
@@ -143,6 +145,7 @@ Every uploaded file is first checked as a whole, then every row is checked again
 5. A stage date or the expected delivery date is not a valid date.
 6. Job ID does not exist in PTS, or belongs to a different supplier.
 7. **Duplicate Job ID:** the same Job ID appears more than once in the file. All rows with that Job ID are rejected.
+- **R8.** (Added in version 6. Written with its letter, because number 8 is a warning.) The weight is not empty and not a number greater than 0.
 
 ### Warning (the row is imported on approval, but flagged for the user)
 
@@ -263,6 +266,12 @@ Possible later steps:
 The system should remain simple and focused: helping people make better decisions by providing the right production information at the right time, without duplicating the company's existing ERP, PDM, or quality systems.
 
 ## Change Log
+
+### Version 6 — 2026-12-04
+
+| Change | Reason |
+|---|---|
+| New supplier-reported field *Weight* (kg), optional, with row rule R8 | The weight is a useful control point for the company |
 
 ### Version 5 — 2026-11-25
 

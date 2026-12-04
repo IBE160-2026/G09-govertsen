@@ -8,7 +8,7 @@ Supporting material for `prd.md`. It belongs downstream (architecture, UX) or is
 | A2 | Architecture hints | `bmad-architecture` |
 | A3 | Screens and sketches | `bmad-ux` |
 
-**Rule IDs:** the brief numbers its rules 1–15 plus F1–F5. The PRD keeps those numbers and puts a letter in front of rules 1–15 for the kind of rule: R = row rejection (rules 1–7), W = warning (rules 8–15). The file checks F1–F5 keep their IDs. For example, brief rule 8 is PRD W8. Rules 3 and 4 are retired and their IDs are not reused.
+**Rule IDs:** the brief numbers its rules 1–15 plus F1–F5. The PRD keeps those numbers and puts a letter in front of rules 1–15 for the kind of rule: R = row rejection (rules 1–7, and R8 for weight, which the brief also writes as R8), W = warning (rules 8–15). The file checks F1–F5 keep their IDs. For example, brief rule 8 is PRD W8. Rules 3 and 4 are retired and their IDs are not reused.
 
 ## A1. Excel Templates (draft)
 
@@ -24,23 +24,25 @@ Eight fictional example jobs for *Leverandør Alfa (fiktiv)*, Export ID `EXP-202
 | Sheet | Purpose |
 |---|---|
 | `Instruksjoner` | Supplier-facing instructions and rules. Protected. Shown first. |
-| `Jobber` | One row per open job, sorted by room. Header row frozen, and columns A–E frozen. Columns A–I locked (grey), J–S editable (yellow). |
+| `Jobber` | One row per open job, sorted by room. Header row frozen, and columns A–E frozen. Columns A–I locked (grey), J–T editable (yellow). |
 | `Lister` | Hidden. Allowed values for the two dropdowns. Protected. |
 
 | Columns | Content |
 |---|---|
 | A–I (locked) | Eksport-ID, Eksportdato, Jobb-ID, Rom, Tegningsnummer, Revisjon, Revisjonsmerknad, Leverandør, Frist |
 | J–O (editable) | Material, Sveiset, Kontrollert, Sandblåst, Malt, Sluttkontroll (a date each) |
-| P–Q (editable) | Stoppet (*Ja* / *Nei*), Årsak til stopp |
-| R–S (editable) | Forventet dato levert, Kommentar / avviksbeskrivelse |
+| P (editable) | Vekt (kg) (a number) |
+| Q–R (editable) | Stoppet (*Ja* / *Nei*), Årsak til stopp |
+| S–T (editable) | Forventet dato levert, Kommentar / avviksbeskrivelse |
 
 Build details implemented in the draft:
 
-- **Date columns (J–O and R):** data validation of type *date* that requires a date later than 2000-01-01, formatted `dd.mm.yyyy`. The error style is *stop*.
-- **Dropdowns:** data validation of type *list* on column P (*Ja* / *Nei*) and column Q (stop reason), referencing `Lister`.
+- **Date columns (J–O and S):** data validation of type *date* that requires a date later than 2000-01-01, formatted `dd.mm.yyyy`. The error style is *stop*.
+- **Weight (P):** data validation of type *decimal*, greater than 0.
+- **Dropdowns:** data validation of type *list* on column Q (*Ja* / *Nei*) and column R (stop reason), referencing `Lister`.
 - **Conditional formatting:**
-  - red in column Q when column P = *Ja* and Q is empty
-  - red in column S when column Q = *Annet* and S is empty
+  - red in column R when column Q = *Ja* and R is empty
+  - red in column T when column R = *Annet* and T is empty
   - orange in a stage column (K–O) when it has a date but an earlier stage column (from J) is empty. This is a hint for W12. PTS decides on import.
 - **New revision:** for a job with a new revision, columns F and G are filled light red with bold dark-red text, and column G shows `NY REVISJON`.
 - **Room (D):** stored as text, so room numbers keep their leading zeros.
@@ -74,7 +76,7 @@ These are hints, not decisions. `bmad-architecture` makes the decisions.
   - F5 and W9 need the export order per supplier.
   - W14, W15 and FR-8 need the exported values (E, see A2.2).
 - **Job history.** W14 and W15 need to know *what* changed a job's current value after the export: an import or a manual update. The job history (FR-5, FR-28) records that.
-- **Stage dates and flags.** Store the six stage dates as nullable dates and *Stoppet* as a boolean. The **active stage is calculated** (the first stage without a date) and is never stored, so it cannot disagree with the dates. *Ready for inspection*, *Delayed* and the flags in FR-24 are calculated the same way, except the new-revision mark and the revision mismatch flag, which depend on events.
+- **Stage dates and flags.** Store the weight as a nullable decimal number, the six stage dates as nullable dates and *Stoppet* as a boolean. The **active stage is calculated** (the first stage without a date) and is never stored, so it cannot disagree with the dates. *Ready for inspection*, *Delayed* and the flags in FR-24 are calculated the same way, except the new-revision mark and the revision mismatch flag, which depend on events.
 - **Delivered.** A nullable date set by the planner (FR-29a). A job with a delivered date is closed.
 - **Value mapping.** The file uses Norwegian values (PRD §3.1), and storage uses English enums for the stop reason. One mapping table serves export, import (R1) and the UI.
 - **Core needs no conflict logic.** In Core a supplier has one pending import and only files from the latest export are accepted (FR-11, FR-12), so D always equals E. Still, put the E/D/F comparison in one function that the Extension reuses for FR-15a and FR-15b.

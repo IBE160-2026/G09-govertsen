@@ -32,7 +32,7 @@ LOCKED = [
     ("Revisjon", 10), ("Revisjonsmerknad", 16), ("Leverandør", 26), ("Frist", 12),
 ]
 EDITABLE = [(s, 13) for s in STAGES] + [
-    ("Stoppet", 10), ("Årsak til stopp", 18), ("Forventet dato levert", 14), ("Kommentar / avviksbeskrivelse", 40),
+    ("Vekt (kg)", 10), ("Stoppet", 10), ("Årsak til stopp", 18), ("Forventet dato levert", 14), ("Kommentar / avviksbeskrivelse", 40),
 ]
 
 EXPORT_ID = "EXP-20261125-0001"
@@ -57,6 +57,9 @@ ROWS = [
     ("PTS-0007", "0103", "DEMO-0103-C001", "A", False, d(9, 12), [d(12), d(16), d(18), d(23), None, None], "Nei", None, d(4, 12), "Aluminium"),
     ("PTS-0008", "0103", "DEMO-0103-C002", "B", False, d(15, 12), [d(20), None, None, None, None, None], "Ja", "Tegningsfeil", None, "AVKLARES – måltoleranse"),
 ]
+
+# Fictional weights in kg; jobs not listed have none yet
+WEIGHTS = {"PTS-0001": 125.5, "PTS-0006": 48, "PTS-0007": 12.8}
 
 GREY = PatternFill("solid", fgColor="E7E6E6")
 HEAD_LOCKED = PatternFill("solid", fgColor="595959")
@@ -122,7 +125,7 @@ def build_supplier_file(out):
     for r, row in enumerate(ROWS, start=2):
         job, room, drw, rev, new_rev, due, stage_dates, stopped, reason, expected, comment = row
         values = [EXPORT_ID, EXPORT_DATE, job, room, drw, rev, "NY REVISJON" if new_rev else None, SUPPLIER, due,
-                  *stage_dates, stopped, reason, expected, comment]
+                  *stage_dates, WEIGHTS.get(job), stopped, reason, expected, comment]
         for c, v in enumerate(values, start=1):
             cell = ws.cell(row=r, column=c, value=v)
             cell.border = BORDER
@@ -154,6 +157,8 @@ def build_supplier_file(out):
     for col in stage_cols + [col_of["Forventet dato levert"]]:
         add_dv(DataValidation(type="date", operator="greaterThan", formula1="DATE(2000,1,1)", allow_blank=True,
                               errorTitle="Ugyldig dato", error="Skriv en gyldig dato (dd.mm.åååå)."), col)
+    add_dv(DataValidation(type="decimal", operator="greaterThan", formula1="0", allow_blank=True,
+                          errorTitle="Ugyldig vekt", error="Skriv vekten i kg som et tall større enn 0."), col_of["Vekt (kg)"])
     add_dv(DataValidation(type="list", formula1=f"=Lister!$A$2:$A${len(YES_NO)+1}", allow_blank=True,
                           errorTitle="Ugyldig verdi", error="Velg Ja eller Nei fra listen."), col_of["Stoppet"])
     add_dv(DataValidation(type="list", formula1=f"=Lister!$B$2:$B${len(STOP_REASONS)+1}", allow_blank=True,
@@ -192,6 +197,7 @@ def build_supplier_file(out):
         ("- Datoer skrives som dd.mm.åååå.", False),
         ("- Forventet dato levert er datoen dere forventer å levere jobben. Den kan stå tom.", False),
         ("- Levert registrerer vi selv når jobben er mottatt. Den er ikke i fila.", False),
+        ("- Vekt (kg) er vekten av ferdig jobb, som et tall større enn 0. Den kan stå tom.", False),
         ("", False),
         ("Stopp og kommentar", True),
         ("- Velg Ja i kolonnen Stoppet hvis jobben ikke kan fortsette. Da må dere velge årsak til stopp (rød celle hvis den mangler).", False),

@@ -2,7 +2,7 @@
 title: "PRD: Production Tracking System (PTS)"
 status: final
 created: 2026-11-08
-updated: 2026-11-25
+updated: 2026-12-04
 ---
 
 # PRD: Production Tracking System (PTS)
@@ -27,7 +27,7 @@ This PRD turns the PTS product brief into requirements that architecture, UX, ep
 - **Glossary.** Every domain term is defined once in §3 and used verbatim everywhere else.
 - **Requirement IDs.** Features (§4) carry globally numbered requirements, FR-1 … FR-31. IDs are stable and never renumbered. FRs are grouped by feature, so numbers are not always in order: FR-28, FR-29 and FR-31 sit in §4.1, and FR-30 in §4.3. A range such as "FR-11 … FR-16" means those numbers only. FR-14, FR-15 and FR-29 are each split into an **a** part (Core) and a **b** part (Extension), so that no requirement has two priorities. The letter keeps the number stable.
 - **Traceability.** The "Realized by" line of each user journey maps the journey to its FRs. FR-2, FR-4, FR-17, FR-26, FR-27a, FR-27b and FR-30 are support requirements, listed under "Support requirements" at the end of §2.4. "Realizes UJ-N" notes on FRs are shortcuts for the main journeys.
-- **Rule IDs.** Validation rules keep the IDs from the brief: F1–F4, R1–R7 and W8–W15, plus F5 added by this PRD. The same rule has the same ID in the brief, this PRD, the stories and the tests. R3 and R4 are retired and their IDs are not reused.
+- **Rule IDs.** Validation rules keep the IDs from the brief: F1–F4, R1–R8 and W8–W15, plus F5 added by this PRD. The same rule has the same ID in the brief, this PRD, the stories and the tests. R8 was added on 2026-12-04. R3 and R4 are retired and their IDs are not reused.
 - **Priority.** Every FR has a priority, **Core** or **Extension** (§7.1). Core is the flow that must be finished and stable first: *create job → generate supplier file → import → change view → approve → dashboard*. The **Core minimum** (§7.1) is the smallest part of Core that works end to end, and is built first.
 - **Success metrics.** SM-1 … SM-12 correspond to success criteria 1–12 in the brief. SM-13 … SM-16 and the counter-metrics SM-C1 and SM-C2 are added by this PRD.
 - **Assumptions.** Inferences not yet confirmed are tagged `[ASSUMPTION]` inline and listed in §11. All assumptions were confirmed by the project owner on 2026-11-25, and none are open.
@@ -69,6 +69,12 @@ For reviewers. The first table lists the changes from brief v3 that were decided
 | *Register delivery* is Core (FR-29a). Closing and reopening by hand is Extension (FR-29b). | FR-29a, FR-29b | Delivery is the last step of the flow. |
 | All assumptions are confirmed, and the status is `final`. | front matter, §11 | Lecturer feedback 4.4. |
 | Review changes: *Delayed* also covers an open job whose due date has passed. W12 also covers a future stage date and a stage date earlier than an earlier stage. Rows for closed jobs are shown but never applied. F5 is checked at approval, and files are limited to 500 rows. | FR-14b, FR-24, FR-29a, FR-12 | Review on 2026-11-25, decided by the project owner. |
+
+**Weight (2026-12-04)**
+
+| Change | Where | Reason |
+|---|---|---|
+| New supplier-reported field **Weight** (kg), filled in by the supplier. Optional, and shown in the supplier file, change view, job detail and dashboard. New row rule **R8** and example file `invalid-weight.xlsx`. Part of Core. | §3, FR-5, FR-7, FR-9, FR-13, FR-23, FR-27a | Project owner decision after reviewing a real example file: the weight is a useful control point. |
 
 ## 1. Vision
 
@@ -216,7 +222,8 @@ The persona is fictional: **Ingrid, production planner** at a marine engineering
 - **Stop reason** — one of `Drawing issue`, `Missing material`, `Check requested`, `Other`. Required when the job is stopped. `Other` also requires a comment.
 - **Expected delivery date** — the date the supplier expects to deliver the job. May be empty.
 - **Due date** — the date the job must be delivered, set by the planner per job.
-- **Supplier-reported fields** — the six stage dates, stopped, stop reason, expected delivery date and comment. The only fields an import or a manual update may change.
+- **Weight** — the weight of the produced job in kilograms, reported by the supplier. A number greater than 0, decimals allowed. May be empty. It is a control point for the planner; PTS does not compare it with a target.
+- **Supplier-reported fields** — the six stage dates, weight, stopped, stop reason, expected delivery date and comment. The only fields an import or a manual update may change.
 
 **Supplier file and export**
 
@@ -235,7 +242,7 @@ The persona is fictional: **Ingrid, production planner** at a marine engineering
 - **Import** — one uploaded supplier file, together with its validation result and change view. Has a state: `Pending`, `Approved` or `Rejected`.
 - **Pending import** — an import waiting for the production planner to approve or reject it. In Core a supplier has at most one pending import (FR-11). Once FR-19 is built, several can exist at once, even for the same supplier.
 - **File check** — a check on the uploaded file as a whole (rules F1–F5). A failed file check is a **file rejection**, and no import is created.
-- **Rejected row** — a row in an import that broke a rejection rule (R1–R7). Never applied.
+- **Rejected row** — a row in an import that broke a rejection rule (R1–R8). Never applied.
 - **Rejected import** — an import the planner has rejected. Nothing is applied.
 - **Warning** — a flag on a row or an import that does not stop approval (W8–W15). Shown to the production planner before approval.
 - **Change view** — the screen showing, for one import, which supplier-changed cells would be applied (value in PTS → value in file), plus conflict fields, rejected rows and warnings.
@@ -279,6 +286,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 | Blasted | Sandblåst |
 | Painted | Malt |
 | Final inspection | Sluttkontroll |
+| Weight | Vekt (kg) |
 | Stopped | Stoppet |
 | Stop reason | Årsak til stopp |
 | Expected delivery date | Forventet dato levert |
@@ -370,7 +378,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 **Priority: Extension.** The production planner can change a job's supplier-reported fields by hand, as a manual update. Realizes UJ-4, UJ-5.
 
 **Consequences (testable):**
-- The same rules as for imported rows apply (R1, R2, R5). A manual update that breaks a rule cannot be saved, and the rule ID and message are shown.
+- The same rules as for imported rows apply (R1, R2, R5, R8). A manual update that breaks a rule cannot be saved, and the rule ID and message are shown.
 - A manual update that leaves a stage out of order (W12) can be saved, and shows the warning.
 - Every manual update is recorded in the job history with date and time, user name (FR-22), field, old value and new value.
 - A pending import whose export was generated before the manual update shows W15 for the affected fields (FR-14b, FR-15a, FR-15b).
@@ -438,7 +446,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 
 **Consequences (testable):**
 - **Locked columns, in this order:** Export ID, Export date, Job ID, Room, Drawing number, Revision, Revision note, Supplier, Due date.
-- **Editable columns, in this order:** Material, Welded, Inspected, Blasted, Painted, Final inspection, Stopped, Stop reason, Expected delivery date, Comment / issue description.
+- **Editable columns, in this order:** Material, Welded, Inspected, Blasted, Painted, Final inspection, Weight, Stopped, Stop reason, Expected delivery date, Comment / issue description.
 - Column headers, allowed values and sheet names use the Norwegian labels in §3.1.
 - Locked columns are protected and grey. Editable columns are unlocked and yellow. Sheet protection has no password.
 - The file has an instructions sheet in Norwegian, explaining how to fill in the file and the rules from §4.3.
@@ -461,6 +469,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 **Consequences (testable):**
 - Stopped and Stop reason are dropdown lists containing exactly the allowed values in Norwegian.
 - The stage columns and Expected delivery date accept only dates.
+- The Weight column accepts only numbers greater than 0.
 - Missing conditional fields are highlighted, for example *Stoppet* = *Ja* without a reason.
 - PTS does not rely on these in-file checks. Every rule is checked again on import (§4.3).
 
@@ -502,7 +511,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - The message names the rule and the problem, for example: «F2: Kolonnen *Sveiset* mangler».
 - File rejections are shown but not stored in the import log (§7.2).
 
-#### FR-13: Row rejection rules (R1–R7)
+#### FR-13: Row rejection rules (R1–R8)
 
 **Priority: Core.** A row is rejected, and never applied, when:
 
@@ -513,11 +522,12 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - **R5** — a stage date or the expected delivery date is not a valid date.
 - **R6** — the Job ID does not exist in PTS, or the job belongs to a different supplier than the export.
 - **R7** — the same Job ID appears more than once in the file. All rows with that Job ID are rejected.
+- **R8** — the weight is not empty and not a number greater than 0. Text, zero and negative numbers are rejected.
 
 **Consequences (testable):**
 - Each rejected row shows the Job ID, the rule ID and a message, for example: «R2: Stoppet er Ja, men årsak til stopp mangler».
 - A row breaking several rules lists all of them.
-- An empty stage date means the stage is not completed. An empty expected delivery date means "not given". Empty *Stoppet* means *Nei*.
+- An empty stage date means the stage is not completed. An empty expected delivery date or weight means "not given". Empty *Stoppet* means *Nei*.
 - For R5, PTS accepts real Excel dates and dates written as text in `dd.mm.yyyy` or `yyyy-mm-dd`. Any other text is rejected.
 
 #### FR-14a: Core warning rules (W8, W10, W11)
@@ -679,6 +689,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - room and area
 - supplier
 - active stage, and the six stage dates
+- weight
 - stopped and stop reason
 - due date and expected delivery date
 - comment / issue description
@@ -748,6 +759,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 | `reused-export.xlsx` | A second file from an export that already has an approved import | File rejected (F5) |
 | `invalid-stopped.xlsx` | Unknown *Stoppet* value; *Stoppet* = *Ja* without reason | Rows rejected (R1, R2) |
 | `invalid-date.xlsx` | Text that is not a date; one valid text date | One row rejected (R5), one accepted |
+| `invalid-weight.xlsx` | Text, zero and a negative number as weight; one valid decimal weight | Three rows rejected (R8), one accepted |
 | `unknown-job.xlsx` | A Job ID not in PTS | Row rejected (R6) |
 | `duplicate-job-id.xlsx` | Same Job ID on two rows | Both rows rejected (R7) |
 | `revision-mismatch.xlsx` | Old revision for a job with a newer revision | W8 |
@@ -794,7 +806,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
   - Uploaded files are kept as long as their import and log entry need them.
 - **NFR-5 Responsiveness.** Validating a supplier file of up to 500 rows and showing its change view takes under 5 seconds on a typical laptop.
 - **NFR-6 Understandable messages.** Every rejection and warning names its rule ID and says in plain Norwegian what is wrong and, where possible, what the values were.
-- **NFR-7 Testability.** Automated tests cover every validation rule in use (F1–F5, R1, R2, R5–R7, W8–W15), FR-17 and the approval rules in FR-18.
+- **NFR-7 Testability.** Automated tests cover every validation rule in use (F1–F5, R1, R2, R5–R8, W8–W15), FR-17 and the approval rules in FR-18.
 - **NFR-8 Fictional data only.** No real company data, drawings, project names or supplier names in the repository, seed data, example files, documentation or code. The real-world case involves classified documentation.
 - **NFR-9 Platform.** A desktop web application, used in a current version of Chrome or Edge. Mobile is not supported in v1.
 - **NFR-10 Language.** Everything a user or supplier sees is in Norwegian, using the labels in §3.1. This covers the user interface, messages, the supplier file and the rule messages.
