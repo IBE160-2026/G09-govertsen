@@ -197,7 +197,7 @@ The persona is fictional: **Ingrid, production planner** at a marine engineering
 - **Resolution:** both decisions, and the choices made, are in the import log.
 - Realized by FR-14b (W9, W14), FR-15b, FR-18, FR-19, FR-20, FR-21.
 
-**Support requirements.** These requirements are not part of one journey but make the journeys work: FR-2 (edit a job), FR-4 (manage suppliers), FR-17 (no change before approval), FR-26 (seed data), FR-27a and FR-27b (example files) FR-30 (the stop reason follows *Stoppet*) and FR-32 (theme and text size).
+**Support requirements.** These requirements are not part of one journey but make the journeys work: FR-2 (edit a job), FR-4 (manage suppliers), FR-17 (no change before approval), FR-26 (seed data), FR-27a and FR-27b (example files), FR-30 (the stop reason follows *Stoppet*) and FR-32 (theme and text size).
 
 ## 3. Glossary
 
@@ -322,7 +322,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 
 ### 4.1 Job Register
 
-**Description:** The production planner creates, views and edits jobs, creates jobs in bulk from a job package, records manual updates, registers deliveries, closes and reopens jobs, and manages suppliers. The job fields in the app are the same as the columns in the supplier file, so what the planner sees and what the supplier sees match. UX decides whether the register is a spreadsheet-like table or a table with a separate form (§10). Supplier-reported fields change through an approved import or a manual update, and both are recorded in the job history. Realizes UJ-1, UJ-3, UJ-4.
+**Description:** The production planner creates, views and edits jobs, creates jobs in bulk from a job package, records manual updates, registers deliveries, closes and reopens jobs, and manages suppliers. The job fields in the app are the same as the columns in the supplier file, so what the planner sees and what the supplier sees match. The register is a table with a separate detail view and forms, without editing in table cells (§10). Supplier-reported fields change through an approved import or a manual update, and both are recorded in the job history. Realizes UJ-1, UJ-3, UJ-4.
 
 **Functional Requirements:**
 
@@ -914,9 +914,7 @@ The v1 success criteria are functional and checked by tests and a demo run. SM-1
 
 ## 10. Open Questions
 
-1. **Job register layout** — a spreadsheet-like table with inline editing, or a table with a separate form? Owner: Radmila, decided in `bmad-ux`.
-
-Decisions already made are listed in §0.1.
+None open. The job register layout was decided in `bmad-ux` on 2026-12-04: a read-only table with a separate detail view and forms (`ux-designs/ux-PTS-2026-12-04/EXPERIENCE.md`).
 
 ## 11. Assumptions Index
 
