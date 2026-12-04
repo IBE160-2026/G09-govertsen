@@ -230,8 +230,9 @@ The repository includes example Excel files with expected results, used both in 
 - Dashboard with stages, stopped jobs, delays, jobs ready for inspection and a clear new-revision mark
 - Seed data and example Excel files with fictional data, so the app can be run and tried locally
 - A Norwegian user interface and supplier file
+- As an extension, a choice of theme and text size
 
-The PRD divides v1 into **Core** (create job → export → import → change view → approve → dashboard), which must be finished and stable first, starting with a Core minimum of 22 requirements, and **Extension** (conflict handling, job package import, closing and reopening by hand, and supplier management).
+The PRD divides v1 into **Core** (create job → export → import → change view → approve → dashboard), which must be finished and stable first, starting with a Core minimum of 22 requirements, and **Extension** (conflict handling, job package import, closing and reopening by hand, supplier management, and theme and text size).
 
 ### Out of scope for v1
 
@@ -272,6 +273,7 @@ The system should remain simple and focused: helping people make better decision
 | Change | Reason |
 |---|---|
 | New supplier-reported field *Weight* (kg), optional, with row rule R8 | The weight is a useful control point for the company |
+| Choice of theme and text size added as the last extension | Wanted by the user, but it must not delay Core |
 
 ### Version 5 — 2026-11-25
 

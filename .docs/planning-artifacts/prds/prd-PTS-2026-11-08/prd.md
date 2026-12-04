@@ -25,12 +25,12 @@ This PRD turns the PTS product brief into requirements that architecture, UX, ep
 **How to read it:**
 
 - **Glossary.** Every domain term is defined once in §3 and used verbatim everywhere else.
-- **Requirement IDs.** Features (§4) carry globally numbered requirements, FR-1 … FR-31. IDs are stable and never renumbered. FRs are grouped by feature, so numbers are not always in order: FR-28, FR-29 and FR-31 sit in §4.1, and FR-30 in §4.3. A range such as "FR-11 … FR-16" means those numbers only. FR-14, FR-15 and FR-29 are each split into an **a** part (Core) and a **b** part (Extension), so that no requirement has two priorities. The letter keeps the number stable.
-- **Traceability.** The "Realized by" line of each user journey maps the journey to its FRs. FR-2, FR-4, FR-17, FR-26, FR-27a, FR-27b and FR-30 are support requirements, listed under "Support requirements" at the end of §2.4. "Realizes UJ-N" notes on FRs are shortcuts for the main journeys.
+- **Requirement IDs.** Features (§4) carry globally numbered requirements, FR-1 … FR-32. IDs are stable and never renumbered. FRs are grouped by feature, so numbers are not always in order: FR-28, FR-29 and FR-31 sit in §4.1, and FR-30 in §4.3. A range such as "FR-11 … FR-16" means those numbers only. FR-14, FR-15 and FR-29 are each split into an **a** part (Core) and a **b** part (Extension), so that no requirement has two priorities. The letter keeps the number stable.
+- **Traceability.** The "Realized by" line of each user journey maps the journey to its FRs. FR-2, FR-4, FR-17, FR-26, FR-27a, FR-27b, FR-30 and FR-32 are support requirements, listed under "Support requirements" at the end of §2.4. "Realizes UJ-N" notes on FRs are shortcuts for the main journeys.
 - **Rule IDs.** Validation rules keep the IDs from the brief: F1–F4, R1–R8 and W8–W15, plus F5 added by this PRD. The same rule has the same ID in the brief, this PRD, the stories and the tests. R8 was added on 2026-12-04. R3 and R4 are retired and their IDs are not reused.
 - **Priority.** Every FR has a priority, **Core** or **Extension** (§7.1). Core is the flow that must be finished and stable first: *create job → generate supplier file → import → change view → approve → dashboard*. The **Core minimum** (§7.1) is the smallest part of Core that works end to end, and is built first.
 - **Success metrics.** SM-1 … SM-12 correspond to success criteria 1–12 in the brief. SM-13 … SM-16 and the counter-metrics SM-C1 and SM-C2 are added by this PRD.
-- **Assumptions.** Inferences not yet confirmed are tagged `[ASSUMPTION]` inline and listed in §11. All assumptions were confirmed by the project owner on 2026-11-25, and none are open.
+- **Assumptions.** Inferences not yet confirmed are tagged `[ASSUMPTION]` inline and listed in §11. All assumptions made up to 2026-11-25 are confirmed by the project owner. Later ones are listed in §11.
 - **Addendum.** Technical hints, template build details and screen sketches live in `addendum.md`.
 
 **All data in PTS, this PRD and the repository is fictional.** No real company, project or supplier names are used anywhere in the repository (NFR-8).
@@ -74,6 +74,7 @@ For reviewers. The first table lists the changes from brief v3 that were decided
 
 | Change | Where | Reason |
 |---|---|---|
+| New Extension requirement: the planner can choose theme and text size. | FR-32 | Project owner wish, placed last so it cannot delay Core. |
 | The dashboard groups jobs by area and room, with counts per stage in each group heading (decided in `bmad-ux`). | FR-23 | The project owner needs a progress overview per room. |
 | New supplier-reported field **Weight** (kg), filled in by the supplier. Optional, and shown in the supplier file, change view, job detail and dashboard. New row rule **R8** and example file `invalid-weight.xlsx`. Part of Core. | §3, FR-5, FR-7, FR-9, FR-13, FR-23, FR-27a | Project owner decision after reviewing a real example file: the weight is a useful control point. |
 
@@ -196,7 +197,7 @@ The persona is fictional: **Ingrid, production planner** at a marine engineering
 - **Resolution:** both decisions, and the choices made, are in the import log.
 - Realized by FR-14b (W9, W14), FR-15b, FR-18, FR-19, FR-20, FR-21.
 
-**Support requirements.** These requirements are not part of one journey but make the journeys work: FR-2 (edit a job), FR-4 (manage suppliers), FR-17 (no change before approval), FR-26 (seed data), FR-27a and FR-27b (example files) and FR-30 (the stop reason follows *Stoppet*).
+**Support requirements.** These requirements are not part of one journey but make the journeys work: FR-2 (edit a job), FR-4 (manage suppliers), FR-17 (no change before approval), FR-26 (seed data), FR-27a and FR-27b (example files) FR-30 (the stop reason follows *Stoppet*) and FR-32 (theme and text size).
 
 ## 3. Glossary
 
@@ -732,6 +733,16 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - The number of jobs per filter is visible without applying the filter.
 - By default, only open jobs are shown, with an option to include closed jobs.
 
+#### FR-32: Theme and text size
+
+**Priority: Extension.** The production planner can choose the colour theme and the text size of the app.
+
+**Consequences (testable):**
+- The planner can choose between a light theme (default) and a dark theme, and between three text sizes (small, normal, large). Normal is the default. `[ASSUMPTION]`
+- The choice is still in effect after the browser is restarted.
+- Flags, warnings and rejected rows can be told apart in every theme, by text or symbol and not by colour alone.
+- The choice does not change job data or the supplier file.
+
 ### 4.6 Demo Data and Example Files
 
 **Description:** Anyone, including the examiner, can run PTS locally and try the full flow with fictional data, without a real supplier.
@@ -847,12 +858,13 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 
 **Rest of Core** — after the minimum (4 requirements): edit a job (FR-2), action filters (FR-25), register delivery (FR-29a), example files for Core rules (FR-27a).
 
-**Extension** — built after Core is stable (9 requirements), in this order:
+**Extension** — built after Core is stable (10 requirements), in this order:
 
 1. Conflict handling: manual update (FR-28), warnings W9, W12, W13, W14 and W15 (FR-14b), conflict fields and the planner's choice (FR-15b), several pending imports (FR-19), always current (FR-20), example files and scenario tests for these (FR-27b)
 2. Import a job package (FR-31)
 3. Close and reopen by hand (FR-29b)
 4. Supplier management (FR-4)
+5. Theme and text size (FR-32)
 
 ### 7.2 Out of Scope for v1
 
@@ -908,4 +920,6 @@ Decisions already made are listed in §0.1.
 
 ## 11. Assumptions Index
 
-None open. All assumptions were confirmed by the project owner on 2026-11-25. New inferences are tagged `[ASSUMPTION]` inline and listed here.
+All assumptions made up to 2026-11-25 are confirmed. New inferences are tagged `[ASSUMPTION]` inline and listed here.
+
+1. FR-32: the choices are a light and a dark theme, and three text sizes.
