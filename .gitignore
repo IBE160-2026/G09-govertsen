@@ -63,3 +63,7 @@ Thumbs.db
 # Office and LibreOffice lock files (created while a file is open)
 ~$*
 .~lock.*#
+
+# PTS local data and configuration
+/data/
+pts.toml

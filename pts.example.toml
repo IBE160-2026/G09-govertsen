@@ -1,0 +1,5 @@
+# Copy to pts.toml to change settings. These are the safe defaults; there are no secrets.
+user_name = "Planlegger (demo)"
+data_dir = "data"
+port = 8000
+# demo_today = 2026-11-27

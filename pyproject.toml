@@ -1,0 +1,35 @@
+[project]
+name = "pts"
+version = "0.1.0"
+description = "Production Tracking System"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165,<0.166",
+    "uvicorn>=0.55,<0.56",
+    "jinja2>=3.1,<3.2",
+    "python-multipart>=0.0.34",
+    "sqlalchemy>=2.1,<2.2",
+    "openpyxl>=3.1,<3.2",
+    "defusedxml>=0.7,<0.8",
+]
+
+[project.scripts]
+pts = "pts.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=9.2,<10", "httpx2>=2.17,<3", "ruff>=0.17,<0.18"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["_bmad", ".claude", ".docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

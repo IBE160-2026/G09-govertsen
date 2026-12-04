@@ -6,7 +6,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 ## Status per 2026-12-04
 
-**PTS (Production Tracking System) er i planleggingsfasen. Det er ikke skrevet noen applikasjonskode ennå.**
+**PTS (Production Tracking System): byggingen har så vidt startet. Appen har meny og tomme sider, ingen funksjoner ennå.**
 
 | Steg | Status | Dokument (under `.docs/`) |
 |---|---|---|
@@ -16,9 +16,22 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 | 4. Arkitektur | Ferdig | `planning-artifacts/architecture/architecture-PTS-2026-12-04/` |
 | 5. Epics og stories | **Ikke ferdig: utkast, ikke godkjent** | `planning-artifacts/epics.md` |
 | 6. Sprintplan | **Foreløpig:** bygger på utkastet i steg 5 | `implementation-artifacts/sprint-status.yaml` |
-| 7. Bygging og testing | **Ikke startet** | – |
+| 7. Bygging og testing | **Startet:** Story 1.1 av 36 er bygget, ikke gjennomgått | `implementation-artifacts/` |
 
 `planning-artifacts/architecture/technology.md` beskriver et annet system og er ikke en del av arkitekturen for PTS.
+
+## Kjøre PTS lokalt
+
+Krever [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync          # installer
+uv run pts       # start, åpne http://127.0.0.1:8000
+uv run pytest    # tester
+uv run ruff check
+```
+
+Innstillinger er valgfrie, se `pts.example.toml`.
 
 ## Medlemmer
 
