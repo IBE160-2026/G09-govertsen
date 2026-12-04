@@ -32,6 +32,12 @@ Side navigation: **Oversikt**, **Jobber**, **Importer**, **Leverandører**, **Im
 
 Surfaces without a mockup are built from this document. The mockups are static illustrations with fictional data; where they differ from the PRD or this document, the document wins. The job register is a read-only table plus a separate detail view with forms; there is no editing in table cells.
 
+## Inspiration & Anti-patterns
+
+- From the owner's status spreadsheet: one row per job, frozen identification columns, grouping by area and room, a date per stage.
+- From an example prototype: side navigation, progress figures, search.
+- Avoid: editing in cells, comments from several sources in one field, and colour as the only signal.
+
 ## Voice and Tone
 
 Short, factual Norwegian. A message says what is wrong, names the values and carries the rule ID (PRD NFR-6). Buttons are verbs: *Godkjenn import*, *Avvis import*, *Registrer levert*. No exclamation marks, no blame.
@@ -72,6 +78,24 @@ Example: «R2: Stoppet er Ja, men årsak til stopp mangler. Raden importeres ikk
 - A job that has both a warning and changes shows the warning with its changes, and is counted in both filters `[ASSUMPTION]`.
 - Extension: conflict fields come first, above everything else, with both values and no preselected choice (FR-15b).
 
+### Shared components
+
+| Component (see `DESIGN.md`) | Behaviour |
+|---|---|
+| Navigation | Marks the current page. A «Hopp til innhold» link comes first |
+| Progress ring, Progress bar | Not interactive. Label, percentage and count are readable text |
+| Action card | A link to the filtered list |
+| Flag label | Not interactive |
+| Primary button | One per screen |
+| Form field | Errors are linked to the field; focus moves to the first invalid field. Dates are typed as `dd.mm.åååå` in a text field with that hint |
+| Dialog | Initial focus on **Avbryt**, Esc closes, focus returns to the opening button. Enter or Space on a focused action button is a deliberate click (PRD SM-C2) |
+| Table | Header cells for columns, Job ID as row header, sticky header and identification columns inside one scroll area, row highlight on hover and focus. The Job ID link is the only tab stop per row |
+| Group heading | A button that opens and closes the group |
+
+### Change view details
+
+A stop reason ignored because *Stoppet* is *Nei* is said in the change view (PRD FR-30).
+
 ## State Patterns
 
 | State | What the planner sees |
@@ -86,6 +110,16 @@ Example: «R2: Stoppet er Ja, men årsak til stopp mangler. Raden importeres ikk
 | Approval fails | Nothing is applied; message says so and the import stays pending |
 | Approval or rejection done | Confirmation and a link to Oversikt |
 | Supplier has no open jobs | Message; no file is created |
+| Supplier file generated | Confirmation; the supplier's last sent date is updated |
+| No pending imports | Text and the upload field |
+| No file chosen | Upload button disabled |
+| Empty import log or job history | Short text instead of an empty table |
+| New job with a missing field or invalid date | Error next to the field; nothing is saved |
+| Same revision saved again | Saved without a new-revision mark (FR-3) |
+| Loading or saving fails | Message that says nothing was changed |
+| Job package preview (Ext.) | Rows to create, skipped rows with reasons; nothing created until confirmed |
+
+Rejections and failures are announced as alerts, and progress and confirmations as status messages. After approval or rejection, focus moves to the confirmation.
 
 ## Interaction Primitives
 
@@ -97,27 +131,48 @@ Mouse and keyboard. Click to open, buttons to act. No drag and drop is required,
 - Flags and rule results have text, not only colour or icon.
 - Tables use header cells; form fields have labels and show errors next to the field.
 - The layout works with browser zoom (see `DESIGN.md`).
-- Text contrast meets WCAG AA `[ASSUMPTION]`.
+- Text contrast 4.5:1 (3:1 for large text); input borders and focus indicators 3:1. Checked by keyboard, at 200 % zoom and with the browser's accessibility audit.
+- One main heading per screen and a heading per section.
 
 ## Key Flows
 
 The protagonist is Ingrid, the fictional production planner of PRD §2.4.
 
-### Morning round (UJ-4)
+### UJ-4: morning round and delivery
 
 1. Ingrid opens PTS and lands on Oversikt.
 2. She selects the *Klar for kontroll* card and books inspections.
 3. Back on Oversikt she selects *Stoppet*, then *Forsinket*, and phones the suppliers.
 4. She imports the files that have arrived.
-5. She reads progress per room on Oversikt. **Climax:** without opening a spreadsheet, she knows which rooms are behind.
+5. A job has arrived: she opens it, clicks *Registrer levert* and confirms.
+6. She reads progress per room on Oversikt. **Climax:** without opening a spreadsheet, she knows how far each room has come.
 
-### Import and approve (UJ-2)
+Failure: if the delivered date is in the future, the dialog shows an error and the job stays open. Recording the phone call (FR-28) is Extension.
+
+### UJ-2: import and approve
 
 1. Ingrid clicks *Importer fil* and chooses the returned file.
 2. The change view opens with the summary and the rejected rows first.
 3. She reads the warnings and then the changes.
 4. At the bottom she clicks *Godkjenn import* and confirms. **Climax:** she has seen every change before it reached the job data.
 
+Failures: a file that is not a PTS file is rejected on the upload screen with its F rule; a rejected row (for example R2) is listed first and the other rows can still be approved.
+
+### UJ-1: new jobs and supplier file
+
+1. Ingrid opens Jobber and clicks *Ny jobb* (or imports a job package, Extension), fills in the form and saves.
+2. She opens Leverandører and clicks *Lag leverandørfil* for Leverandør Alfa.
+3. The file downloads and the last sent date updates. **Climax:** one file holds all the supplier's open jobs, ready to email.
+
+Failure: a supplier with no open jobs gives a message and no file.
+
+### UJ-3: new revision
+
+1. Ingrid opens the job and clicks *Ny revisjon*.
+2. She types revision C and saves. **Climax:** the job shows *Ny revisjon* until the next file is generated, so she cannot forget to send it.
+
+Failure: saving the same revision sets no mark.
+
 ### Other journeys
 
-UJ-1 (create jobs and generate a file) and UJ-3 (new revision) follow the PRD with the surfaces above. UJ-5 and UJ-6 are Extension and are detailed when conflict handling is built.
+UJ-5 and UJ-6 are Extension and are detailed when conflict handling is built.

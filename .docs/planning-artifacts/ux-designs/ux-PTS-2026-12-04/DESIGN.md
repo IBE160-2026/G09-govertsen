@@ -12,6 +12,11 @@ colors:
   surface: "#FFFFFF"
   surface-muted: "#E9F0EB"
   border: "#DDE5E0"
+  border-input: "#6F8279"
+  focus-on-light: "#10271F"
+  focus-on-dark: "#D8F288"
+  ring-track: "#3A5448"
+  bar-track: "#DDE6E1"
   text: "#14241D"
   text-muted: "#55665E"
   nav: "#10271F"
@@ -93,7 +98,7 @@ System font. Screen title 30px semibold, card figure 26px bold, body `{typograph
 
 ## Layout & Spacing
 
-Side navigation (`{components.nav.width}`) and a content area with cards separated by `{spacing.md}`. Tables use the full width and scroll sideways. The layout holds at browser zoom 80–150 % `[ASSUMPTION]`.
+Side navigation (`{components.nav.width}`) and a content area with cards separated by `{spacing.md}`. Tables use the full width and scroll sideways. The layout is usable at 200 % zoom on a 1920 px wide screen, and cards and steps wrap. Font sizes are set in `rem`. The dark theme (PRD FR-32) gets its colours and its own contrast check when it is built.
 
 ## Elevation & Depth
 
@@ -105,6 +110,11 @@ Cards `{rounded.md}`, buttons and inputs `{rounded.sm}`, flag labels `{rounded.p
 
 ## Components
 
+- **Focus:** 2 px outline with 2 px offset, `focus-on-light` on light areas and `focus-on-dark` on `nav` and `hero`. Never removed.
+- **Form field:** visible label, `border-input`, error text next to the field.
+- **Dialog:** title, short text, **Avbryt** and the action.
+- **Navigation:** current item marked by `nav-active`, `accent` text and weight.
+- **Group heading:** a button showing open or closed.
 - **Progress ring:** percentage in the middle, "n av N" below.
 - **Progress bar:** label, bar, count and percentage.
 - **Action card:** title, large number, short next step. The whole card is a link.

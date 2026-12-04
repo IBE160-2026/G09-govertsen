@@ -42,7 +42,7 @@ A **job** is one drawing that a supplier must produce. A production order can ha
 - Whether the job is stopped, and the reason
 - The weight reported by the supplier, as a control point
 - Due date and the supplier's expected delivery date
-- Open issues and warnings (delay, revision mismatch, ready for inspection)
+- Open issues and warnings (delay, revision mismatch, ready for inspection, which a stopped job never is)
 
 ### The internal user's workflow
 
@@ -233,7 +233,7 @@ The repository includes example Excel files with expected results, used both in 
 - A Norwegian user interface and supplier file
 - As an extension, a choice of theme and text size
 
-The PRD divides v1 into **Core** (create job → export → import → change view → approve → dashboard), which must be finished and stable first, starting with a Core minimum of 22 requirements, and **Extension** (conflict handling, job package import, closing and reopening by hand, supplier management, and theme and text size).
+The PRD divides v1 into **Core** (create job → export → import → change view → approve → dashboard), which must be finished and stable first, starting with a Core minimum of 22 requirements, and **Extension** (conflict handling, job package import, closing and reopening by hand, supplier management, a progress report, and theme and text size).
 
 ### Out of scope for v1
 
@@ -275,6 +275,7 @@ The system should remain simple and focused: helping people make better decision
 | Change | Reason |
 |---|---|
 | New supplier-reported field *Weight* (kg), optional, with row rule R8 | The weight is a useful control point for the company |
+| A stopped job is not shown as ready for inspection | It cannot be inspected |
 | The dashboard is a progress overview and a searchable job list; a printable report is an extension; the user's own comments are deferred | Progress must be visible at a glance without delaying the core flow |
 | Choice of theme and text size added as the last extension | Wanted by the user, but it must not delay Core |
 
