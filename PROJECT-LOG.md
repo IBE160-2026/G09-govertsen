@@ -54,7 +54,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 9 | Build: Story 1.1 | App shell, tests, review | Done |
 | 10 | Open questions decided, epics approved | PRD §10 closed, brief v7, epics `final` | Done |
 | 11 | Agent instructions | `AGENTS.md`, branch per story | Done |
-| 12 | Build: Story 1.2 | Create a job, database, seed, reset | In pull request |
+| 12 | Build: Story 1.2 | Create a job, database, seed, reset | Done |
 
 ## 1. Start and product brief v1
 
@@ -176,11 +176,11 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
   - the Norwegian «Ny jobb» form with errors at each field
   - the two items deferred from Story 1.1: a Norwegian page for invalid requests, and headers that stop framing
 - **Reviewed** by the same three independent agents as Story 1.1. Of 20 distinct claims, 6 were fixed, including the 500 page missing the anti-framing headers, a database left unseeded after an interrupted first start, and the layer test extended to all layers. 3 were deferred to the stories where they matter, and the rest were rejected with reasons in the spec.
-- 124 tests pass, and Ruff reports nothing.
+- The project owner's browser check found that the browser kept the old stylesheet. The stylesheet link now carries a version (`0d6bfef`). 125 tests pass, and Ruff reports nothing.
+- Merged into `main` through pull request #1 after the project owner's check.
 
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Project owner checks the «Ny jobb» form in the browser and merges the pull request for Story 1.2.
 - Next story: 1.3, open a job. A deferred item belongs there: detect a database from an older schema and ask for `pts-reset`.
