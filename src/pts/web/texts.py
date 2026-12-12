@@ -49,6 +49,16 @@ HISTORY_SOURCES = {
 OTHER_FIELD_LABELS = {"delivered_date": "Levert"}
 
 JOB_CREATED = "Jobb {job_id} er opprettet"
+
+# Register a new revision (FR-3).
+NEW_REVISION_TITLE = "Ny revisjon · {job_id} · {drawing_number}"
+NEW_REVISION_LABEL = "Ny revisjon"
+CURRENT_REVISION_LABEL = "Nåværende revisjon"
+SAVE_REVISION = "Lagre revisjon"
+CANCEL = "Avbryt"
+REVISION_NOT_SAVED = "Revisjonen ble ikke lagret. Rett feltet som er merket."
+REVISION_REGISTERED = "Revisjon {revision} er registrert. Jobben merkes for ny leverandørfil."
+REVISION_UNCHANGED = "Revisjonen er uendret ({revision})."
 NO_HISTORY = "Ingen historikk ennå."
 
 _RESET_HINT = (

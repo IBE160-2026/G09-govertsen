@@ -1,0 +1,84 @@
+"""Revision rules (PRD FR-3, FR-24, W8). Pure; the stored marks are decided here (AD-7)."""
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from pts.domain.fields import INVALID, normalize_text
+from pts.domain.jobs import INVALID_VALUE, REQUIRED
+
+
+def same_revision(current: str, other: str) -> bool:
+    """Revisions are equal when they match exactly after trimming; «b» and «B» differ.
+
+    The one comparison for a new revision (FR-3) and for W8 (Epic 3).
+    """
+    return current.strip() == other.strip()
+
+
+class FlagDecision(StrEnum):
+    """What happens to the stored revision mismatch flag."""
+
+    SET = "set"
+    CLEARED = "cleared"
+    LEFT = "left"
+
+
+class RevisionEvent(StrEnum):
+    """Events that can change the revision mismatch flag. Approved import rows come in Epic 4."""
+
+    NEW_REVISION_REGISTERED = "new_revision_registered"
+
+
+def mismatch_flag_decision(event: RevisionEvent) -> FlagDecision:
+    """The one rule for the revision mismatch flag (PRD FR-24, AD-7).
+
+    Registering a new revision clears the flag; the new-revision mark takes over.
+    """
+    if event is RevisionEvent.NEW_REVISION_REGISTERED:
+        return FlagDecision.CLEARED
+    raise ValueError(f"unknown revision event: {event!r}")
+
+
+def apply_flag_decision(decision: FlagDecision, flag: bool) -> bool:
+    """The stored flag after `decision`: SET gives True, CLEARED False, LEFT keeps `flag`."""
+    if decision is FlagDecision.SET:
+        return True
+    if decision is FlagDecision.CLEARED:
+        return False
+    return flag
+
+
+@dataclass(frozen=True)
+class RevisionResult:
+    """The outcome of saving a revision. `error` is a field error code, or None.
+
+    When `changed`, the job gets `revision`; the new-revision mark follows `mark` and the
+    mismatch flag follows `mismatch_flag`. Otherwise both are LEFT and nothing changes.
+    """
+
+    revision: str | None
+    changed: bool = False
+    mark: FlagDecision = FlagDecision.LEFT
+    mismatch_flag: FlagDecision = FlagDecision.LEFT
+    error: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None
+
+
+def register_revision(current_revision: str, raw_new: object) -> RevisionResult:
+    """Decide what saving `raw_new` as the revision of a job does (PRD FR-3)."""
+    new = normalize_text(raw_new)
+    if new is INVALID:  # not text at all; never treated as empty (AD-6)
+        return RevisionResult(None, error=INVALID_VALUE)
+    if new is None:
+        return RevisionResult(None, error=REQUIRED)
+    if same_revision(current_revision, new):
+        return RevisionResult(current_revision)
+    return RevisionResult(
+        new,
+        changed=True,
+        mark=FlagDecision.SET,
+        mismatch_flag=mismatch_flag_decision(RevisionEvent.NEW_REVISION_REGISTERED),
+    )

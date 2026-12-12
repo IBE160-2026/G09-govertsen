@@ -56,6 +56,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 11 | Agent instructions | `AGENTS.md`, branch per story | Done |
 | 12 | Build: Story 1.2 | Create a job, database, seed, reset | Done |
 | 13 | Build: Story 1.3 | Job detail page, history, schema check | Done |
+| 14 | Build: Story 1.4 | Register a new drawing revision | In pull request |
 
 ## 1. Start and product brief v1
 
@@ -193,8 +194,18 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - 162 tests pass, and Ruff reports nothing.
 - The project owner checked the job page in the browser and confirmed the history source names, which were then added to PRD §3.1. Merged into `main` through pull request #2.
 
+## 14. Build: Story 1.4 — register a new drawing revision
+
+- Built on its own branch from spec `.docs/implementation-artifacts/spec-1-4-register-a-new-drawing-revision.md`, without the project owner, as she asked.
+- **Built:** a «Ny revisjon» button on the job page and a form. A different revision sets the new-revision mark and clears the revision mismatch flag; the same revision changes nothing. Stage dates are never touched, and no history is written (PRD §7.2). The domain decides both stored flags (AD-7).
+- **Decided by Claude, recorded in the spec:** a form page rather than a dialog; revisions compared exactly after trimming spaces, so «b» and «B» differ.
+- **Spec error:** the spec said 400 for an empty field, while «Ny jobb» re-renders with 200. Changed to 200 and named in the pull request for the owner.
+- **Reviewed** by the three agents: of 14 claims, 7 were fixed, 1 deferred to Epic 2 and the rest rejected with reasons in the spec.
+- 211 tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Next story: 1.4, register a new drawing revision.
+- Project owner checks «Ny revisjon» in the browser and says merge.
+- Next: Epic 2, send a supplier file.
