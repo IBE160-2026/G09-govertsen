@@ -7,7 +7,37 @@ What was done, in which order, and why, from the start of the project to today. 
 - **Requirement changes with reasons:** brief *Change Log* and PRD §0.1
 - **Traceability from success criterion to FR, story and test:** `.docs/planning-artifacts/traceability.md`
 
-Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, checked by separate AI reviewer agents, and approved or corrected by the project owner. Assumptions are marked `[ASSUMPTION]` until confirmed.
+## How AI was used
+
+**Tools.** Claude Code, with the models Claude Sonnet 5, Claude Sonnet 5.5 and Claude Opus 5.5. Each AI-assisted commit names its model in a `Co-Authored-By` line, so `git log` shows which model took part in which change.
+
+**Method.** BMAD v6.12.4 for Claude Code, installed before PRD work started. The BMAD steps used, in order:
+
+| Step | Used for |
+|---|---|
+| `bmad-prd` | PRD v1 and v2 |
+| `bmad-review` | Structure, prose and requirement reviews of the PRD |
+| `bmad-ux` | UX spines and mockups |
+| `bmad-architecture` | Architecture spine |
+| `bmad-create-epics-and-stories` | Epics, stories and their readiness review |
+| `bmad-sprint-planning` | Sprint status and traceability |
+| `bmad-build` | Building each story from a spec, with review |
+| `bmad-project-context` | Agent instructions in `AGENTS.md` |
+
+Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was written from the project owner's case description (`PTS.docx`).
+
+**Independent reviewer agents.** Separate AI agents, with no part in writing the work, checked it before approval:
+- UX and architecture reviewer gates: `review-rubric.md` and `review-accessibility.md` in the UX folder, `reviews/review-rubric.md` and `reviews/review-adversarial.md` in the architecture folder.
+- Readiness reviews of the epics, before and after the fixes (`epics-review.md`, `implementation-readiness.md`).
+- Code review of each story in three layers: *Blind Hunter* (looks at the diff only), *Edge Case Hunter* (edge cases, checked against the spec) and *Verification Gap* (whether the tests prove what the code claims). Every finding is verified against the code and logged with a verdict in the story spec.
+
+**Own skill.** `sesjonslogg` logs every working session (task, plan, choices, result, open points) in `.logs/radmila/`, and keeps open points in `issues.md`.
+
+**Control by the project owner.**
+- Every planning step was drafted with AI and approved or corrected by the project owner.
+- Inferences are marked `[ASSUMPTION]` until confirmed.
+- Requirement changes go to the PRD first, then architecture, stories and code.
+- Agents follow the rules in `AGENTS.md`. Each story gets its own branch and pull request, which only the project owner merges.
 
 ## Overview
 
@@ -23,6 +53,7 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
 | 8 | UX, architecture, epics, sprint plan, brief v6 | UX and architecture final; 36 stories | Done |
 | 9 | Build: Story 1.1 | App shell, tests, review | Done |
 | 10 | Open questions decided, epics approved | PRD §10 closed, brief v7, epics `final` | Done |
+| 11 | Agent instructions | `AGENTS.md`, branch per story | Done |
 
 ## 1. Start and product brief v1
 
@@ -127,9 +158,14 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
 - Epics cleaned up: pending markers removed, split stories got their own user story, and the F5 criteria moved to the story that builds them.
 - An independent agent re-checked readiness. All earlier blockers were resolved. The remaining minor findings were fixed, and `epics.md` is `final`. Result in `.docs/planning-artifacts/implementation-readiness.md`.
 
+## 11. Agent instructions
+
+- `bmad-project-context` turned the old `CLAUDE.md` into `AGENTS.md`: policy, where things are, how to run and verify, the architecture rules that must hold in code, and the session-log rule. Nothing was removed; outdated paths were corrected. `CLAUDE.md` now only imports `AGENTS.md` (`d5718cf`).
+- New rules decided by the project owner: one branch and one pull request per story, merged only by the project owner.
+- Added the section *How AI was used* to this log.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Run `bmad-project-context` before building more.
 - Next story: 1.2, create a job. Two deferred items belong there: a Norwegian page for invalid form input, and protection against framing.
