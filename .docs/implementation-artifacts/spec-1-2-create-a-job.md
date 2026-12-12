@@ -90,6 +90,7 @@ baseline_commit: '6a82acce862bc3bd52f94039315cde93923bbcef'
 - The POST form takes every field as optional text, so a missing field is a field error (200), not a validation error. The `RequestValidationError` handler is therefore tested on a test-only route with an integer parameter.
 - The confirmation is the query parameter `opprettet`, echoed only when it is a well-formed Job ID. On Ny jobb the nav item Jobber is marked with `aria-current="true"`.
 - Tests run in a temporary working folder (autouse fixture in `tests/conftest.py`), so a relative `data/` can never reach the repository.
+- Found in the project owner's browser check: the browser kept the old stylesheet, so the new form looked unstyled until a hard refresh. The stylesheet link now carries a version from the file's hash (`pts.css?v=…`), so a changed stylesheet is always fetched.
 
 ## Spec Change Log
 

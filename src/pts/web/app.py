@@ -1,5 +1,6 @@
 """The web application shell."""
 
+import hashlib
 import logging
 import re
 from pathlib import Path
@@ -37,9 +38,16 @@ PAGES = [
 ]
 
 
+# Changes whenever the stylesheet changes, so a browser never keeps an old copy.
+CSS_VERSION = hashlib.sha256((WEB_DIR / "static" / "pts.css").read_bytes()).hexdigest()[:12]
+
+
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:
     return templates.TemplateResponse(
-        request, template, {"pages": PAGES, **context}, status_code=status_code
+        request,
+        template,
+        {"pages": PAGES, "css_version": CSS_VERSION, **context},
+        status_code=status_code,
     )
 
 

@@ -97,3 +97,12 @@ def test_committed_example_configuration_matches_the_defaults():
     example = REPO_ROOT / "pts.example.toml"
     assert example.is_file()
     assert load_settings(example) == Settings()
+
+
+def test_stylesheet_link_changes_with_the_stylesheet(client):
+    # A browser must fetch a changed stylesheet instead of keeping an old copy.
+    from pts.web.app import CSS_VERSION
+
+    html = client.get("/jobber").text
+    assert f'href="/static/pts.css?v={CSS_VERSION}"' in html
+    assert client.get(f"/static/pts.css?v={CSS_VERSION}").status_code == 200
