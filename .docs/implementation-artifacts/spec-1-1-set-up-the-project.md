@@ -2,7 +2,7 @@
 title: 'Story 1.1: Set up the project so PTS starts locally'
 type: 'feature'
 created: '2026-12-04'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-1-context.md']
@@ -90,7 +90,7 @@ Review 2026-12-12, three layers on the diff since `b8e9c34`: Blind Hunter (BH), 
 | 24 | BH | `pyproject.toml` | `python-multipart` has no upper bound | low | patch | Every other dependency is pinned to a minor range. |
 | 25 | BH | `tests/web/test_shell.py:78` | User «Planlegger (demo)» not shown on screen | false | reject | Matrix asks for a safe default, not that it is shown; no story before login/user display needs it. |
 | 26 | BH | `tests/web/test_shell.py` | Page tests brittle (exact HTML, one `aria-current`, redirect code) | low | reject | Style of test; no wrong behaviour reaches users. |
-| 27 | BH, EC | spec, README | Acceptance "fresh clone + README" not verified | medium | patch | Log lists the fresh-clone check as not done. Patch: run it and record it. |
+| 27 | BH, EC | spec, README | Acceptance "fresh clone + README" not verified | medium | patch | Done 2026-12-12: fresh clone, `uv sync`, 25 tests pass, ruff clean, `uv run pts` listens on 127.0.0.1 (port 8001 via `pts.toml`, as 8000 was in use) and serves /jobber. |
 | 28 | BH | `README.md` | «Story 1.1 av 36» may go stale | low | reject | README status is updated per story by design. |
 
 ## Verification
@@ -98,3 +98,4 @@ Review 2026-12-12, three layers on the diff since `b8e9c34`: Blind Hunter (BH), 
 **Commands:**
 - `uv run pytest` -- expected: all pass
 - `uv run ruff check` -- expected: no findings
+- Fresh clone, README steps (`uv sync`, `uv run pts`) -- expected: app on 127.0.0.1 serves `/jobber`; checked 2026-12-12
