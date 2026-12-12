@@ -1,0 +1,79 @@
+---
+title: 'Story 1.4: Register a new drawing revision'
+type: 'feature'
+created: '2026-12-12'
+status: 'draft'
+route: 'dispatch'
+review_loop_iteration: 0
+context: ['{project-root}/.docs/implementation-artifacts/epic-1-context.md']
+baseline_commit: ''
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** When a drawing gets a new revision, the planner cannot record it, so the supplier is never told.
+
+**Approach:** Add a «Ny revisjon» action on the job detail page that opens a form. Saving a different revision changes the current revision, sets the new-revision mark and clears the revision mismatch flag in one transaction; saving the same revision changes nothing. The planner returns to the job with a status message saying which happened.
+
+## Boundaries & Constraints
+
+**Always:** AD-1, AD-2 (one use case, one transaction; GET never writes), AD-6, AD-7 (the mark and the mismatch flag are the only stored flags; one domain function decides them), AD-8, AD-11; Norwegian screen text; FR-3 consequences.
+
+**Never:** Revision history or a stored previous revision (PRD §7.2); a job history entry for the change (§7.2); touching stage dates or any other field; showing flags (Story 5.2); recalculating pending imports (no imports exist until Epic 3); JavaScript dialogs.
+
+## I/O & Edge-Case Matrix
+
+| Scenario | Input / State | Expected Output / Behavior | Error Handling |
+|----------|--------------|---------------------------|----------------|
+| NEW_REV | Job rev B, mark off, flag on; save «C» | Revision C, mark on, flag off, stage dates and all other fields unchanged; redirect to job with «Revisjon C er registrert. Jobben merkes for ny leverandørfil.» | N/A |
+| SAME_REV | Job rev B, mark off; save «B» or « B » | Nothing changes, mark stays off; redirect to job with «Revisjonen er uendret (B).» | N/A |
+| SAME_REV_MARKED | Job rev C with mark on; save «C» | Mark stays on, nothing changes | N/A |
+| EMPTY | Save empty or only spaces | Form again with «Revisjon må fylles ut.» next to the field; nothing saved | 400 |
+| FORM | GET the form | One main heading naming the job; current revision shown as text; empty required field «Ny revisjon»; «Lagre revisjon» and «Avbryt» (back to the job) | N/A |
+| UNKNOWN | Form or save for `/jobber/PTS-9999/ny-revisjon` | «Siden finnes ikke» | 404 |
+| ACTION | Job detail page | A «Ny revisjon» button that opens the form | N/A |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `src/pts/domain/` -- add a pure function, e.g. `register_revision(current_revision, raw_new) -> result` that normalises with `normalize_text`, returns an error code when empty, and decides changed or unchanged. The mismatch-flag rule lives in one domain function (AD-7) that later import approval will also call; this story adds only the "new revision registered → cleared" case.
+- `src/pts/services/jobs.py` -- add `register_new_revision(session, job_id, raw, user)` in one `session.begin()`; returns whether it changed; raises `AppError` for an unknown job or invalid input. Stage dates must not be read or written.
+- `src/pts/web/app.py` -- GET and POST `/jobber/{job_id}/ny-revisjon`, declared before the generic `/jobber/{job_id}` route if needed; POST redirects (303) to the job with a query flag that selects the status text, like `?opprettet=1` in Story 1.3.
+- `src/pts/web/templates/job_detail.html` -- add the «Ny revisjon» button (`.button`, in `.actions`) near the heading.
+- `src/pts/web/templates/` -- new `job_revision.html`, built like `job_new.html` (alert, field error, `.form`).
+- `src/pts/web/texts.py` -- texts for the form and the two status messages.
+- `tests/` -- domain, service and web tests.
+
+## Tasks & Acceptance
+
+**Execution:**
+- [ ] domain function for registering a revision and its decision -- FR-3, AD-7
+- [ ] service `register_new_revision` -- AD-2
+- [ ] web routes, form template, button on the job page, texts -- AD-8, AD-11
+- [ ] tests: one per matrix row, plus a test that all six stage dates and every other field are unchanged after NEW_REV, and that no history entry is written
+
+**Acceptance Criteria:**
+- Given the form, when used by keyboard only, then the field has a label, the error is next to it, focus goes to the field with the error, and «Avbryt» returns to the job.
+
+## Design Notes
+
+- Revisions are compared exactly after trimming spaces; «b» and «B» count as different. The same comparison must be reused by W8 in Epic 3, so it lives in one domain function.
+- The mark is not visible as a flag until Story 5.2; the status message tells the planner what happened.
+
+## Verification
+
+**Commands:**
+- `uv run pytest` -- expected: all pass
+- `uv run ruff check` and `uv run ruff format --check` -- expected: no findings
+
+**Manual checks:**
+- Open a job, click «Ny revisjon», save a new letter, and check the heading and message; save the same letter and check the unchanged message.
+
+## Implementation Notes
+
+## Spec Change Log
+
+## Review Triage Log
