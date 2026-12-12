@@ -11,35 +11,35 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
 
 ## Overview
 
-| # | Phase | Dates | Result | Status |
-|---|-------|-------|--------|--------|
-| 1 | Start and product brief v1 | 2026-09-07 – 09-13 | Repository, brief v1 | Done |
-| 2 | Lecturer feedback on the brief | 2026-10-06 | `tilbakemelding-product-brief.md` | Done |
-| 3 | Tooling | 2026-10-26 – 11-07 | Session-log skill, BMAD installed | Done |
-| 4 | Brief v2 and v3 | 2026-11-07 – 11-08 | Brief rewritten after feedback | Done |
-| 5 | PRD v1 and brief v4 | 2026-11-08 | PRD `final` | Done |
-| 6 | Lecturer feedback on the PRD | 2026-11-12 | `tilbakemelding-prd.md` | Done |
-| 7 | PRD v2 and brief v5 | 2026-11-25 | Stage model, Core/Extension, answer to lecturer | Done |
-| 8 | UX, architecture, epics, sprint plan, brief v6 | 2026-12-04 | UX and architecture final; 36 stories (draft) | Epics await approval |
-| 9 | Build: Story 1.1 | 2026-12-04 – 12-12 | App shell, tests, review | Done |
+| # | Phase | Result | Status |
+|---|-------|--------|--------|
+| 1 | Start and product brief v1 | Repository, brief v1 | Done |
+| 2 | Lecturer feedback on the brief | `tilbakemelding-product-brief.md` | Done |
+| 3 | Tooling | Session-log skill, BMAD installed | Done |
+| 4 | Brief v2 and v3 | Brief rewritten after feedback | Done |
+| 5 | PRD v1 and brief v4 | PRD `final` | Done |
+| 6 | Lecturer feedback on the PRD | `tilbakemelding-prd.md` | Done |
+| 7 | PRD v2 and brief v5 | Stage model, Core/Extension, answer to lecturer | Done |
+| 8 | UX, architecture, epics, sprint plan, brief v6 | UX and architecture final; 36 stories (draft) | Epics await approval |
+| 9 | Build: Story 1.1 | App shell, tests, review | Done |
 
-## 1. Start and product brief v1 (2026-09-07 – 09-13)
+## 1. Start and product brief v1
 
 - Group repository created for IBE160 (`57e8cee`).
 - First product brief for PTS: an internal web app to follow production jobs at external suppliers, who report through a controlled Excel file (`cb4be4a`).
 
-## 2. Lecturer feedback on the brief (2026-10-06)
+## 2. Lecturer feedback on the brief
 
 - Feedback in `tilbakemelding-product-brief.md` (`56f6328`): "good starting point with adjustments".
 - Main points: testable success criteria, concrete Excel template and validation rules, decide users and login for v1, narrow the scope, fictional data only.
 - It also gives the grading model for part 1. Process and AI control (a traceable path from plan to app) weigh 30 %. This is why every later step links back to the brief and PRD.
 
-## 3. Tooling (2026-10-26 – 11-07)
+## 3. Tooling
 
 - Added the `sesjonslogg` skill, so each working session is logged with task, plan, result and open points (`f8a90c7`, `962da75`).
 - Installed the BMAD Method for Claude Code (`a0291ee`).
 
-## 4. Brief v2 and v3 (2026-11-07 – 11-08)
+## 4. Brief v2 and v3
 
 - **v2** (`01b3474`) answered the feedback point by point:
   - nine testable success criteria
@@ -51,7 +51,7 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
 - The brief moved into the BMAD folder `.docs/planning-artifacts/briefs/` (`90da8e4`).
 - Session log: `.logs/radmila/999-2026-11-08-17-00-29-product-brief-v3.md`.
 
-## 5. PRD v1 and brief v4 (2026-11-08)
+## 5. PRD v1 and brief v4
 
 - PRD written with `/bmad-prd` (`fdcef6b` … `965c0ce`). It defines:
   - FR-1–FR-30 with Core/Extension priority
@@ -66,7 +66,7 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
 - Documents: `.docs/planning-artifacts/prds/prd-PTS-2026-11-08/`.
 - Session log: `.logs/radmila/998-2026-11-08-18-07-31-prd.md`.
 
-## 6. Lecturer feedback on the PRD (2026-11-12)
+## 6. Lecturer feedback on the PRD
 
 - Feedback in `prd-PTS-2026-11-08/tilbakemelding-prd.md` (`ee1bcd9`). Points 4.1–4.4 cover:
   - the conflict rule, which was defined in several places
@@ -74,7 +74,7 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
   - revision mismatch
   - the remaining assumptions
 
-## 7. PRD v2 and brief v5 (2026-11-25)
+## 7. PRD v2 and brief v5
 
 - A review of a real production status file showed the model had to change. The file is kept outside the repository and contains no data copied into it. The PRD was rewritten as v2 (`e079466` … `9e7c5e2`):
   - one job is one drawing, with progress as dates per stage
@@ -87,9 +87,9 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
   - all assumptions confirmed
 - Addendum, brief v5 and the Excel templates updated, with fictional `DEMO-…` drawings.
 - Written answer to the lecturer's reflection questions: `response-to-prd-feedback.md` (`c489511`).
-- Session log: `.logs/radmila/998-2026-11-08-18-07-31-prd.md` (entry 2026-11-25).
+- Session log: `.logs/radmila/998-2026-11-08-18-07-31-prd.md` (second entry).
 
-## 8. UX, architecture, epics and sprint plan (2026-12-04)
+## 8. UX, architecture, epics and sprint plan
 
 - **Requirements:** supplier-reported weight (kg) with rule R8, and FR-32 (theme and text size, last extension). Brief updated to v6 (`279c12d`, `fc89acf`).
 - **UX** with `bmad-ux`:
@@ -104,14 +104,14 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
 - **Sprint plan and traceability table:** `sprint-status.yaml`, `implementation-readiness.md`, `traceability.md` (`ac58835`).
 - Session log: `.logs/radmila/997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md`.
 
-## 9. Build: Story 1.1 — set up the project (2026-12-04 – 12-12)
+## 9. Build: Story 1.1 — set up the project
 
 - **Built** with `bmad-build` from spec `.docs/implementation-artifacts/spec-1-1-set-up-the-project.md` (`4b680b3`):
   - layered project with a local web shell, Norwegian side navigation and placeholder pages
   - settings, clock and request protection (local host only, Origin check)
   - 22 tests
-- **Checked in the browser** by the project owner (2026-12-12).
-- **Reviewed** by three independent AI agents (Blind Hunter, Edge Case Hunter, Verification Gap) on 2026-12-12:
+- **Checked in the browser** by the project owner.
+- **Reviewed** by three independent AI agents (Blind Hunter, Edge Case Hunter, Verification Gap):
   - 28 distinct claims, each verified against the code and logged with a verdict in the spec's *Review Triage Log*
   - 8 fixed (`1089231`), including a malformed Host giving 500, wrong error title, tests that passed vacuously, and missing tests for logging, the 404 page and the 127.0.0.1 binding
   - 4 deferred to `.docs/implementation-artifacts/deferred-work.md`
@@ -119,7 +119,7 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
 - **Acceptance criterion verified:** a fresh clone run by the README steps installs, passes 25 tests and serves the app on 127.0.0.1 (`8e4e435`).
 - Session log: `.logs/radmila/996-2026-12-04-12-03-10-story-1-1-prosjektoppsett.md`.
 
-## Open at the time of writing (2026-12-12)
+## Open now
 
 - Approve `epics.md` (draft, 36 stories).
 - Five open questions in PRD §10 (affect Stories 3.1, 3.5 and 4.1).
