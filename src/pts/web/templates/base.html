@@ -12,7 +12,7 @@
     <span class="wordmark">PTS</span>
     <ul>
       {% for path, label in pages %}
-      <li><a href="{{ path }}"{% if request.url.path == path %} aria-current="page"{% endif %}>{{ label }}</a></li>
+      <li><a href="{{ path }}"{% if request.url.path == path %} aria-current="page"{% elif nav_path == path %} aria-current="true"{% endif %}>{{ label }}</a></li>
       {% endfor %}
     </ul>
   </nav>

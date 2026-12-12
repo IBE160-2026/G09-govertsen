@@ -13,8 +13,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
-def client():
-    return TestClient(create_app(Settings()), base_url=BASE)
+def client(settings):
+    return TestClient(create_app(settings), base_url=BASE)
 
 
 @pytest.mark.parametrize(("path", "label"), PAGES)
@@ -71,8 +71,8 @@ def test_unknown_page_shows_the_norwegian_error_page(client):
     assert 'class="side-nav"' in response.text
 
 
-def test_unexpected_error_shows_a_plain_norwegian_page(caplog):
-    app = create_app(Settings())
+def test_unexpected_error_shows_a_plain_norwegian_page(caplog, settings):
+    app = create_app(settings)
 
     @app.get("/crash")
     def crash():

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+{% if first_error %}
+<p class="alert" role="alert">Jobben ble ikke lagret. Rett feltene som er merket.</p>
+{% endif %}
+<form class="card form" method="post" action="/jobber/ny" novalidate>
+  {% for field in fields %}
+  {%- set id = "field-" ~ field.key %}
+  {%- set described = [] %}
+  {%- if field.hint %}{% set _ = described.append(id ~ "-hint") %}{% endif %}
+  {%- if field.error %}{% set _ = described.append(id ~ "-error") %}{% endif %}
+  <div class="field{% if field.error %} field-invalid{% endif %}">
+    <label for="{{ id }}">{{ field.label }}{% if not field.required %} <span class="optional">(valgfritt)</span>{% endif %}</label>
+    {% if field.hint %}<span class="hint" id="{{ id }}-hint">{{ field.hint }}</span>{% endif %}
+    {% if field.is_supplier %}
+    <select id="{{ id }}" name="{{ field.key }}"
+      {%- if field.required %} aria-required="true"{% endif %}
+      {%- if field.error %} aria-invalid="true"{% endif %}
+      {%- if described %} aria-describedby="{{ described | join(' ') }}"{% endif %}
+      {%- if first_error == field.key %} autofocus{% endif %}>
+      <option value="">Velg leverandør</option>
+      {% for supplier in suppliers %}
+      <option value="{{ supplier.id }}"{% if field.value == supplier.id | string %} selected{% endif %}>{{ supplier.name }}</option>
+      {% endfor %}
+    </select>
+    {% else %}
+    <input id="{{ id }}" name="{{ field.key }}" type="text" value="{{ field.value }}"
+      {%- if field.required %} aria-required="true"{% endif %}
+      {%- if field.error %} aria-invalid="true"{% endif %}
+      {%- if described %} aria-describedby="{{ described | join(' ') }}"{% endif %}
+      {%- if first_error == field.key %} autofocus{% endif %}>
+    {% endif %}
+    {% if field.error %}<span class="field-error" id="{{ id }}-error">{{ field.error }}</span>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">Lagre jobb</button>
+    <a class="button" href="/jobber">Avbryt</a>
+  </div>
+</form>
+{% endblock %}

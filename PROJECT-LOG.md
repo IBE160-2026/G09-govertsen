@@ -54,6 +54,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 9 | Build: Story 1.1 | App shell, tests, review | Done |
 | 10 | Open questions decided, epics approved | PRD §10 closed, brief v7, epics `final` | Done |
 | 11 | Agent instructions | `AGENTS.md`, branch per story | Done |
+| 12 | Build: Story 1.2 | Create a job, database, seed, reset | In pull request |
 
 ## 1. Start and product brief v1
 
@@ -164,8 +165,22 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - New rules decided by the project owner: one branch and one pull request per story, merged only by the project owner.
 - Added the section *How AI was used* to this log.
 
+## 12. Build: Story 1.2 — create a job
+
+- First story on its own branch (`story-1-2-create-a-job`) with a pull request for the project owner to merge.
+- Spec `.docs/implementation-artifacts/spec-1-2-create-a-job.md`, approved after one owner decision: after saving, the planner lands on Jobber with a confirmation.
+- **Built** by an implementation agent from the spec:
+  - field registry and date rules in the domain
+  - SQLite tables, a create-job service in one transaction, and a seed with three fictional suppliers
+  - `uv run pts-reset`
+  - the Norwegian «Ny jobb» form with errors at each field
+  - the two items deferred from Story 1.1: a Norwegian page for invalid requests, and headers that stop framing
+- **Reviewed** by the same three independent agents as Story 1.1. Of 20 distinct claims, 6 were fixed, including the 500 page missing the anti-framing headers, a database left unseeded after an interrupted first start, and the layer test extended to all layers. 3 were deferred to the stories where they matter, and the rest were rejected with reasons in the spec.
+- 124 tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Next story: 1.2, create a job. Two deferred items belong there: a Norwegian page for invalid form input, and protection against framing.
+- Project owner checks the «Ny jobb» form in the browser and merges the pull request for Story 1.2.
+- Next story: 1.3, open a job. A deferred item belongs there: detect a database from an older schema and ask for `pts-reset`.
