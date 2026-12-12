@@ -11,7 +11,7 @@ Internal web app that follows production jobs at external suppliers. Suppliers n
 - Ask the project owner before any decision not in the brief or PRD; mark unconfirmed inferences `[ASSUMPTION]`.
 - Fictional data only. Never write real company, customer or supplier names, real drawings or data from the example files kept outside the repo (`/home/radmila/projects/`); use `DEMO-…` drawings and invented suppliers.
 - Chat in Norwegian. Documents, code and comments in English. Text shown on screen and in the supplier file is Norwegian.
-- One branch and one pull request per story; the project owner merges, never an agent. Small doc and log changes between stories go straight to `main`.
+- One branch and one pull request per story. Merge only after the project owner has checked the story and says to merge. Small doc and log changes between stories go straight to `main`.
 - Commit after each finished step. Push only when the project owner says so.
 - Never commit Office lock files (`~$*`, `.~lock.*#`) — one slipped into a commit before; check `git status` before committing.
 
