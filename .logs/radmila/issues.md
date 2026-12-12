@@ -14,7 +14,7 @@
 - [ ] 2026-11-25 [prd](998-2026-11-08-18-07-31-prd.md) — Valgfritt: flytte PRD §0.1 (endringstabellen) til addendum når PRD-en er stabil
 - [ ] 2026-11-25 [prd](998-2026-11-08-18-07-31-prd.md) — Sjekk kursbeskrivelsen eller spør læreren hva som kreves i neste del (kodeleveranse, retrospektiv, sporbarhet). Vi har bare kriteriene for del 1
 - [x] 2026-11-25 [prd](998-2026-11-08-18-07-31-prd.md) — Lag en sporbarhetstabell fra brief-kriterium til SM, FR, story og test (teller i kriteriet «Prosess og KI-styring», 30 %) (løst 2026-12-04, testkolonnen fylles under bygging)
-- [ ] 2026-11-25 [prd](998-2026-11-08-18-07-31-prd.md) — Kjør bmad-project-context (repoets agentinstruksjoner, kommandoer og konvensjoner) før bygging
+- [x] 2026-11-25 [prd](998-2026-11-08-18-07-31-prd.md) — Kjør bmad-project-context (repoets agentinstruksjoner, kommandoer og konvensjoner) før bygging (løst 2026-12-12)
 - [ ] 2026-11-25 [prd](998-2026-11-08-18-07-31-prd.md) — Utsatt: eget varsel når en allerede registrert trinndato endres av leverandøren (i dag bare synlig i endringsvisning og jobbhistorikk)
 - [x] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Godkjenne epics og stories (utkast) (løst 2026-12-12)
 - [x] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Svare på de fem åpne spørsmålene i PRD §10 (løst 2026-12-12)
