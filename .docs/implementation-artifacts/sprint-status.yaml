@@ -29,17 +29,17 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:30
-last_updated: 12-12-2026 23:24
+last_updated: 12-12-2026 23:27
 project: PTS
 project_key: NOKEY
 tracking_system: file-system
 story_location: .docs/implementation-artifacts
 development_status:
-  epic-1: in-progress
+  epic-1: done
   1-1-set-up-the-project-so-pts-starts-locally: done
   1-2-create-a-job: done
   1-3-open-a-job-and-see-its-details: done
-  1-4-register-a-new-drawing-revision: review
+  1-4-register-a-new-drawing-revision: done
   epic-1-retrospective: optional
 
   epic-2: backlog

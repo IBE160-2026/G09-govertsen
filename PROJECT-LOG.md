@@ -56,7 +56,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 11 | Agent instructions | `AGENTS.md`, branch per story | Done |
 | 12 | Build: Story 1.2 | Create a job, database, seed, reset | Done |
 | 13 | Build: Story 1.3 | Job detail page, history, schema check | Done |
-| 14 | Build: Story 1.4 | Register a new drawing revision | In pull request |
+| 14 | Build: Story 1.4 | Register a new drawing revision | Done |
 
 ## 1. Start and product brief v1
 
@@ -202,10 +202,10 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Spec error:** the spec said 400 for an empty field, while «Ny jobb» re-renders with 200. Changed to 200 and named in the pull request for the owner.
 - **Reviewed** by the three agents: of 14 claims, 7 were fixed, 1 deferred to Epic 2 and the rest rejected with reasons in the spec.
 - 211 tests pass, and Ruff reports nothing.
+- The project owner checked «Ny revisjon» in the browser and merged it into `main` through pull request #3. This completes Epic 1.
 
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Project owner checks «Ny revisjon» in the browser and says merge.
 - Next: Epic 2, send a supplier file.
