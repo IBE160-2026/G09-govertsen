@@ -20,8 +20,9 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
 | 5 | PRD v1 and brief v4 | PRD `final` | Done |
 | 6 | Lecturer feedback on the PRD | `tilbakemelding-prd.md` | Done |
 | 7 | PRD v2 and brief v5 | Stage model, Core/Extension, answer to lecturer | Done |
-| 8 | UX, architecture, epics, sprint plan, brief v6 | UX and architecture final; 36 stories (draft) | Epics await approval |
+| 8 | UX, architecture, epics, sprint plan, brief v6 | UX and architecture final; 36 stories | Done |
 | 9 | Build: Story 1.1 | App shell, tests, review | Done |
+| 10 | Open questions decided, epics approved | PRD §10 closed, brief v7, epics `final` | Done |
 
 ## 1. Start and product brief v1
 
@@ -100,7 +101,7 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
   - choice: Python, FastAPI, SQLite, server-rendered HTML and openpyxl, as one local app with no external services
   - reviewed by agents (`f6c6b2e`, `bacd65f`)
   - reasons in `architecture-PTS-2026-12-04/rationale.md` (`b8e9c34`)
-- **Epics and stories:** 10 epics and 36 stories (`8e334a1`). The readiness review led to split stories and missing criteria being added (`5a5aa93`). Still a **draft, awaiting approval**.
+- **Epics and stories:** 10 epics and 36 stories (`8e334a1`). The readiness review led to split stories and missing criteria being added (`5a5aa93`). Approved later, see phase 10.
 - **Sprint plan and traceability table:** `sprint-status.yaml`, `implementation-readiness.md`, `traceability.md` (`ac58835`).
 - Session log: `.logs/radmila/997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md`.
 
@@ -119,10 +120,16 @@ Method: BMAD v6.12.4 with Claude Code. Every planning step was drafted with AI, 
 - **Acceptance criterion verified:** a fresh clone run by the README steps installs, passes 25 tests and serves the app on 127.0.0.1 (`8e4e435`).
 - Session log: `.logs/radmila/996-2026-12-04-12-03-10-story-1-1-prosjektoppsett.md`.
 
+## 10. Open questions decided and epics approved
+
+- The project owner went through the epic order and the stories, and approved them.
+- The five open questions in PRD §10 were decided, each as suggested, and written into the requirements (FR-12, R6, FR-15b, FR-19, FR-24). Brief v7 and the architecture spine follow (`1080259`).
+- Epics cleaned up: pending markers removed, split stories got their own user story, and the F5 criteria moved to the story that builds them.
+- An independent agent re-checked readiness. All earlier blockers were resolved. The remaining minor findings were fixed, and `epics.md` is `final`. Result in `.docs/planning-artifacts/implementation-readiness.md`.
+
 ## Open now
 
-- Approve `epics.md` (draft, 36 stories).
-- Five open questions in PRD §10 (affect Stories 3.1, 3.5 and 4.1).
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
+- Run `bmad-project-context` before building more.
 - Next story: 1.2, create a job. Two deferred items belong there: a Norwegian page for invalid form input, and protection against framing.

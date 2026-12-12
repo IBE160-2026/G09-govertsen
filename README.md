@@ -14,8 +14,8 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 | 2. PRD | Ferdig | `planning-artifacts/prds/` |
 | 3. UX | Ferdig | `planning-artifacts/ux-designs/` |
 | 4. Arkitektur | Ferdig | `planning-artifacts/architecture/architecture-PTS-2026-12-04/` |
-| 5. Epics og stories | **Ikke ferdig: utkast, ikke godkjent** | `planning-artifacts/epics.md` |
-| 6. Sprintplan | **Foreløpig:** bygger på utkastet i steg 5 | `implementation-artifacts/sprint-status.yaml` |
+| 5. Epics og stories | Ferdig og godkjent | `planning-artifacts/epics.md` |
+| 6. Sprintplan | Ferdig | `implementation-artifacts/sprint-status.yaml` |
 | 7. Bygging og testing | **Startet:** Story 1.1 av 36 er bygget og gjennomgått | `implementation-artifacts/` |
 
 Hele forløpet fra start til nå, med lenker til dokumenter, logger og commits, står i [PROJECT-LOG.md](PROJECT-LOG.md).

@@ -1,5 +1,5 @@
 ---
-status: draft
+status: final
 stepsCompleted: [1, 2, 3, 4]
 created: 2026-12-04
 inputDocuments:
@@ -131,17 +131,17 @@ Stories follow PRD §7.1: Epics 1–5 are the Core minimum, Epic 6 completes Cor
 | FR-33 | Core | 6.5 |
 | FR-34 | Core | 6.4 |
 | FR-35 | Extension | 10.1 |
-| FR-26 | Core | 5.3 |
-| FR-27a | Core | 6.6 |
-| FR-27b | Extension | 7.2, 7.4, 8.1, 8.2 |
+| FR-26 | Core | 1.2, 2.3, 5.3 |
+| FR-27a | Core | 2.3, 3.1, 3.2, 3.5, 3.6, 6.6 |
+| FR-27b | Extension | 7.2, 7.4, 8.1 |
 
 ### NFR Coverage Map
 
 | NFR | Stories |
 |---|---|
-| NFR-1, NFR-2 | 4.1 |
+| NFR-1, NFR-2 | 4.1, 4.2 |
 | NFR-3, NFR-9, NFR-11 | 1.1 |
-| NFR-4 | 3.1 |
+| NFR-4 | 3.1, 3.2 |
 | NFR-5 | 3.4 |
 | NFR-6 | 3.1, 3.5 |
 | NFR-7 | 6.6 |
@@ -201,7 +201,7 @@ As a production planner,
 I want to register a job with room, drawing number, revision, supplier, due date and optional area,
 So that it can be followed.
 
-**Covers:** FR-1; AD-2, AD-6
+**Covers:** FR-1, FR-26; AD-2, AD-6
 
 **Acceptance Criteria:**
 
@@ -319,7 +319,7 @@ As a production planner,
 I want changed revisions to stand out,
 So that the supplier uses the right drawing.
 
-**Covers:** FR-10; AD-5
+**Covers:** FR-10, FR-26, FR-27a; AD-5
 
 **Acceptance Criteria:**
 
@@ -333,7 +333,7 @@ So that the supplier uses the right drawing.
 
 **Given** the seed service  
 **When** it runs  
-**Then** fixed fictional jobs and exports with fixed IDs exist, including a supplier with two exports and a job whose revision changed after export, and testdata/valid.xlsx is produced by the production writer from a seeded export.
+**Then** fixed fictional jobs and exports with fixed IDs exist, including a supplier with two exports and a job whose revision changed after export, and testdata/valid.xlsx is produced by the production writer from a seeded export and committed, with its expected result documented.
 
 ## Epic 3: Review a returned file (Core minimum)
 
@@ -345,13 +345,13 @@ As a production planner,
 I want to upload a returned file safely,
 So that a wrong or unsafe file is stopped at once.
 
-**Covers:** FR-11, FR-12, NFR-4; AD-1, AD-3, AD-10, AD-13
+**Covers:** FR-11, FR-12, FR-27a, NFR-4, NFR-6; AD-1, AD-3, AD-10, AD-13
 
 **Acceptance Criteria:**
 
 **Given** not-xlsx.csv, wrong-template.xlsx or empty.xlsx  
 **When** it is uploaded  
-**Then** it is rejected with the rule of FR-27a, in the order F1, F2, F4, F3, where F1 stops at once and F2 and a missing Export ID are reported together, and no import exists.
+**Then** it is rejected with the rule of FR-27a, in the order F1, F2, F4, F3, where F1 stops at once and F2 and a missing Export ID are reported together, the rejection is announced as an alert, and no import exists.
 
 **Given** a file over 5 MB, over 50 MB uncompressed, over 500 rows or with macro content  
 **When** it is uploaded  
@@ -367,7 +367,7 @@ So that a wrong or unsafe file is stopped at once.
 
 **Given** this story  
 **When** it is finished  
-**Then** testdata/ holds not-xlsx.csv, wrong-template.xlsx and empty.xlsx, produced from the seeded exports, with the expected result per row documented and checked by a test.
+**Then** testdata/ holds not-xlsx.csv, and wrong-template.xlsx and empty.xlsx produced from the seeded exports, with the expected result per row documented and checked by a test.
 
 ### Story 3.2: Check the export (F5) and keep a pending import
 
@@ -375,13 +375,13 @@ As a production planner,
 I want a file from an old or already used export refused, and a valid file kept as pending,
 So that nothing is applied before I decide.
 
-**Covers:** FR-11, FR-12, NFR-4; AD-1, AD-3, AD-10, AD-13
+**Covers:** FR-11, FR-12, FR-27a, NFR-4; AD-1, AD-3, AD-10, AD-13
 
 **Acceptance Criteria:**
 
 **Given** a valid file  
 **When** it is uploaded  
-**Then** a pending import stores typed raw cells; a second upload for the supplier is refused with a link to the first.
+**Then** a pending import stores typed raw cells; a second upload for the supplier is refused with a link to the pending import in the Importer list (to its change view once Story 3.4 is built).
 
 **Given** older-export.xlsx or reused-export.xlsx  
 **When** it is uploaded  
@@ -445,7 +445,7 @@ As a production planner,
 I want bad rows named with a rule,
 So that I can ask the supplier to fix them.
 
-**Covers:** FR-13, NFR-6; AD-8, AD-14
+**Covers:** FR-13, FR-27a, NFR-6; AD-8, AD-14
 
 **Acceptance Criteria:**
 
@@ -475,7 +475,7 @@ As a production planner,
 I want warnings on risky rows,
 So that I act before approving.
 
-**Covers:** FR-14a, FR-16, FR-30; AD-7, AD-8
+**Covers:** FR-14a, FR-16, FR-27a, FR-30; AD-7, AD-8
 
 **Acceptance Criteria:**
 
@@ -515,7 +515,7 @@ So that job data matches what I saw.
 
 **Given** a pending import  
 **When** I confirm approval  
-**Then** exactly the write list is applied in one transaction, with history entries and the user name, and the mismatch flag is set, cleared or left.
+**Then** exactly the write list is applied in one transaction, with history entries and the user name, and the mismatch flag is set, cleared or left as defined in FR-24, with one test per case.
 
 **Given** data changed after the view was shown, a newer export exists, or the import is no longer pending  
 **When** I approve  
@@ -557,13 +557,13 @@ So that I never approve or reject by mistake.
 
 **Given** a pending import from an older export  
 **When** opened  
-**Then** approval is disabled with the F5 message and rejection is possible.
+**Then** approval is disabled with the F5 message.
 
 **Given** the buttons and dialog  
 **When** used  
-**Then** both buttons are at the bottom, neither pre-focused; the dialog states how many jobs change and rows are not applied, Esc closes it and focus returns.
+**Then** Godkjenn is at the bottom and not pre-focused; the dialog states how many jobs change and rows are not applied, Esc closes it and focus returns.
 
-**Given** a decision succeeds or fails  
+**Given** an approval succeeds or fails  
 **When** shown  
 **Then** success is announced as status with focus on it and a link to Importer (Jobber after 5.1, Oversikt after 6.5); failure is an alert saying nothing was applied.
 
@@ -584,6 +584,10 @@ So that nothing from it is applied.
 **Given** a rejected import  
 **When** stored  
 **Then** a snapshot, time and user name are stored.
+
+**Given** the change view  
+**When** shown  
+**Then** Avvis is at the bottom beside Godkjenn, neither is pre-focused, an import from an older export can be rejected, and success and failure are announced as in Story 4.2.
 
 ### Story 4.4: Read the import log
 
@@ -606,6 +610,10 @@ So that I can trace a change.
 **Given** no decided imports  
 **When** the log is opened  
 **Then** a short text shows instead of an empty table.
+
+**Given** a decided import  
+**When** its entry is opened after the job's revision has changed  
+**Then** it shows the revision each row reported.
 
 ## Epic 5: See the job list with demo data (Core minimum)
 
@@ -687,7 +695,7 @@ So that the examiner can try UJ-1 and UJ-2.
 
 **Given** the seed data  
 **When** loaded  
-**Then** it includes two exports for one supplier and a revision changed after export; expected FR-33 figures and the demo date are documented in testdata/; UJ-1 can be followed.
+**Then** it includes two exports for one supplier and a revision changed after export; expected FR-33 figures and the demo date are documented in testdata/; UJ-1 can be followed, and the example files committed so far still give their documented results.
 
 ## Epic 6: Complete Core
 
@@ -739,7 +747,7 @@ So that it closes.
 
 **Given** the delivery dialog  
 **When** opened  
-**Then** today is suggested; afterwards the job is not in the next supplier file.
+**Then** today is suggested, Esc closes the dialog and focus returns to the button that opened it; afterwards the job is not in the next supplier file.
 
 ### Story 6.3: Filter by what needs action
 
@@ -823,7 +831,7 @@ So that anyone can verify the rules.
 
 **Given** testdata/  
 **When** tests run  
-**Then** every FR-27a file gives its documented result per row.
+**Then** every FR-27a file gives its documented result per row, and job data is unchanged after upload and view of each file (FR-17).
 
 **Given** the README  
 **When** followed on a clean machine  
@@ -835,7 +843,7 @@ So that anyone can verify the rules.
 
 **Given** each Core screen  
 **When** checked by keyboard, at 200 % zoom on 1920 px and with the browser accessibility audit  
-**Then** findings are fixed or recorded.
+**Then** findings are fixed, or recorded as an issue with an owner.
 
 ## Epic 7: Handle conflicts (Extension)
 
@@ -853,15 +861,11 @@ So that it is not lost.
 
 **Given** a rule break (R1, R2, R5, R8)  
 **When** I save  
-**Then** it is refused with the rule.
+**Then** it is refused, and the message shows the rule ID and text.
 
 **Given** a valid change  
 **When** saved  
-**Then** history records it with user.
-
-**Given** a rule break or a valid change  
-**When** saved  
-**Then** the message shows rule ID and text; history has time, user, field, old and new; Stoppet Nei clears the reason and keeps the comment.
+**Then** history has time, user, field, old and new value; Stoppet Nei clears the reason and keeps the comment.
 
 ### Story 7.2: Add warnings for order, missing jobs and later changes
 
@@ -955,7 +959,11 @@ So that work is not blocked.
 
 **Given** scenario tests with concrete values  
 **When** run  
-**Then** every FR-15a case is covered for W14 and W15, and W14 appears only where the conflict rule applies.
+**Then** every FR-15a case is covered for W14 and W15, W14 appears only where the conflict rule applies, and the latest change after export decides W14 or W15, with both orders tested.
+
+**Given** an import from an earlier export  
+**When** I approve it  
+**Then** it can be approved; the approval-time F5 check now covers only an export that already has an approved import, and older-export.xlsx is documented as accepted with W9, with its test updated.
 
 **Given** a reused export with an approved import  
 **When** uploaded  
@@ -993,13 +1001,13 @@ As a production planner,
 I want to create all valid jobs from the preview at once,
 So that I avoid typing each job.
 
-**Covers:** FR-31, FR-27b
+**Covers:** FR-31
 
 **Acceptance Criteria:**
 
 **Given** I confirm  
 **When** saving  
-**Then** all non-skipped rows are created in one operation.
+**Then** all non-skipped rows are created in one all-or-nothing operation, and PTS shows how many jobs were created and how many rows were skipped.
 
 ## Epic 9: Close jobs and manage suppliers (Extension)
 
@@ -1017,15 +1025,11 @@ So that cancelled jobs leave the list.
 
 **Given** an open job  
 **When** closed by hand  
-**Then** history records it and it leaves files and progress.
+**Then** history records who and when, and it leaves files and progress.
 
 **Given** a closed job  
 **When** reopened  
-**Then** stage dates stay and delivered date is cleared.
-
-**Given** a close or reopen  
-**When** stored  
-**Then** history records who and when.
+**Then** stage dates stay, delivered date is cleared, and history records who and when.
 
 ### Story 9.2: Create and rename suppliers
 
@@ -1036,10 +1040,6 @@ So that new workshops can be used.
 **Covers:** FR-4
 
 **Acceptance Criteria:**
-
-**Given** an existing name  
-**When** I save it again  
-**Then** it is refused.
 
 **Given** suppliers  
 **When** managed  
@@ -1079,7 +1079,7 @@ So that it is comfortable.
 
 **Given** a chosen theme and size  
 **When** the browser restarts  
-**Then** they remain, flags are readable in both themes and data is unchanged.
+**Then** they remain, flags are told apart by text or symbol, not colour alone, in both themes and data is unchanged.
 
 **Given** display settings  
 **When** opened  
