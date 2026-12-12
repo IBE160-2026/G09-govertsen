@@ -143,7 +143,7 @@ Every uploaded file is first checked as a whole, then every row is checked again
 3. *Retired. The number is not reused.*
 4. *Retired. The number is not reused.*
 5. A stage date or the expected delivery date is not a valid date.
-6. Job ID does not exist in PTS, or belongs to a different supplier.
+6. Job ID does not exist in PTS, belongs to a different supplier, or was not in the export the file came from.
 7. **Duplicate Job ID:** the same Job ID appears more than once in the file. All rows with that Job ID are rejected.
 - **R8.** (Added in version 6. Written with its letter, because number 8 is a warning.) The weight is not empty and not a number greater than 0.
 
@@ -269,6 +269,12 @@ Possible later steps:
 The system should remain simple and focused: helping people make better decisions by providing the right production information at the right time, without duplicating the company's existing ERP, PDM, or quality systems.
 
 ## Change Log
+
+### Version 7 — 2026-12-12
+
+| Change | Reason |
+|---|---|
+| Rejection rule 6 also covers a job that was not in the export the file came from | Project owner decision on PRD §10 question 1: there is no exported value to compare with |
 
 ### Version 6 — 2026-12-04
 

@@ -13,7 +13,7 @@ inputDocuments:
 
 ## Overview
 
-Stories follow PRD §7.1: Epics 1–5 are the Core minimum, Epic 6 completes Core, Epics 7–10 are the Extension. The PRD text is the full acceptance basis; the criteria here are the checks a story is closed against. Criteria marked [PENDING OWNER DECISION] use a suggestion that the project owner has not confirmed.
+Stories follow PRD §7.1: Epics 1–5 are the Core minimum, Epic 6 completes Core, Epics 7–10 are the Extension. The PRD text is the full acceptance basis; the criteria here are the checks a story is closed against. The five open questions in PRD §10 were decided by the project owner on 2026-12-12, and the criteria follow those decisions.
 
 ## Requirements Inventory
 
@@ -342,16 +342,16 @@ The planner can upload a file and see exactly what would change, without changin
 ### Story 3.1: Read a file safely and run F1 to F4
 
 As a production planner,
-I want to upload a returned file,
-So that a wrong file is stopped at once.
+I want to upload a returned file safely,
+So that a wrong or unsafe file is stopped at once.
 
 **Covers:** FR-11, FR-12, NFR-4; AD-1, AD-3, AD-10, AD-13
 
 **Acceptance Criteria:**
 
-**Given** not-xlsx.csv, wrong-template.xlsx, empty.xlsx, older-export.xlsx or reused-export.xlsx  
+**Given** not-xlsx.csv, wrong-template.xlsx or empty.xlsx  
 **When** it is uploaded  
-**Then** it is rejected with the rule of FR-27a, in the order F1, F2, F4, F3, F5, where F1 stops at once and F2 and a missing Export ID are reported together [PENDING OWNER DECISION, PRD §10 question 4], and no import exists.
+**Then** it is rejected with the rule of FR-27a, in the order F1, F2, F4, F3, where F1 stops at once and F2 and a missing Export ID are reported together, and no import exists.
 
 **Given** a file over 5 MB, over 50 MB uncompressed, over 500 rows or with macro content  
 **When** it is uploaded  
@@ -359,17 +359,21 @@ So that a wrong file is stopped at once.
 
 **Given** an unknown or differing Export ID, or a missing column  
 **When** uploaded  
-**Then** the message names the rule and the problem; the approved-import part of F5 uses an import state set up in test data.
+**Then** the message names the rule and the problem.
 
 **Given** an accepted upload  
 **When** stored  
 **Then** the file is kept in the data folder, and formulas and external links are never evaluated.
 
+**Given** this story  
+**When** it is finished  
+**Then** testdata/ holds not-xlsx.csv, wrong-template.xlsx and empty.xlsx, produced from the seeded exports, with the expected result per row documented and checked by a test.
+
 ### Story 3.2: Check the export (F5) and keep a pending import
 
 As a production planner,
-I want to upload a returned file,
-So that a wrong file is stopped at once.
+I want a file from an old or already used export refused, and a valid file kept as pending,
+So that nothing is applied before I decide.
 
 **Covers:** FR-11, FR-12, NFR-4; AD-1, AD-3, AD-10, AD-13
 
@@ -379,9 +383,13 @@ So that a wrong file is stopped at once.
 **When** it is uploaded  
 **Then** a pending import stores typed raw cells; a second upload for the supplier is refused with a link to the first.
 
+**Given** older-export.xlsx or reused-export.xlsx  
+**When** it is uploaded  
+**Then** it is rejected under F5 and no import exists; the approved-import part of F5 uses an import state set up in test data.
+
 **Given** this story  
 **When** it is finished  
-**Then** testdata/ holds not-xlsx.csv, wrong-template.xlsx, empty.xlsx, older-export.xlsx and reused-export.xlsx, produced from the seeded exports, with the expected result per row documented and checked by a test.
+**Then** testdata/ holds older-export.xlsx and reused-export.xlsx, produced from the seeded exports, with the expected result per row documented and checked by a test.
 
 **Given** the Importer screen  
 **When** opened  
@@ -390,8 +398,8 @@ So that a wrong file is stopped at once.
 ### Story 3.3: Compare the file with the export and job data
 
 As a production planner,
-I want to see changes per job,
-So that I can trust the update.
+I want only the cells the supplier changed to count as changes,
+So that old values never overwrite newer data.
 
 **Covers:** FR-15a, FR-17, FR-8, NFR-5; AD-3, AD-6, AD-14
 
@@ -412,7 +420,7 @@ So that I can trust the update.
 ### Story 3.4: Show the change view
 
 As a production planner,
-I want to see changes per job,
+I want to see each change next to the current value,
 So that I can trust the update.
 
 **Covers:** FR-15a, FR-17, FR-8, NFR-5; AD-3, AD-6, AD-14
@@ -451,7 +459,7 @@ So that I can ask the supplier to fix them.
 
 **Given** a job of the supplier that was not in the export  
 **When** evaluated  
-**Then** the row is rejected under R6 [PENDING OWNER DECISION, PRD §10 question 1].
+**Then** the row is rejected under R6.
 
 **Given** this story  
 **When** it is finished  
@@ -519,7 +527,7 @@ So that job data matches what I saw.
 
 **Given** a mismatch row for a closed job set up in test data or with an empty revision  
 **When** approved  
-**Then** the flag is unchanged [PENDING OWNER DECISION, PRD §10 question 2].
+**Then** the flag is unchanged.
 
 **Given** an applied change or a decision  
 **When** stored  
@@ -536,8 +544,8 @@ So that job data matches what I saw.
 ### Story 4.2: Approve from the change view
 
 As a production planner,
-I want to approve the whole import,
-So that job data matches what I saw.
+I want clear buttons and a confirmation step,
+So that I never approve or reject by mistake.
 
 **Covers:** FR-18, FR-22, FR-12, FR-30, FR-24, NFR-1, NFR-2; AD-2, AD-4, AD-14, AD-15
 
@@ -909,7 +917,7 @@ So that nothing is decided for me.
 
 **Given** choices that give Stoppet Ja without reason  
 **When** approving  
-**Then** Stoppet, reason and comment are one decision [PENDING OWNER DECISION, PRD §10 question 3].
+**Then** Stoppet, reason and comment are one decision.
 
 **Given** conflict fields  
 **When** shown  
@@ -951,7 +959,7 @@ So that work is not blocked.
 
 **Given** a reused export with an approved import  
 **When** uploaded  
-**Then** it is still rejected under F5 [PENDING OWNER DECISION, PRD §10 question 5].
+**Then** it is still rejected under F5.
 
 ## Epic 8: Import a job package (Extension)
 
@@ -960,8 +968,8 @@ Many jobs can be created at once.
 ### Story 8.1: Preview a job package
 
 As a production planner,
-I want to import a drawing list,
-So that I avoid typing each job.
+I want to preview a drawing list before import,
+So that I see what will be created.
 
 **Covers:** FR-31, FR-27b
 
@@ -982,7 +990,7 @@ So that I avoid typing each job.
 ### Story 8.2: Create the jobs from the preview
 
 As a production planner,
-I want to import a drawing list,
+I want to create all valid jobs from the preview at once,
 So that I avoid typing each job.
 
 **Covers:** FR-31, FR-27b

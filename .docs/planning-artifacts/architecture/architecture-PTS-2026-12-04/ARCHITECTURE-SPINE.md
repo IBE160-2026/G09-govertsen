@@ -211,7 +211,7 @@ One entry command starts the app and one resets to seed data. The README documen
 
 ## Open Questions for the Project Owner
 
-They change product behaviour, so they are in PRD §10. Until decided, stories use the suggestion and say so.
+None. The five questions that changed product behaviour were decided by the project owner on 2026-12-12 and are written into the PRD (§10).
 
 ## Deferred
 

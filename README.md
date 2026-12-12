@@ -11,7 +11,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 | Steg | Status | Dokument (under `.docs/`) |
 |---|---|---|
 | 1. Product brief | Ferdig | `planning-artifacts/briefs/PRODUCT_BRIEF.md` |
-| 2. PRD | Ferdig, men fem spørsmål er åpne (§10) | `planning-artifacts/prds/` |
+| 2. PRD | Ferdig | `planning-artifacts/prds/` |
 | 3. UX | Ferdig | `planning-artifacts/ux-designs/` |
 | 4. Arkitektur | Ferdig | `planning-artifacts/architecture/architecture-PTS-2026-12-04/` |
 | 5. Epics og stories | **Ikke ferdig: utkast, ikke godkjent** | `planning-artifacts/epics.md` |

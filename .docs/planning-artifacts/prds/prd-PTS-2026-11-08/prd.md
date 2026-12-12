@@ -2,7 +2,7 @@
 title: "PRD: Production Tracking System (PTS)"
 status: final
 created: 2026-11-08
-updated: 2026-12-04
+updated: 2026-12-12
 ---
 
 # PRD: Production Tracking System (PTS)
@@ -81,6 +81,12 @@ For reviewers. The first table lists the changes from brief v3 that were decided
 | New Extension requirement: the planner can choose theme and text size. | FR-32 | Project owner wish, placed last so it cannot delay Core. |
 | The dashboard groups jobs by area and room, with the job count in each heading (decided in `bmad-ux`). Progress per room is on the overview (FR-33). | FR-23 | The project owner works room by room. |
 | New supplier-reported field **Weight** (kg), filled in by the supplier. Optional, and shown in the supplier file, change view, job detail and dashboard. New row rule **R8** and example file `invalid-weight.xlsx`. Part of Core. | §3, FR-5, FR-7, FR-9, FR-13, FR-23, FR-27a | Project owner decision after reviewing a real example file: the weight is a useful control point. |
+
+**Changes of 2026-12-12**
+
+| Change | Where | Reason |
+|---|---|---|
+| The five open questions in §10 are decided, each as suggested, and written into the requirements. | §10, FR-12, FR-13 (R6), FR-15b, FR-19, FR-24 | Project owner decision during the review of epics and stories. |
 
 ## 1. Vision
 
@@ -526,6 +532,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 
 **Consequences (testable):**
 - The message names the rule and the problem, for example: «F2: Kolonnen *Sveiset* mangler».
+- The checks run in the order F1, F2, F4, F3, F5. F1 stops the check at once. F2 and a missing Export ID (F3) are reported together, so the supplier can fix both at once.
 - File rejections are shown but not stored in the import log (§7.2).
 
 #### FR-13: Row rejection rules (R1–R8)
@@ -537,7 +544,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - **R3** — retired. The ID is not reused.
 - **R4** — retired. The ID is not reused.
 - **R5** — a stage date or the expected delivery date is not a valid date.
-- **R6** — the Job ID does not exist in PTS, or the job belongs to a different supplier than the export.
+- **R6** — the Job ID does not exist in PTS, the job belongs to a different supplier than the export, or the job was not in the export (it was created or moved to the supplier afterwards, so there is no exported value to compare with).
 - **R7** — the same Job ID appears more than once in the file. All rows with that Job ID are rejected.
 - **R8** — the weight is not empty and not a number greater than 0. Text, zero and negative numbers are rejected. Only a numeric cell counts as a number, so a number stored as text is rejected too.
 
@@ -609,6 +616,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - **Approve** is disabled while any conflict field has no choice, and shows how many remain. A conflict field with *Use file value* is applied, and one with *Keep PTS value* is left unchanged.
 - The choice is recorded in the import log (FR-21). *Keep PTS value* is not a change, so it is not in the job history.
 - A choice is reset when the PTS value changes again before approval (FR-20).
+- *Stoppet*, stop reason and comment are decided together as one choice, so a choice can never give *Stoppet* *Ja* without a reason (R2).
 
 **Notes:** This replaces the v1 rule that a supplier-changed cell wins over a manual update. The planner can still reject the whole import.
 
@@ -661,7 +669,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 **Consequences (testable):**
 - Uploading a second file for a supplier with a pending import succeeds and creates a second pending import.
 - The list of pending imports shows supplier, Export ID, file name, upload time and the number of unresolved conflict fields.
-- A file from an earlier export is accepted with W9, and file check F5 no longer applies.
+- A file from an earlier export is accepted with W9, and file check F5 no longer applies to it. A file from an export that already has an approved import is still rejected under F5.
 
 #### FR-20: Always current
 
@@ -727,7 +735,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 - **Ready for inspection** — the active stage is Inspected or Final inspection, and the job is not stopped.
 - **Delayed** — the expected delivery date is later than the due date, or the due date has passed and the job is still open.
 - **New revision — send updated file to supplier** — the job has a new-revision mark.
-- **Revision mismatch flag** — an approved import reported a revision other than the one that was current for the job when the import was approved. Rejected rows do not count. The flag is cleared when a later approved import reports the current revision, or when the planner registers a new revision (the new-revision mark then takes over).
+- **Revision mismatch flag** — an approved import reported a revision other than the one that was current for the job when the import was approved. Rejected rows do not count. The flag is cleared when a later approved import reports the current revision, or when the planner registers a new revision (the new-revision mark then takes over). A row for a closed job, or a row with an empty revision cell, leaves the flag unchanged.
 
 The comment / issue description is not a flag. It is shown in its own column and in the job detail.
 
@@ -965,13 +973,13 @@ The v1 success criteria are functional and checked by tests and a demo run. SM-1
 
 ## 10. Open Questions
 
-Five questions were raised by the architecture and story reviews on 2026-12-04. Owner: project owner. The suggestion is used in stories until decided.
+No open questions. Five questions raised by the architecture and story reviews on 2026-12-04 were decided by the project owner on 2026-12-12, each as suggested:
 
-1. **A row for a job that was not in the export** (created or moved to the supplier afterwards). There is no exported value to compare with. Suggestion: reject the row under R6.
-2. **Revision mismatch flag** for a row of a closed job, or with an empty revision cell. Suggestion: leave the flag unchanged.
-3. **(Extension) Conflict choices that split *Stoppet* and its reason**, giving *Ja* without a reason. Suggestion: decide *Stoppet*, reason and comment together.
-4. **A file that breaks both F2 and F3** (FR-27a `wrong-template.xlsx`). Suggestion: F1 stops at once; F2 and a missing Export ID are reported together.
-5. **(Extension) F5 once W9 replaces it:** is a second file from an already approved export still refused? Suggestion: yes.
+1. **A row for a job that was not in the export** (created or moved to the supplier afterwards): rejected under R6 (FR-13).
+2. **Revision mismatch flag** for a row of a closed job, or with an empty revision cell: the flag is left unchanged (FR-24).
+3. **(Extension) Conflict choices for *Stoppet* and its reason:** *Stoppet*, reason and comment are decided together (FR-15b).
+4. **A file that breaks both F2 and F3:** F1 stops at once; F2 and a missing Export ID are reported together (FR-12).
+5. **(Extension) F5 once W9 replaces it:** a second file from an already approved export is still rejected (FR-19).
 
 The job register layout was decided in `bmad-ux` on 2026-12-04: a read-only table with a separate detail view and forms (`ux-designs/ux-PTS-2026-12-04/EXPERIENCE.md`).
 
