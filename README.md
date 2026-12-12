@@ -29,11 +29,14 @@ Krever [uv](https://docs.astral.sh/uv/). Kjør kommandoene fra repo-mappen (der 
 ```sh
 uv sync          # installer
 uv run pts       # start, åpne http://127.0.0.1:8000
+uv run pts-reset # lag databasen på nytt med demodata (stopp appen først)
 uv run pytest    # tester
 uv run ruff check
 ```
 
 Innstillinger er valgfrie: kopier `pts.example.toml` til `pts.toml` og endre den. En annen fil kan velges med miljøvariabelen `PTS_CONFIG`. Finnes ikke fila, brukes standardverdiene. Data lagres i `data/` i mappen du kjører fra.
+
+Første gang appen starter, lages databasen `data/pts.sqlite3` med tre oppdiktede leverandører (Leverandør Alfa, Beta og Gamma), så **Ny jobb** under Jobber virker uten mer oppsett. `uv run pts-reset` sletter databasen og lager den på nytt med de samme demodataene; neste jobb får da Jobb-ID `PTS-0001` igjen. Stopp appen før du kjører den.
 
 ## Medlemmer
 

@@ -45,3 +45,21 @@ main { flex: 1; min-width: 0; padding: 1.5rem 2rem; }
 .skip-link:focus { left: 0.5rem; top: 0.5rem; z-index: 1; padding: 0.5rem; background: var(--surface); }
 :focus-visible { outline: 2px solid var(--focus-on-light); outline-offset: 2px; }
 .side-nav :focus-visible { outline-color: var(--focus-on-dark); }
+.side-nav a[aria-current="true"] { background: var(--nav-active); color: var(--accent); }
+.actions { margin: 0 0 1rem; }
+.button { display: inline-block; padding: 0.5rem 1rem; border: 1px solid var(--border-input); border-radius: 0.5rem;
+  background: var(--surface); color: var(--text); font: inherit; text-decoration: none; cursor: pointer; }
+.button-primary { border-color: var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 600; }
+.form { display: grid; gap: 1rem; max-width: 32rem; }
+.field { display: grid; gap: 0.25rem; }
+.field label { font-weight: 600; }
+.optional, .hint { color: var(--text-muted); font-weight: 400; }
+.field input, .field select { padding: 0.5rem; border: 1px solid var(--border-input); border-radius: 0.5rem;
+  background: var(--surface); color: var(--text); font: inherit; }
+.field-invalid input, .field-invalid select { border: 2px solid var(--danger); }
+.field-error { color: var(--danger); font-weight: 600; }
+.form-actions { display: flex; gap: 0.5rem; }
+.alert { margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--danger); border-radius: 0.5rem;
+  background: var(--danger-surface); color: var(--danger); }
+.status { margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--ready); border-radius: 0.5rem;
+  background: var(--ready-surface); color: var(--ready); }

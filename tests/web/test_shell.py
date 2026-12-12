@@ -13,8 +13,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
-def client():
-    return TestClient(create_app(Settings()), base_url=BASE)
+def client(settings):
+    return TestClient(create_app(settings), base_url=BASE)
 
 
 @pytest.mark.parametrize(("path", "label"), PAGES)
@@ -71,8 +71,8 @@ def test_unknown_page_shows_the_norwegian_error_page(client):
     assert 'class="side-nav"' in response.text
 
 
-def test_unexpected_error_shows_a_plain_norwegian_page(caplog):
-    app = create_app(Settings())
+def test_unexpected_error_shows_a_plain_norwegian_page(caplog, settings):
+    app = create_app(settings)
 
     @app.get("/crash")
     def crash():
@@ -97,3 +97,12 @@ def test_committed_example_configuration_matches_the_defaults():
     example = REPO_ROOT / "pts.example.toml"
     assert example.is_file()
     assert load_settings(example) == Settings()
+
+
+def test_stylesheet_link_changes_with_the_stylesheet(client):
+    # A browser must fetch a changed stylesheet instead of keeping an old copy.
+    from pts.web.app import CSS_VERSION
+
+    html = client.get("/jobber").text
+    assert f'href="/static/pts.css?v={CSS_VERSION}"' in html
+    assert client.get(f"/static/pts.css?v={CSS_VERSION}").status_code == 200

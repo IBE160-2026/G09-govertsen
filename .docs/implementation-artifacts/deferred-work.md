@@ -3,12 +3,21 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-1-set-up-the-project.md`
   summary: Add a handler for FastAPI `RequestValidationError` so invalid form or path input shows the Norwegian error page, not English JSON 422.
   evidence: medium, unverified. No route takes parameters in Story 1.1; first reachable with the form in Story 1.2. Settled by posting invalid input to the first form.
+  closed_by: `.docs/implementation-artifacts/spec-1-2-create-a-job.md`
 - source_spec: `.docs/implementation-artifacts/spec-1-1-set-up-the-project.md`
   summary: Send `Content-Security-Policy` (`default-src 'self'; frame-ancestors 'none'`) and `X-Frame-Options: DENY` so another site cannot frame PTS (clickjacking).
   evidence: medium, unverified. No state-changing action exists yet; should be in place before the first POST form (Story 1.2).
+  closed_by: `.docs/implementation-artifacts/spec-1-2-create-a-job.md`
 - source_spec: `.docs/implementation-artifacts/spec-1-1-set-up-the-project.md`
   summary: Extend the AD-1 layer test to web, services, db and excel (web must not import db/excel; db/excel must not import services/web).
   evidence: medium, unverified. Only the domain rule is tested; the other layers are empty packages until later stories.
+  closed_by: `.docs/implementation-artifacts/spec-1-2-create-a-job.md`
 - source_spec: `.docs/implementation-artifacts/spec-1-1-set-up-the-project.md`
   summary: Test that `PTS_CONFIG` and `demo_today` reach `Clock`, and decide whether `Clock.now()` should follow the demo date.
   evidence: medium, unverified. Nothing reads the clock yet; `now()` ignores `fixed_today`. Settle with the first date-dependent story.
+- source_spec: `.docs/implementation-artifacts/spec-1-2-create-a-job.md`
+  summary: Limit due and stage dates to a plausible range (Excel cannot show dates before 1900) and set a length limit for text fields.
+  evidence: medium, unverified. Any four-digit year and any text length are accepted; matters when the supplier file is written (Epic 2).
+- source_spec: `.docs/implementation-artifacts/spec-1-2-create-a-job.md`
+  summary: Detect a database from an older schema at startup and tell the planner to run `uv run pts-reset`, instead of SQL errors.
+  evidence: medium, unverified. `create_all` never changes an existing table; first reachable when Story 1.3 adds job columns.

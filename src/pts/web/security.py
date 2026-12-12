@@ -1,4 +1,4 @@
-"""Refuse foreign Host headers and cross-origin writes (AD-12)."""
+"""Refuse foreign Host headers and cross-origin writes (AD-12); forbid framing."""
 
 from urllib.parse import urlsplit
 
@@ -21,3 +21,16 @@ async def local_only(request: Request, call_next):
         if request.headers.get("origin") != f"{request.url.scheme}://{host}":
             return PlainTextResponse("Forespørselen ble avvist.", status_code=403)
     return await call_next(request)
+
+
+SECURITY_HEADERS = {
+    # No other site may frame PTS (clickjacking); only PTS's own resources load.
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+    "X-Frame-Options": "DENY",
+}
+
+
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    return response
