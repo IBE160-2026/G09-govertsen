@@ -11,7 +11,11 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 async def local_only(request: Request, call_next):
     host = request.headers.get("host", "")
-    if urlsplit(f"//{host}").hostname not in LOCAL_HOSTS:
+    try:
+        hostname = urlsplit(f"//{host}").hostname
+    except ValueError:  # malformed, e.g. "[::1"
+        hostname = None
+    if hostname not in LOCAL_HOSTS:
         return PlainTextResponse("Ugyldig vertsnavn.", status_code=400)
     if request.method not in SAFE_METHODS:
         if request.headers.get("origin") != f"{request.url.scheme}://{host}":

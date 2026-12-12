@@ -9,6 +9,7 @@ from pts.settings import Settings, load_settings
 from pts.web.app import PAGES, create_app
 
 BASE = "http://127.0.0.1:8000"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
@@ -35,7 +36,7 @@ def test_stylesheet_has_design_tokens(client):
     assert "--focus-on-dark" in css
 
 
-@pytest.mark.parametrize("host", ["example.com", "127.0.0.1.example.com", ""])
+@pytest.mark.parametrize("host", ["example.com", "127.0.0.1.example.com", "", "[::1"])
 def test_foreign_host_is_refused(client, host):
     assert client.get("/jobber", headers={"host": host}).status_code == 400
 
@@ -51,7 +52,10 @@ def test_post_with_missing_or_foreign_origin_is_refused(client, headers):
 
 def test_post_with_own_origin_passes_the_check(client):
     # 405: the request reached routing; there is no POST route yet.
-    assert client.post("/jobber", headers={"origin": BASE}).status_code == 405
+    response = client.post("/jobber", headers={"origin": BASE})
+    assert response.status_code == 405
+    assert response.headers["allow"] == "GET"
+    assert "Forespørselen kunne ikke behandles" in response.text
 
 
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
@@ -59,7 +63,15 @@ def test_api_docs_are_off(client, path):
     assert client.get(path).status_code == 404
 
 
-def test_unexpected_error_shows_a_plain_norwegian_page():
+def test_unknown_page_shows_the_norwegian_error_page(client):
+    response = client.get("/finnes-ikke")
+    assert response.status_code == 404
+    assert response.headers["content-type"].startswith("text/html")
+    assert "Siden finnes ikke" in response.text
+    assert 'class="side-nav"' in response.text
+
+
+def test_unexpected_error_shows_a_plain_norwegian_page(caplog):
     app = create_app(Settings())
 
     @app.get("/crash")
@@ -70,6 +82,9 @@ def test_unexpected_error_shows_a_plain_norwegian_page():
     assert response.status_code == 500
     assert "Ingenting ble endret" in response.text
     assert "secret detail" not in response.text
+    errors = [r for r in caplog.records if r.name == "pts" and r.levelname == "ERROR"]
+    assert len(errors) == 1
+    assert isinstance(errors[0].exc_info[1], RuntimeError)
 
 
 def test_safe_defaults_without_configuration(tmp_path):
@@ -79,4 +94,6 @@ def test_safe_defaults_without_configuration(tmp_path):
 
 
 def test_committed_example_configuration_matches_the_defaults():
-    assert load_settings(Path("pts.example.toml")) == Settings()
+    example = REPO_ROOT / "pts.example.toml"
+    assert example.is_file()
+    assert load_settings(example) == Settings()

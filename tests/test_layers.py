@@ -16,7 +16,10 @@ def imported_modules(path: Path):
 
 
 def test_domain_is_pure():
-    for path in Path("src/pts/domain").rglob("*.py"):
+    domain = Path(__file__).resolve().parents[1] / "src" / "pts" / "domain"
+    files = list(domain.rglob("*.py"))
+    assert files, f"no domain files found in {domain}"
+    for path in files:
         for module in imported_modules(path):
             assert module.split(".")[0] not in FORBIDDEN, f"{path}: {module}"
             assert not module.startswith(FORBIDDEN_INTERNAL), f"{path}: {module}"

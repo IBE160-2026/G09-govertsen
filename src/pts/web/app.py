@@ -57,13 +57,19 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.exception_handler(HTTPException)
     def http_error(request: Request, exc: HTTPException) -> HTMLResponse:
-        return render(
+        if exc.status_code == 404:
+            title = "Siden finnes ikke"
+        else:
+            title = "Forespørselen kunne ikke behandles"
+        response = render(
             request,
             "error.html",
             exc.status_code,
-            title="Siden finnes ikke",
+            title=title,
             message="Bruk menyen til venstre for å gå videre.",
         )
+        response.headers.update(exc.headers or {})
+        return response
 
     @app.exception_handler(Exception)
     def unexpected_error(request: Request, exc: Exception) -> HTMLResponse:

@@ -22,7 +22,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 ## Kjøre PTS lokalt
 
-Krever [uv](https://docs.astral.sh/uv/).
+Krever [uv](https://docs.astral.sh/uv/). Kjør kommandoene fra repo-mappen (der `pyproject.toml` ligger).
 
 ```sh
 uv sync          # installer
@@ -31,7 +31,7 @@ uv run pytest    # tester
 uv run ruff check
 ```
 
-Innstillinger er valgfrie, se `pts.example.toml`.
+Innstillinger er valgfrie: kopier `pts.example.toml` til `pts.toml` og endre den. En annen fil kan velges med miljøvariabelen `PTS_CONFIG`. Finnes ikke fila, brukes standardverdiene. Data lagres i `data/` i mappen du kjører fra.
 
 ## Medlemmer
 
