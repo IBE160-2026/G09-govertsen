@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+{% if error %}
+<p class="alert" role="alert">{{ not_saved }}</p>
+{% endif %}
+<form class="card form" method="post" action="/jobber/{{ job_id }}/ny-revisjon" novalidate>
+  <p>{{ current_label }}: <strong>{{ current_revision }}</strong></p>
+  <div class="field{% if error %} field-invalid{% endif %}">
+    <label for="field-revision">{{ field_label }}</label>
+    <input id="field-revision" name="revision" type="text" value="{{ value }}" aria-required="true"
+      {%- if error %} aria-invalid="true" aria-describedby="field-revision-error" autofocus{% endif %}>
+    {% if error %}<span class="field-error" id="field-revision-error">{{ error }}</span>{% endif %}
+  </div>
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">{{ save_label }}</button>
+    <a class="button" href="/jobber/{{ job_id }}">{{ cancel_label }}</a>
+  </div>
+</form>
+{% endblock %}

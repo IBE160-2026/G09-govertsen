@@ -28,3 +28,6 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-3-open-a-job.md`
   summary: Test history rows without a field (delivery, close, reopen) and `delivered_date` rows on the job detail page.
   evidence: medium, unverified. The display branches exist but nothing writes such rows until Stories 6.2 and 9.1.
+- source_spec: `.docs/implementation-artifacts/spec-1-4-register-a-new-drawing-revision.md`
+  summary: Limit revision length and reject invisible characters, together with the Epic 2 text-length rule.
+  evidence: low. A revision with a zero-width character counts as new and sets the mark.

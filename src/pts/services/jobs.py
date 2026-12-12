@@ -10,10 +10,13 @@ from sqlalchemy.orm import Session
 from pts.db.tables import JOB_SEQUENCE, HistoryEntry, Job, Sequence, Supplier
 from pts.domain.fields import FIELDS, STAGE_KEYS
 from pts.domain.jobs import format_job_id, validate_new_job
+from pts.domain.revisions import apply_flag_decision, register_revision
 from pts.domain.stages import active_stage
 from pts.services.errors import AppError
 
 INVALID_JOB = "invalid_job"
+UNKNOWN_JOB = "unknown_job"
+INVALID_REVISION = "invalid_revision"
 
 
 def _next_value(session: Session, name: str) -> int:
@@ -50,6 +53,41 @@ def create_job(session: Session, data: Mapping[str, object], user: str) -> str:
             )
         )
     return job_id
+
+
+def register_new_revision(session: Session, job_id: str, raw: object, user: str) -> bool:
+    """Save `raw` as the current revision of the job (PRD FR-3). Returns whether it changed.
+
+    The domain decides the new-revision mark and the mismatch flag (AD-7); the same
+    revision changes nothing. Only the revision, the mark and the flag are read or
+    written: no stage dates, no other field and no history entry (PRD §7.2), so `user`
+    is not stored.
+    Raises AppError(UNKNOWN_JOB), or AppError(INVALID_REVISION) with field error codes.
+    """
+    with session.begin():
+        row = session.execute(
+            select(Job.revision, Job.new_revision_mark, Job.revision_mismatch_flag).where(
+                Job.job_id == job_id
+            )
+        ).first()
+        if row is None:
+            raise AppError(UNKNOWN_JOB)
+        current_revision, mark, mismatch_flag = row
+        result = register_revision(current_revision, raw)
+        if not result.ok:
+            raise AppError(INVALID_REVISION, {"revision": result.error})
+        if not result.changed:
+            return False
+        session.execute(
+            update(Job)
+            .where(Job.job_id == job_id)
+            .values(
+                revision=result.revision,
+                new_revision_mark=apply_flag_decision(result.mark, mark),
+                revision_mismatch_flag=apply_flag_decision(result.mismatch_flag, mismatch_flag),
+            )
+        )
+    return True
 
 
 @dataclass(frozen=True)
