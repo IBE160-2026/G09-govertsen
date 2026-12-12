@@ -16,8 +16,8 @@
 - [x] 2026-11-25 [prd](998-2026-11-08-18-07-31-prd.md) — Lag en sporbarhetstabell fra brief-kriterium til SM, FR, story og test (teller i kriteriet «Prosess og KI-styring», 30 %) (løst 2026-12-04, testkolonnen fylles under bygging)
 - [ ] 2026-11-25 [prd](998-2026-11-08-18-07-31-prd.md) — Kjør bmad-project-context (repoets agentinstruksjoner, kommandoer og konvensjoner) før bygging
 - [ ] 2026-11-25 [prd](998-2026-11-08-18-07-31-prd.md) — Utsatt: eget varsel når en allerede registrert trinndato endres av leverandøren (i dag bare synlig i endringsvisning og jobbhistorikk)
-- [ ] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Godkjenne epics og stories (utkast)
-- [ ] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Svare på de fem åpne spørsmålene i PRD §10
+- [x] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Godkjenne epics og stories (utkast) (løst 2026-12-12)
+- [x] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Svare på de fem åpne spørsmålene i PRD §10 (løst 2026-12-12)
 - [ ] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Spørre studielederen om architecture/technology.md
 - [ ] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Se gjennom antakelsene i arkitekturen (AD-4, AD-10, AD-16)
 - [x] 2026-12-04 [story-1-1-prosjektoppsett](996-2026-12-04-12-03-10-story-1-1-prosjektoppsett.md) — Kodegjennomgang av Story 1.1 og kontroll i nettleser (løst 2026-12-12)
