@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+{% if created %}
+<p class="status" role="status">{{ created }}</p>
+{% endif %}
+<section class="card section" aria-labelledby="steps-heading">
+  <h2 id="steps-heading">Fremdrift</h2>
+  <ol class="steps">
+    {% for step in steps %}
+    <li class="step{% if step.done %} step-done{% endif %}{% if step.active %} step-active{% endif %}"{% if step.active %} aria-current="step"{% endif %}>
+      <span class="step-label">{{ step.label }}</span>
+      <span class="step-date">{{ step.date }}</span>
+      {% if step.active %}<span class="step-note">Aktivt trinn</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+<section class="card section" aria-labelledby="details-heading">
+  <h2 id="details-heading">Detaljer</h2>
+  <dl class="details">
+    {% for label, value in fields %}
+    <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+<section class="card section" aria-labelledby="history-heading">
+  <h2 id="history-heading">Historikk</h2>
+  {% if history %}
+  <div class="table-scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Tidspunkt</th>
+          <th scope="col">Bruker</th>
+          <th scope="col">Kilde</th>
+          <th scope="col">Felt</th>
+          <th scope="col">Fra</th>
+          <th scope="col">Til</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in history %}
+        <tr>
+          <td class="nowrap">{{ entry.time }}</td>
+          <td>{{ entry.user }}</td>
+          <td>{{ entry.source }}</td>
+          <td>{{ entry.field }}</td>
+          <td>{{ entry.old }}</td>
+          <td>{{ entry.new }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>{{ no_history }}</p>
+  {% endif %}
+</section>
+{% endblock %}

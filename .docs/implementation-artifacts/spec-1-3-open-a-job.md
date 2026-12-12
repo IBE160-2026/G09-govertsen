@@ -2,11 +2,11 @@
 title: 'Story 1.3: Open a job and see its details'
 type: 'feature'
 created: '2026-12-12'
-status: 'draft'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-1-context.md']
-baseline_commit: ''
+baseline_commit: '880aa56936429d254a5015fb91d9bda8dfee2844'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -57,12 +57,12 @@ baseline_commit: ''
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/pts/domain/fields.py`, `src/pts/domain/stages.py` -- registry fields and `active_stage` -- AD-6, AD-7
-- [ ] `src/pts/db/tables.py` -- new job columns and `HistoryEntry` -- AD-15
-- [ ] `src/pts/services/jobs.py`, `src/pts/services/seed.py` -- `get_job_detail`; schema check -- AD-2 reads, OLD_SCHEMA
-- [ ] `src/pts/web/` -- detail route and template `job_detail.html` (heading, stage steps as an ordered list with the active step marked by text, a definition list of fields, history table with header cells or the empty text), redirect after create, Norwegian labels in `texts.py` -- AD-8, AD-11
-- [ ] `src/pts/__main__.py` -- schema message and exit code
-- [ ] `tests/` -- domain tests for ACTIVE, ALL_DONE, GAP, NEW_JOB stage; service test for HISTORY order; web tests for NEW_JOB, VALUES, HISTORY, UNKNOWN, AFTER_CREATE; test for OLD_SCHEMA -- one test per matrix row
+- [x] `src/pts/domain/fields.py`, `src/pts/domain/stages.py` -- registry fields and `active_stage` -- AD-6, AD-7
+- [x] `src/pts/db/tables.py` -- new job columns and `HistoryEntry` -- AD-15
+- [x] `src/pts/services/jobs.py`, `src/pts/services/seed.py` -- `get_job_detail`; schema check -- AD-2 reads, OLD_SCHEMA
+- [x] `src/pts/web/` -- detail route and template `job_detail.html` (heading, stage steps as an ordered list with the active step marked by text, a definition list of fields, history table with header cells or the empty text), redirect after create, Norwegian labels in `texts.py` -- AD-8, AD-11
+- [x] `src/pts/__main__.py` -- schema message and exit code
+- [x] `tests/` -- domain tests for ACTIVE, ALL_DONE, GAP, NEW_JOB stage; service test for HISTORY order; web tests for NEW_JOB, VALUES, HISTORY, UNKNOWN, AFTER_CREATE; test for OLD_SCHEMA -- one test per matrix row
 
 **Acceptance Criteria:**
 - Given the detail page, when used by keyboard, then it has one main heading, the stage steps and history are readable as text, and nothing relies on colour alone.
@@ -83,6 +83,40 @@ baseline_commit: ''
 
 ## Implementation Notes
 
+- Registry: `FieldType.CHOICE` with `Field.choices`; `STOP_REASONS` holds the English values. `canonical_to_text` / `canonical_from_text` in `domain/fields.py` define the history text form (AD-13): ISO date, plain decimal, `true`/`false`, enum or text. History text that does not fit its type is shown unchanged.
+- `HistoryEntry` table `history_entry`: `seq` with `sqlite_autoincrement`, so a number is never reused; `field` is nullable for events without a field; index on `job_id`.
+- Schema check runs before `create_tables`: an existing table whose column set differs from the code raises `AppError(OLD_SCHEMA)`; a missing table is created as before. The file is left byte-identical (checked on a copy of a real Story 1.2 database).
+- Detail is registry-driven: field list = registry minus heading fields and stages, with *Aktivt trinn* first and *Sist sendt* last. *Sist sendt* is always `–` until exports exist (Epic 2).
+- Confirmation: redirect to `/jobber/{id}?opprettet=1`; the page names its own Job ID, so nothing from the URL is echoed. `/jobber` no longer reads `opprettet`; `CREATED_JOB_ID` is gone.
+- When all six stages are dated, no step is marked active; *Aktivt trinn* shows «Klargjøring og forsendelse».
+- `[ASSUMPTION]` History source labels «Manuell oppdatering» (`manual_update`), «Levering» (`delivery`), «Lukket» (`close`) and «Gjenåpnet» (`reopen`) await the project owner's confirmation; only «Import» is given by the PRD.
+- Startup refusals: a changed table gives `OLD_SCHEMA` («laget av en annen versjon av PTS», also for extra columns); a file that is not SQLite gives `NOT_A_DATABASE`. Both print a Norwegian message, exit 1 and leave the file untouched. Source values are `pts.domain.history.SOURCES`.
+- Display formatting lives in `web/display.py`; Norwegian labels in `web/texts.py`, including the schema message printed by `pts`.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review 2026-12-12, three layers on the diff since `880aa56`: Blind Hunter (BH), Edge Case Hunter (EC), Verification Gap (VG).
+
+| # | Source | Location | Claim | Verdict | Route | Evidence |
+|---|--------|----------|-------|---------|-------|----------|
+| 1 | EC | `__main__.py`, `services/seed.py` | A corrupt or non-SQLite database file stops `pts` with a raw traceback | low | patch | Probe: text file as `pts.sqlite3` → `DatabaseError` traceback. Fix: Norwegian message and exit 1. |
+| 2 | BH, EC | `services/seed.py` `_check_schema` | A database with extra columns (newer PTS) is called «older» | low | patch | Code raises one code for both directions; fix the wording to «en annen versjon». |
+| 3 | BH, EC | `services/seed.py` `_check_schema` | Only column names are compared, not types, keys or indexes | low | reject | Stories add columns; type changes without a rename are not planned, and a full comparison adds much code. |
+| 4 | BH | `web/texts.py`, `domain/fields.py` | No test that every stop reason and every history source has a Norwegian label | low | patch | A value added later would show as raw English; a direct test. |
+| 5 | BH | `web/texts.py` `HISTORY_SOURCES` | Four invented labels marked `[ASSUMPTION]` are not tracked for confirmation | medium | patch | Not in Implementation Notes or `issues.md`; record them so the project owner confirms. |
+| 6 | BH | `pts.css` | The active step has no visual style of its own | low | patch | `step-active` has no rule; the text «Aktivt trinn» is there, but the step is not easier to spot. |
+| 7 | BH, EC | `domain/stages.py` | A delivered job still shows «Klargjøring og forsendelse» | medium (unverified) | defer | Nothing sets `delivered_date` until Story 6.2. |
+| 8 | VG, BH | `web/display.py` | History rows without a field, and `delivered_date` rows, are untested | medium (unverified) | defer | Nothing writes such rows until delivery and close/reopen (Stories 6.2, 9.1). |
+| 9 | BH | `job_detail.html` | Delivered date and stored marks are not shown | false | reject | FR-23 lists no delivered date; flags come in Story 5.2 by design. |
+| 10 | BH | `services/jobs.py` | Inner join hides a job whose supplier row is missing | false | reject | `PRAGMA foreign_keys = ON` (Story 1.2) and no supplier delete exists. |
+| 11 | BH | `web/display.py` `show_time` | History times have no time zone | false | reject | Architecture conventions: local time for timestamps. |
+| 12 | BH | spec notes | Byte-identical claim rests on a manual check, not a test of the real 1.2 schema | low | reject | The test checks the same property on a smaller schema. |
+| 13 | BH | `services/jobs.py` `JobDetail` | Return type of `job_id` and a half-frozen dataclass | low | reject | No type checker in the project; no behaviour change. |
+| 14 | BH | `sprint-status.yaml` | Story status `in-progress` while the spec is `in-review` | false | reject | Step 5 sets `review`, as in Story 1.2. |
+| 15 | EC | `web/app.py` | `?opprettet=1` shows the confirmation on reload or for an old job | low | reject | Same as Story 1.2 #7; only a typed or reloaded URL, no data changes. |
+| 16 | EC | `domain/fields.py` | History text `NaN` or non-canonical ISO dates are shown oddly | low | reject | Only canonical text is ever written (AD-13). |
+| 17 | EC | `web/display.py` | Supplier history shows an id | false | reject | Supplier is locked in files and editing makes no history (Story 6.1). |
+| 18 | EC | `web/display.py` | Whitespace-only text shows blank | false | reject | `normalize_text` stores blank text as `None`. |
+| 19 | EC | `services/jobs.py` | Job and history are read in two snapshots | low | reject | One planner; the page is read-only. |

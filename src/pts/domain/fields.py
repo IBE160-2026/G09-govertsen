@@ -7,6 +7,7 @@ is the order. Forms, the supplier file, the comparison and the tables are driven
 import re
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from enum import Enum, StrEnum
 
 
@@ -16,6 +17,7 @@ class FieldType(StrEnum):
     DECIMAL = "decimal"
     YES_NO = "yes_no"
     SUPPLIER = "supplier"
+    CHOICE = "choice"  # one of `Field.choices`, stored as the English value
 
 
 class FileColumn(StrEnum):
@@ -33,10 +35,12 @@ class Field:
     type: FieldType
     required: bool
     file_column: FileColumn
+    choices: tuple[str, ...] = ()  # allowed English values of a CHOICE field
 
 
 STAGE_KEYS = ("material", "welded", "inspected", "blasted", "painted", "final_inspection")
 _STAGE_LABELS = ("Material", "Sveiset", "Kontrollert", "Sandblåst", "Malt", "Sluttkontroll")
+STOP_REASONS = ("drawing_issue", "missing_material", "check_requested", "other")
 
 _L, _E, _N = FileColumn.LOCKED, FileColumn.EDITABLE, FileColumn.NONE
 
@@ -54,6 +58,9 @@ FIELDS: tuple[Field, ...] = (
     ),
     Field("weight", "Vekt (kg)", FieldType.DECIMAL, False, _E),
     Field("stopped", "Stoppet", FieldType.YES_NO, False, _E),
+    Field("stop_reason", "Årsak til stopp", FieldType.CHOICE, False, _E, STOP_REASONS),
+    Field("expected_delivery_date", "Forventet dato levert", FieldType.DATE, False, _E),
+    Field("comment", "Kommentar / avviksbeskrivelse", FieldType.TEXT, False, _E),
 )
 
 FIELDS_BY_KEY: dict[str, Field] = {field.key: field for field in FIELDS}
@@ -103,3 +110,35 @@ def normalize_date(raw: object) -> date | None | Invalid:
         return date(year, month, day)
     except ValueError:  # e.g. 31.02.2026
         return INVALID
+
+
+def canonical_to_text(value: object) -> str | None:
+    """A canonical value as the text kept in history (AD-13, AD-15). None stays None."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    return str(value)
+
+
+def canonical_from_text(field_type: FieldType, text: str | None) -> object:
+    """The canonical value for history text written by `canonical_to_text`.
+
+    Text that does not fit the field type is returned unchanged, so it can still be shown.
+    """
+    if text is None:
+        return None
+    try:
+        if field_type is FieldType.DATE:
+            return date.fromisoformat(text)
+        if field_type is FieldType.DECIMAL:
+            return Decimal(text)
+    except (ValueError, ArithmeticError):
+        return text
+    if field_type is FieldType.YES_NO and text in ("true", "false"):
+        return text == "true"
+    return text

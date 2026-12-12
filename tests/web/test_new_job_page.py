@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from pts.web.app import create_app
 
 BASE = "http://127.0.0.1:8000"
+CREATED_1 = "/jobber/PTS-0001?opprettet=1"
 ORIGIN = {"origin": BASE}
 VALID = {
     "room": "Rom 101",
@@ -62,24 +63,24 @@ def test_fr1_form_has_labelled_fields_suppliers_and_date_hint(client):
     assert 'href="/jobber" aria-current="true">Jobber<' in html
 
 
-def test_fr1_create_redirects_to_jobber_with_a_status_message(client):
+def test_fr1_create_redirects_to_the_new_job_with_a_status_message(client):
     response = post(client, VALID, follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers["location"] == "/jobber?opprettet=PTS-0001"
+    assert response.headers["location"] == CREATED_1
     html = client.get(response.headers["location"]).text
     assert '<p class="status" role="status">Jobb PTS-0001 er opprettet</p>' in html
-    assert "Ny jobb</a>" in html
+    assert "<h1>PTS-0001 · DEMO-1001 · Rev. A</h1>" in html
 
 
 def test_fr1_second_job_with_the_same_drawing_gets_the_next_id(client):
     post(client, VALID)
     response = post(client, VALID, follow_redirects=False)
-    assert response.headers["location"] == "/jobber?opprettet=PTS-0002"
+    assert response.headers["location"] == "/jobber/PTS-0002?opprettet=1"
 
 
-@pytest.mark.parametrize("value", ["<script>x</script>", "Hei", "PTS-1"])
-def test_status_message_only_names_a_well_formed_job_id(client, value):
-    html = client.get("/jobber", params={"opprettet": value}).text
+def test_jobber_shows_no_creation_message_any_more(client):
+    post(client, VALID)
+    html = client.get("/jobber", params={"opprettet": "PTS-0001"}).text
     assert 'role="status"' not in html
 
 
@@ -100,7 +101,7 @@ def test_fr1_missing_fields_are_shown_at_each_field_and_input_is_kept(client):
     assert '<option value="1" selected>' in html
     assert 'value="27.11.2026"' in input_tag(html, "due_date")
     # Nothing was stored: the next valid job still gets the first Job ID.
-    assert post(client, VALID, follow_redirects=False).headers["location"].endswith("PTS-0001")
+    assert post(client, VALID, follow_redirects=False).headers["location"] == CREATED_1
 
 
 def test_fr1_empty_form_focuses_the_first_field(client):
@@ -120,7 +121,7 @@ def test_fr1_invalid_due_date_is_shown_at_the_field(client, due_date):
     assert "autofocus" in due
     assert f'value="{due_date}"' in due
     assert "Frist må være en gyldig dato" in response.text
-    assert post(client, VALID, follow_redirects=False).headers["location"].endswith("PTS-0001")
+    assert post(client, VALID, follow_redirects=False).headers["location"] == CREATED_1
 
 
 def test_fr1_iso_due_date_is_accepted(client):

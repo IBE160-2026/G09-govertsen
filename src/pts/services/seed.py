@@ -2,14 +2,21 @@
 
 from pathlib import Path
 
-from sqlalchemy import Engine
+from sqlalchemy import Engine, inspect
+from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session, sessionmaker
 
-from pts.db.tables import JOB_SEQUENCE, Sequence, Supplier, create_tables, make_engine
+from pts.db.tables import JOB_SEQUENCE, Base, Sequence, Supplier, create_tables, make_engine
+from pts.services.errors import AppError
 from pts.settings import Settings
 
 # Fixed IDs, so seeded data and later example files always agree.
 SUPPLIERS = ((1, "Leverandør Alfa"), (2, "Leverandør Beta"), (3, "Leverandør Gamma"))
+
+# The database's tables differ from this version of PTS. There are no migrations in v1.
+OLD_SCHEMA = "old_schema"
+# The database file is not an SQLite database, for example a damaged file.
+NOT_A_DATABASE = "not_a_database"
 
 
 def seed(session: Session) -> None:
@@ -27,8 +34,24 @@ def _is_seeded(engine: Engine) -> bool:
         return session.get(Sequence, JOB_SEQUENCE) is not None
 
 
+def _check_schema(engine: Engine) -> None:
+    """Raise AppError(OLD_SCHEMA) when an existing table's columns differ from the code.
+
+    Runs before anything is created, so an old database is left exactly as it was.
+    Missing tables are fine: `create_tables` adds them.
+    """
+    inspector = inspect(engine)
+    existing = set(inspector.get_table_names())
+    for table in Base.metadata.sorted_tables:
+        if table.name not in existing:
+            continue
+        columns = {column["name"] for column in inspector.get_columns(table.name)}
+        if columns != {column.name for column in table.columns}:
+            raise AppError(OLD_SCHEMA)
+
+
 def _open_database(settings: Settings) -> Engine:
-    """Create the tables, and seed when the database has not been seeded yet.
+    """Check the schema, create the tables, and seed when not seeded yet.
 
     The seed writes the Job ID sequence row, so a missing row means the seed never
     finished, for example when the first start was stopped half-way.
@@ -38,6 +61,10 @@ def _open_database(settings: Settings) -> Engine:
     path.parent.mkdir(parents=True, exist_ok=True)
     engine = make_engine(path)
     try:
+        try:
+            _check_schema(engine)
+        except DatabaseError as error:
+            raise AppError(NOT_A_DATABASE) from error
         create_tables(engine)
         if not _is_seeded(engine):
             with Session(engine) as session:
