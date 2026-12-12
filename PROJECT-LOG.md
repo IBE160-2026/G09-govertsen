@@ -55,7 +55,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 10 | Open questions decided, epics approved | PRD §10 closed, brief v7, epics `final` | Done |
 | 11 | Agent instructions | `AGENTS.md`, branch per story | Done |
 | 12 | Build: Story 1.2 | Create a job, database, seed, reset | Done |
-| 13 | Build: Story 1.3 | Job detail page, history, schema check | In pull request |
+| 13 | Build: Story 1.3 | Job detail page, history, schema check | Done |
 
 ## 1. Start and product brief v1
 
@@ -191,10 +191,10 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
   - a refusal to start on a database from another version or a file that is not a PTS database, with a Norwegian message to run `pts-reset`; this closes a deferred item from Story 1.2
 - **Reviewed** by the three agents. Of 19 distinct claims, 5 were fixed, 2 were deferred to the delivery and close stories, and the rest were rejected with reasons in the spec.
 - 162 tests pass, and Ruff reports nothing.
+- The project owner checked the job page in the browser and confirmed the history source names, which were then added to PRD §3.1. Merged into `main` through pull request #2.
 
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Project owner checks the job page in the browser (after `uv run pts-reset`) and confirms the history source names.
 - Next story: 1.4, register a new drawing revision.

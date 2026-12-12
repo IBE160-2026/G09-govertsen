@@ -26,5 +26,5 @@
 - [ ] 2026-12-12 [story-1-1-prosjektoppsett](996-2026-12-04-12-03-10-story-1-1-prosjektoppsett.md) — Holde PROJECT-LOG.md oppdatert etter hver ferdig story eller fase
 - [x] 2026-12-12 [story-1-2-opprett-jobb](993-2026-12-12-22-48-43-story-1-2-opprett-jobb.md) — Prøve «Ny jobb» i nettleseren og merge PR-en for Story 1.2 (løst 2026-12-12)
 - [ ] 2026-12-12 [story-1-2-opprett-jobb](993-2026-12-12-22-48-43-story-1-2-opprett-jobb.md) — Utsatt: datogrenser og tekstlengde (Epic 2), se deferred-work.md
-- [ ] 2026-12-12 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Kjøre pts-reset, sjekke jobbsiden og bekrefte kildenavnene, så merge PR #2
+- [x] 2026-12-12 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Kjøre pts-reset, sjekke jobbsiden og bekrefte kildenavnene, så merge PR #2 (løst 2026-12-12)
 - [ ] 2026-12-12 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Utsatt: aktivt trinn for levert jobb og historikk uten felt (Story 6.2, 9.1), se deferred-work.md
