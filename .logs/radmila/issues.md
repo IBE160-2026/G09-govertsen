@@ -21,6 +21,8 @@
 - [ ] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Spørre studielederen om architecture/technology.md
 - [ ] 2026-12-04 [ux-arkitektur-og-stories](997-2026-12-04-11-30-00-ux-arkitektur-og-stories.md) — Se gjennom antakelsene i arkitekturen (AD-4, AD-10, AD-16)
 - [x] 2026-12-04 [story-1-1-prosjektoppsett](996-2026-12-04-12-03-10-story-1-1-prosjektoppsett.md) — Kodegjennomgang av Story 1.1 og kontroll i nettleser (løst 2026-12-12)
-- [ ] 2026-12-12 [story-1-1-prosjektoppsett](996-2026-12-04-12-03-10-story-1-1-prosjektoppsett.md) — Story 1.2 må ta med norsk side for ugyldig skjema-input og vern mot innramming (deferred-work.md)
+- [x] 2026-12-12 [story-1-1-prosjektoppsett](996-2026-12-04-12-03-10-story-1-1-prosjektoppsett.md) — Story 1.2 må ta med norsk side for ugyldig skjema-input og vern mot innramming (deferred-work.md) (løst 2026-12-12)
 - [ ] 2026-12-12 [story-1-1-prosjektoppsett](996-2026-12-04-12-03-10-story-1-1-prosjektoppsett.md) — Lagregel-testen for web, services, db og excel, og tester for demo-dato og klokke, kommer med senere stories (deferred-work.md)
 - [ ] 2026-12-12 [story-1-1-prosjektoppsett](996-2026-12-04-12-03-10-story-1-1-prosjektoppsett.md) — Holde PROJECT-LOG.md oppdatert etter hver ferdig story eller fase
+- [ ] 2026-12-12 [story-1-2-opprett-jobb](993-2026-12-12-22-48-43-story-1-2-opprett-jobb.md) — Prøve «Ny jobb» i nettleseren og merge PR-en for Story 1.2
+- [ ] 2026-12-12 [story-1-2-opprett-jobb](993-2026-12-12-22-48-43-story-1-2-opprett-jobb.md) — Utsatt: datogrenser og tekstlengde (Epic 2), melding om gammel database (Story 1.3), se deferred-work.md
