@@ -4,7 +4,7 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og kvalitetssikring med KI.
 
-## Status per 2026-12-04
+## Status per 2026-12-12
 
 **PTS (Production Tracking System): byggingen har så vidt startet. Appen har meny og tomme sider, ingen funksjoner ennå.**
 
@@ -16,7 +16,9 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 | 4. Arkitektur | Ferdig | `planning-artifacts/architecture/architecture-PTS-2026-12-04/` |
 | 5. Epics og stories | **Ikke ferdig: utkast, ikke godkjent** | `planning-artifacts/epics.md` |
 | 6. Sprintplan | **Foreløpig:** bygger på utkastet i steg 5 | `implementation-artifacts/sprint-status.yaml` |
-| 7. Bygging og testing | **Startet:** Story 1.1 av 36 er bygget, ikke gjennomgått | `implementation-artifacts/` |
+| 7. Bygging og testing | **Startet:** Story 1.1 av 36 er bygget og gjennomgått | `implementation-artifacts/` |
+
+Hele forløpet fra start til nå, med lenker til dokumenter, logger og commits, står i [PROJECT-LOG.md](PROJECT-LOG.md).
 
 `planning-artifacts/architecture/technology.md` beskriver et annet system og er ikke en del av arkitekturen for PTS.
 
