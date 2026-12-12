@@ -87,6 +87,7 @@ For reviewers. The first table lists the changes from brief v3 that were decided
 | Change | Where | Reason |
 |---|---|---|
 | The five open questions in §10 are decided, each as suggested, and written into the requirements. | §10, FR-12, FR-13 (R6), FR-15b, FR-19, FR-24 | Project owner decision during the review of epics and stories. |
+| Norwegian labels for the five history sources added. | §3.1 | Confirmed by the project owner in the browser check of Story 1.3. |
 
 ## 1. Vision
 
@@ -312,6 +313,7 @@ The user interface and the supplier file use these Norwegian labels. The PRD and
 | Delivered date | Levert |
 | Active stage | Aktivt trinn |
 | Preparation and shipping | Klargjøring og forsendelse |
+| History source: import / manual update / delivery / close / reopen | Import / Manuell oppdatering / Levering / Lukket / Gjenåpnet |
 
 **Screen labels**
 

@@ -69,7 +69,7 @@ baseline_commit: '880aa56936429d254a5015fb91d9bda8dfee2844'
 
 ## Design Notes
 
-- Source labels `[ASSUMPTION]`: `import` Import, `manual_update` Manuell oppdatering, `delivery` Levering, `close` Lukket, `reopen` Gjenåpnet. The PRD names the sources but only shows «Import» in Norwegian.
+- Source labels (confirmed by the project owner, added to PRD §3.1): `import` Import, `manual_update` Manuell oppdatering, `delivery` Levering, `close` Lukket, `reopen` Gjenåpnet. The PRD names the sources but only shows «Import» in Norwegian.
 - Stop reason labels and «Klargjøring og forsendelse» come from PRD §3.1.
 
 ## Verification
@@ -89,7 +89,7 @@ baseline_commit: '880aa56936429d254a5015fb91d9bda8dfee2844'
 - Detail is registry-driven: field list = registry minus heading fields and stages, with *Aktivt trinn* first and *Sist sendt* last. *Sist sendt* is always `–` until exports exist (Epic 2).
 - Confirmation: redirect to `/jobber/{id}?opprettet=1`; the page names its own Job ID, so nothing from the URL is echoed. `/jobber` no longer reads `opprettet`; `CREATED_JOB_ID` is gone.
 - When all six stages are dated, no step is marked active; *Aktivt trinn* shows «Klargjøring og forsendelse».
-- `[ASSUMPTION]` History source labels «Manuell oppdatering» (`manual_update`), «Levering» (`delivery`), «Lukket» (`close`) and «Gjenåpnet» (`reopen`) await the project owner's confirmation; only «Import» is given by the PRD.
+- History source labels «Manuell oppdatering» (`manual_update`), «Levering» (`delivery`), «Lukket» (`close`) and «Gjenåpnet» (`reopen`) were confirmed by the project owner before merge and added to PRD §3.1.
 - Startup refusals: a changed table gives `OLD_SCHEMA` («laget av en annen versjon av PTS», also for extra columns); a file that is not SQLite gives `NOT_A_DATABASE`. Both print a Norwegian message, exit 1 and leave the file untouched. Source values are `pts.domain.history.SOURCES`.
 - Display formatting lives in `web/display.py`; Norwegian labels in `web/texts.py`, including the schema message printed by `pts`.
 

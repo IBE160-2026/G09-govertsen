@@ -36,7 +36,7 @@ CHOICE_LABELS = {
     },
 }
 
-# History sources (AD-15). [ASSUMPTION] Only «Import» is given in Norwegian by the PRD.
+# History sources (AD-15); Norwegian labels from PRD §3.1.
 HISTORY_SOURCES = {
     IMPORT: "Import",
     MANUAL_UPDATE: "Manuell oppdatering",
