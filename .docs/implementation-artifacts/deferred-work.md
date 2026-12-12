@@ -21,3 +21,10 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-2-create-a-job.md`
   summary: Detect a database from an older schema at startup and tell the planner to run `uv run pts-reset`, instead of SQL errors.
   evidence: medium, unverified. `create_all` never changes an existing table; first reachable when Story 1.3 adds job columns.
+  closed_by: `.docs/implementation-artifacts/spec-1-3-open-a-job.md`
+- source_spec: `.docs/implementation-artifacts/spec-1-3-open-a-job.md`
+  summary: Decide the active stage of a delivered job (the glossary says «Klargjøring og forsendelse» lasts until delivery) and test it.
+  evidence: medium, unverified. `active_stage` ignores `delivered_date`; nothing sets it until Story 6.2.
+- source_spec: `.docs/implementation-artifacts/spec-1-3-open-a-job.md`
+  summary: Test history rows without a field (delivery, close, reopen) and `delivered_date` rows on the job detail page.
+  evidence: medium, unverified. The display branches exist but nothing writes such rows until Stories 6.2 and 9.1.

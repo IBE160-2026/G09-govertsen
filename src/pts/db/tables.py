@@ -1,6 +1,6 @@
 """SQLite tables. Created with `create_all`; there are no migrations in v1."""
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -54,11 +54,36 @@ class Job(Base):
     final_inspection: Mapped[date | None]
     weight: Mapped[Decimal | None] = mapped_column(DecimalText)
     stopped: Mapped[bool] = mapped_column(default=False)
+    stop_reason: Mapped[str | None]  # English enum value, `STOP_REASONS`
+    expected_delivery_date: Mapped[date | None]
+    comment: Mapped[str | None]
     new_revision_mark: Mapped[bool] = mapped_column(default=False)
     revision_mismatch_flag: Mapped[bool] = mapped_column(default=False)
     delivered_date: Mapped[date | None]
     closed_by_hand: Mapped[bool] = mapped_column(default=False)
     created_by: Mapped[str]
+
+
+class HistoryEntry(Base):
+    """One changed field or one event of a job (AD-15). Append-only.
+
+    `seq` orders all entries; "after an export" means a higher `seq`, never a later time.
+    Values are canonical text (AD-13). `import_id` has no foreign key: the import log
+    table arrives with the imports (Epic 3).
+    """
+
+    __tablename__ = "history_entry"
+    __table_args__ = {"sqlite_autoincrement": True}  # a sequence number is never reused
+
+    seq: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[str] = mapped_column(ForeignKey("job.job_id"), index=True)
+    source: Mapped[str]  # one of `pts.domain.history.SOURCES`
+    import_id: Mapped[int | None]
+    user: Mapped[str]
+    time: Mapped[datetime]
+    field: Mapped[str | None]  # registry key; None for an event without a field
+    old_value: Mapped[str | None]
+    new_value: Mapped[str | None]
 
 
 class Sequence(Base):

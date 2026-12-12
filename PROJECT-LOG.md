@@ -55,6 +55,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 10 | Open questions decided, epics approved | PRD §10 closed, brief v7, epics `final` | Done |
 | 11 | Agent instructions | `AGENTS.md`, branch per story | Done |
 | 12 | Build: Story 1.2 | Create a job, database, seed, reset | Done |
+| 13 | Build: Story 1.3 | Job detail page, history, schema check | In pull request |
 
 ## 1. Start and product brief v1
 
@@ -179,8 +180,21 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - The project owner's browser check found that the browser kept the old stylesheet. The stylesheet link now carries a version (`0d6bfef`). 125 tests pass, and Ruff reports nothing.
 - Merged into `main` through pull request #1 after the project owner's check.
 
+## 13. Build: Story 1.3 — open a job
+
+- Built on its own branch from spec `.docs/implementation-artifacts/spec-1-3-open-a-job.md`, as far as possible without the project owner, as she asked. The open choices were decided by Claude and recorded in the spec:
+  - after «Ny jobb» the planner lands on the new job, an option the owner had allowed in Story 1.2
+  - Norwegian names for history sources, marked `[ASSUMPTION]`
+- **Built:**
+  - the job detail page, with the six stages as steps, the active stage, every FR-23 field except flags, and the history, newest first
+  - the remaining job columns and the history table
+  - a refusal to start on a database from another version or a file that is not a PTS database, with a Norwegian message to run `pts-reset`; this closes a deferred item from Story 1.2
+- **Reviewed** by the three agents. Of 19 distinct claims, 5 were fixed, 2 were deferred to the delivery and close stories, and the rest were rejected with reasons in the spec.
+- 162 tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Next story: 1.3, open a job. A deferred item belongs there: detect a database from an older schema and ask for `pts-reset`.
+- Project owner checks the job page in the browser (after `uv run pts-reset`) and confirms the history source names.
+- Next story: 1.4, register a new drawing revision.

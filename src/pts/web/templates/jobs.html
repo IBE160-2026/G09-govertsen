@@ -1,8 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
-{% if created %}
-<p class="status" role="status">Jobb {{ created }} er opprettet</p>
-{% endif %}
 <p class="actions"><a class="button button-primary" href="/jobber/ny">Ny jobb</a></p>
 <div class="card"><p>Jobblisten er ikke bygget ennå.</p></div>
 {% endblock %}
