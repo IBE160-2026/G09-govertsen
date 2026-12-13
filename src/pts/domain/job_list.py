@@ -3,6 +3,7 @@
 A job is a mapping of registry keys to canonical values.
 """
 
+import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date
@@ -28,6 +29,19 @@ class JobFilter:
     area: str | None = None
     action: str | None = None  # a key of ACTION_FILTERS; an unknown one matches nothing
     include_closed: bool = False
+    search: str = ""  # part of Job ID, drawing number, room or comment (FR-34)
+
+
+_SEARCHED = ("job_id", "drawing_number", "room", "comment")
+
+
+def _found(job: Mapping[str, object], search: str) -> bool:
+    """`search` is part of a searched field, ignoring case and how letters are composed."""
+    wanted = unicodedata.normalize("NFC", search.strip()).casefold()
+    return not wanted or any(
+        wanted in unicodedata.normalize("NFC", str(job.get(key) or "")).casefold()
+        for key in _SEARCHED
+    )
 
 
 @dataclass(frozen=True)
@@ -42,6 +56,8 @@ def matches(job: Mapping[str, object], wanted: JobFilter, today: date) -> bool:
     if not wanted.include_closed and not is_open(
         job.get("delivered_date"), bool(job.get("closed_by_hand"))
     ):
+        return False
+    if not _found(job, wanted.search):
         return False
     if wanted.action is not None:
         flags = ACTION_FILTERS.get(wanted.action, frozenset())

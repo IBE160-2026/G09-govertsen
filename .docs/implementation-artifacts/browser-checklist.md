@@ -50,6 +50,10 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] The *Flagg* choices show counts; each shows that many jobs; delivered jobs appear only with *Vis lukkede jobber*; *Nullstill* clears.
 
+## Story 6.4: search
+
+- [ ] Search for part of a drawing number or a word in a comment, with and without a filter; *Nullstill* clears both.
+
 ## Choices marked for your approval
 
 - Story 6.3: the counts follow the other filters.

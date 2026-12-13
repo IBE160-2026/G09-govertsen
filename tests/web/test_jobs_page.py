@@ -125,3 +125,12 @@ def test_when_every_job_is_closed_the_page_says_so(client, app):
             job.closed_by_hand = True
     html = client.get("/jobber").text
     assert "Ingen åpne jobber." in html and "Ingen jobber passer filteret." not in html
+
+
+def test_fr34_search_is_a_query_parameter_beside_the_filters(client):
+    html = client.get("/jobber", params={"sok": "demo-100", "leverandor": "Leverandør Beta"}).text
+    assert listed(html) == ["PTS-0007"]
+    assert 'value="demo-100"' in html and "Nullstill" in html
+    by_comment = client.get("/jobber", params={"sok": "SVEISEMETODE"}).text
+    assert listed(by_comment) == ["PTS-0009"]
+    assert '<option value="stopped">Stoppet (1)</option>' in by_comment  # counts follow
