@@ -11,9 +11,9 @@ from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
 
-from pts.domain.cells import RawCell, raw_to_text
-from pts.domain.comparison import ImportEvaluation, RowEvaluation
-from pts.domain.fields import canonical_to_text
+from pts.domain.cells import RawCell, raw_from_text, raw_to_text
+from pts.domain.comparison import ImportEvaluation, Match, RowEvaluation, Write
+from pts.domain.fields import FIELDS_BY_KEY, canonical_from_text, canonical_to_text
 from pts.domain.row_rules import RuleResult
 
 SNAPSHOT_VERSION = 1
@@ -76,7 +76,56 @@ def _plain(value: object) -> object:
     if isinstance(value, date):
         return {"date": value.isoformat()}
     if isinstance(value, Decimal):
-        return str(value)
+        return {"decimal": str(value)}
     if isinstance(value, tuple):
         return list(value)
+    return value
+
+
+def evaluation_from_snapshot(kept: Mapping[str, object]) -> ImportEvaluation:
+    """The stored rows as an evaluation again, so a decided import is shown by the same
+    code as a pending one (AD-3). The field comparisons are not stored: the change view
+    does not use them."""
+    return ImportEvaluation(tuple(_row_from(row) for row in kept["rows"]))
+
+
+def _row_from(row: Mapping) -> RowEvaluation:
+    return RowEvaluation(
+        row_number=row["row_number"],
+        job_id=row["job_id"],
+        match=Match(row["match"]),
+        writes=tuple(
+            Write(
+                write["field"],
+                _canonical(write["field"], write["old"]),
+                _canonical(write["field"], write["new"]),
+            )
+            for write in row["writes"]
+        ),
+        rejections=tuple(_result_from(result) for result in row["rejections"]),
+        warnings=tuple(_result_from(result) for result in row["warnings"]),
+        ignored_stop_reason=row["ignored_stop_reason"],
+        closed=row["closed"],
+        reported_revision=row["reported_revision"],
+    )
+
+
+def _canonical(key: str, text: str | None) -> object:
+    return canonical_from_text(FIELDS_BY_KEY[key].type, text)
+
+
+def _result_from(result: Mapping) -> RuleResult:
+    values = {key: _from_plain(value) for key, value in result["values"].items()}
+    return RuleResult(result["rule"], result["code"], values)
+
+
+def _from_plain(value: object) -> object:
+    if isinstance(value, dict):
+        if "kind" in value:
+            return raw_from_text(value["kind"], value["value"])
+        if "date" in value:
+            return date.fromisoformat(value["date"])
+        return Decimal(value["decimal"])
+    if isinstance(value, list):
+        return tuple(value)
     return value

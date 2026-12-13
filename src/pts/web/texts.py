@@ -328,3 +328,26 @@ REJECT_CONFIRM = "Ja, avvis"
 REJECTED_TITLE = "Importen er avvist"
 REJECTED_STATUS = "«{file_name}» fra {supplier} er avvist. Ingenting er endret i PTS."
 REJECTION_FAILED = "Avvisningen mislyktes. Ingenting er lagret. Prøv igjen."
+
+# Import log (Story 4.4)
+LOG_TITLE = "Importlogg"
+LOG_ENTRY_TITLE = "Avgjort import"
+NO_LOG_ENTRIES = "Ingen importer er avgjort ennå."
+LOG_COLUMNS = (
+    "Avgjort",
+    "Fil",
+    "Eksport-ID",
+    "Leverandør",
+    "Bruker",
+    "Resultat",
+    "Endrede jobber",
+    "Avviste rader",
+    "Advarsler",
+)
+RESULT_LABELS = {"approved": "Godkjent", "rejected": "Avvist"}
+RESULT_LABEL = "Resultat"
+USER_LABEL = "Bruker"
+DECIDED_AT_LABEL = "Avgjort"
+REVISIONS_TITLE = "Rapportert revisjon"
+REVISION_COLUMNS = ("Rad", "Jobb", "I fila", "I PTS da importen ble avgjort")
+SEE_LOG_ENTRY = "Se importen i loggen"

@@ -61,7 +61,7 @@ development_status:
   4-1-apply-an-approved-import-safely: done
   4-2-approve-from-the-change-view: done
   4-3-reject-an-import: done
-  4-4-read-the-import-log: backlog
+  4-4-read-the-import-log: in-progress
   epic-4-retrospective: optional
 
   epic-5: backlog

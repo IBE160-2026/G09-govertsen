@@ -132,6 +132,24 @@
   {% endif %}
 </section>
 {% endif %}
+{% if revisions %}
+<section class="section card" id="revisions" aria-labelledby="revisions-title">
+  <h2 id="revisions-title">{{ revisions_title }}</h2>
+  <div class="table-scroll">
+    <table class="table">
+      <thead>
+        <tr>{% for column in revision_columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row, job_id, reported, current in revisions %}
+        <tr><td>{{ row }}</td><th scope="row">{{ job_id }}</th><td>{{ reported }}</td><td>{{ current }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% if decisions %}
 <section class="section decision" id="decision">
   {% if problems %}
   <ul class="alert" id="approve-problems">
@@ -162,4 +180,5 @@
   </dialog>
   {% endfor %}
 </section>
+{% endif %}
 {% endblock %}

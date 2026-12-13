@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+{% if entries %}
+<div class="card table-scroll">
+  <table class="table">
+    <thead>
+      <tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for entry in entries %}
+      <tr>
+        <th class="nowrap" scope="row">{{ entry.decided_at }}</th>
+        <td><a href="{{ entry.href }}">{{ entry.file_name }}</a></td>
+        <td class="nowrap">{{ entry.export_id }}</td>
+        <td>{{ entry.supplier }}</td>
+        <td>{{ entry.user }}</td>
+        <td>{{ entry.result }}</td>
+        {% for count in entry.counts %}<td>{{ count }}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="empty-text">{{ no_entries }}</p>
+{% endif %}
+{% endblock %}
