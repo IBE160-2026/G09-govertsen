@@ -268,9 +268,18 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - 624 tests pass, and Ruff reports nothing.
 - The project owner checked it in the browser and merged it into `main` through pull request #8. She noticed that the file field says «Choose file / No file chosen»: that text comes from the browser's language, not from PTS.
 
+## 20. Build: Story 3.3 — compare the file with the export and job data
+
+- Built on its own branch from spec `.docs/implementation-artifacts/spec-3-3-compare-the-file-with-the-export-and-job-data.md`.
+- **Built:** one pure domain function that normalizes each editable file cell, compares the file value with the exported value and the current job value in the five FR-15a cases, and returns the exact write list per row; a read-only service evaluates a pending import. No screen yet (Story 3.4).
+- **Assumed by Claude, marked `[ASSUMPTION]`:** «Ja», «Nei» and stop reasons are matched without regard to letter case; a date with a time of day is invalid; a number in the comment is kept as text.
+- **Reviewed** by the three agents: of 15 claims, 3 were fixed (one rule for empty cells, one canonical weight, more tests) and the rest rejected with reasons.
+- 763 tests pass, and Ruff reports nothing.
+- The project owner merged it into `main` through pull request #9.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 3.3, compare the file with the export and job data.
+- Next: Story 3.4, show the change view.
