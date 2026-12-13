@@ -1,5 +1,52 @@
 {% extends "base.html" %}
+{% block head %}
+<script src="/static/jobs.js?v={{ jobs_js_version }}" defer></script>
+{% endblock %}
 {% block content %}
-<p class="actions"><a class="button button-primary" href="/jobber/ny">Ny jobb</a></p>
-<div class="card"><p>Jobblisten er ikke bygget ennå.</p></div>
+<p class="actions"><a class="button button-primary" href="/jobber/ny">{{ new_job }}</a></p>
+{% if has_jobs %}
+<form class="card section job-filters" method="get" action="/jobber">
+  {% for name, label, options in filters %}
+  <div class="field">
+    <label for="filter-{{ name }}">{{ label }}</label>
+    <select id="filter-{{ name }}" name="{{ name }}">
+      <option value="">{{ all_choices }}</option>
+      {% for option in options %}
+      <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endfor %}
+  <button class="button" type="submit">{{ apply_filter }}</button>
+  {% if filtered %}<a class="button" href="/jobber">{{ clear_filter }}</a>{% endif %}
+</form>
+{% endif %}
+{% if groups %}
+<div class="card job-table-scroll">
+  <table class="table job-table">
+    <thead>
+      <tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
+    </thead>
+    {% for group in groups %}
+    <tbody>
+      <tr class="group-row">
+        <th colspan="{{ columns | length }}" scope="rowgroup">
+          <button class="group-heading" type="button" aria-expanded="true">{{ group.heading }}</button>
+        </th>
+      </tr>
+      {% for job in group.jobs %}
+      <tr class="job-row" data-href="{{ job.href }}">
+        <th scope="row" class="nowrap"><a href="{{ job.href }}">{{ job.job_id }}</a></th>
+        <td class="nowrap">{{ job.drawing }}</td>
+        <td>{{ job.revision }}</td>
+        {% for cell in job.cells %}<td>{{ cell }}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<p class="empty-text">{{ empty_text }}{% if filtered %} <a href="/jobber">{{ clear_filter }}</a>{% endif %}</p>
+{% endif %}
 {% endblock %}

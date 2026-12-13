@@ -329,9 +329,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent; findings fixed.
 - All tests pass, and Ruff reports nothing. Not yet tried in a browser. Epic 4 is built.
 
+## 28. Build: Story 5.1 — list jobs
+
+- **Built:** Jobber as one table grouped by area and room, sorted by due date, filtered by supplier, room and area, with collapsible groups and sticky header and identification columns.
+- **Reviewed** by one agent, who measured the layout in a headless browser; six findings fixed.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Epic 5, the job list with demo data.
+- Next: Story 5.2, flags.
