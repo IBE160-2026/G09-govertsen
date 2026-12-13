@@ -17,6 +17,7 @@
     </select>
   </div>
   {% endfor %}
+  <label class="check"><input type="checkbox" name="lukkede" value="1"{% if show_closed %} checked{% endif %}> {{ show_closed_label }}</label>
   <button class="button" type="submit">{{ apply_filter }}</button>
   {% if filtered %}<a class="button" href="/jobber">{{ clear_filter }}</a>{% endif %}
 </form>

@@ -24,7 +24,13 @@ from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, norm
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
 from pts.domain.flags import Flag, job_flags
 from pts.domain.imports import APPROVED, REJECTED
-from pts.domain.job_list import JobFilter, group_jobs, matches
+from pts.domain.job_list import (
+    ACTION_FILTERS,
+    JobFilter,
+    action_counts,
+    group_jobs,
+    matches,
+)
 from pts.domain.jobs import EDIT_JOB_FIELDS, NEW_JOB_FIELDS, is_open
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
@@ -79,6 +85,8 @@ from pts.web.display import (
 )
 from pts.web.security import SECURITY_HEADERS, local_only, security_headers
 from pts.web.texts import (
+    ACTION_FILTER,
+    ACTION_LABELS,
     ACTIVE_STAGE_LABEL,
     ACTIVE_STAGES,
     ALL_CHOICES,
@@ -198,6 +206,7 @@ from pts.web.texts import (
     SAVE_REVISION,
     SEE_LOG_ENTRY,
     SEE_PENDING_IMPORT,
+    SHOW_CLOSED,
     STOPPED_WITH_REASON,
     SUMMARY_TITLE,
     SUPPLIER_COLUMN,
@@ -397,16 +406,21 @@ def _options(values, chosen: str) -> list[dict]:
     ]
 
 
-def _jobs_page(request: Request, supplier: str, room: str, area: str) -> HTMLResponse:
+def _jobs_page(
+    request: Request, supplier: str, room: str, area: str, action: str, show_closed: bool
+) -> HTMLResponse:
     with request.app.state.sessions() as session:
         jobs = list_jobs(session)
     wanted = JobFilter(
         supplier or None,
         room or None,
         None if not area else "" if area == NO_AREA_VALUE else area,
+        action or None,
+        show_closed,
     )
-    groups = group_jobs(job for job in jobs if matches(job, wanted))
     today = request.app.state.clock.today()
+    groups = group_jobs(job for job in jobs if matches(job, wanted, today))
+    counts = action_counts(jobs, wanted, today)
     filters = [
         ("leverandor", SUPPLIER_FILTER, _options(((j["supplier"],) * 2 for j in jobs), supplier)),
         (
@@ -418,6 +432,18 @@ def _jobs_page(request: Request, supplier: str, room: str, area: str) -> HTMLRes
             ),
         ),
         ("rom", ROOM_FILTER, _options(((j["room"],) * 2 for j in jobs), room)),
+        (
+            "flagg",
+            ACTION_FILTER,
+            [
+                {
+                    "value": key,
+                    "label": f"{ACTION_LABELS[key]} ({counts[key]})",
+                    "selected": key == action,
+                }
+                for key in ACTION_FILTERS
+            ],
+        ),
     ]
     return render(
         request,
@@ -429,7 +455,9 @@ def _jobs_page(request: Request, supplier: str, room: str, area: str) -> HTMLRes
         all_choices=ALL_CHOICES,
         apply_filter=APPLY_FILTER,
         clear_filter=CLEAR_FILTER,
-        filtered=bool(supplier or room or area),
+        filtered=bool(supplier or room or area or action or show_closed),
+        show_closed=show_closed,
+        show_closed_label=SHOW_CLOSED,
         empty_text=NO_MATCHING_JOBS if jobs else NO_JOBS,
         has_jobs=bool(jobs),
         columns=[
@@ -928,8 +956,10 @@ def create_app(settings: Settings) -> FastAPI:
         leverandor: str = "",
         rom: str = "",
         omrade: str = "",
+        flagg: str = "",
+        lukkede: str = "",
     ) -> HTMLResponse:
-        return _jobs_page(request, leverandor, rom, omrade)
+        return _jobs_page(request, leverandor, rom, omrade, flagg, lukkede == CREATED_FLAG)
 
     @app.get("/jobber/ny")
     def new_job_form(request: Request) -> HTMLResponse:
