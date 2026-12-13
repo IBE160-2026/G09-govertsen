@@ -21,6 +21,7 @@ from pts.domain.change_view import ChangeView
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
 from pts.domain.imports import APPROVED, REJECTED
+from pts.domain.job_list import JobFilter, group_jobs, matches
 from pts.domain.jobs import NEW_JOB_FIELDS
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
@@ -53,6 +54,7 @@ from pts.services.jobs import (
     JobDetail,
     create_job,
     get_job_detail,
+    list_jobs,
     register_new_revision,
 )
 from pts.services.seed import init_database
@@ -72,6 +74,8 @@ from pts.web.security import SECURITY_HEADERS, local_only, security_headers
 from pts.web.texts import (
     ACTIVE_STAGE_LABEL,
     ACTIVE_STAGES,
+    ALL_CHOICES,
+    APPLY_FILTER,
     APPROVAL_CHANGED,
     APPROVAL_FAILED,
     APPROVAL_REFUSED,
@@ -81,12 +85,14 @@ from pts.web.texts import (
     APPROVE_QUESTION,
     APPROVED_STATUS,
     APPROVED_TITLE,
+    AREA_FILTER,
     BACK_TO_IMPORTER,
     BACK_TO_SUPPLIERS,
     CANCEL,
     CHANGE_VIEW_TITLE,
     CHANGES_TITLE,
     CHOOSE_FILE_FIRST,
+    CLEAR_FILTER,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
     DECIDED_AT_LABEL,
@@ -108,6 +114,7 @@ from pts.web.texts import (
     FILE_VALUE_COLUMN,
     FILTER_LABEL,
     FILTER_LABELS,
+    GROUP_HEADING,
     HISTORY_SOURCES,
     IGNORED_STOP_REASON,
     IMPORT_TITLE,
@@ -122,13 +129,17 @@ from pts.web.texts import (
     MAKE_SUPPLIER_FILE,
     MAKE_SUPPLIER_FILE_FOR,
     NEEDS_SCRIPT,
+    NEW_JOB,
     NEW_REVISION_LABEL,
     NEW_REVISION_TITLE,
+    NO_AREA,
     NO_CHANGES,
     NO_COMPARED_JOBS,
     NO_FILE_MESSAGE,
     NO_HISTORY,
+    NO_JOBS,
     NO_LOG_ENTRIES,
+    NO_MATCHING_JOBS,
     NO_OPEN_JOBS_MESSAGE,
     NO_PENDING_IMPORTS,
     NO_REJECTED_ROWS,
@@ -155,6 +166,7 @@ from pts.web.texts import (
     REVISION_REGISTERED,
     REVISION_UNCHANGED,
     REVISIONS_TITLE,
+    ROOM_FILTER,
     ROW_NUMBER,
     ROW_WITHOUT_JOB_ID,
     SAVE_REVISION,
@@ -163,6 +175,7 @@ from pts.web.texts import (
     SUMMARY_TITLE,
     SUPPLIER_COLUMN,
     SUPPLIER_FILE_COLUMN,
+    SUPPLIER_FILTER,
     SUPPLIER_HAS_PENDING_IMPORT_MESSAGE,
     SUPPLIERS_TITLE,
     UNCHANGED_TITLE,
@@ -205,6 +218,7 @@ def _static_version(name: str) -> str:
 CSS_VERSION = _static_version("pts.css")
 IMPORTER_JS_VERSION = _static_version("importer.js")
 DECISION_JS_VERSION = _static_version("decision.js")
+JOBS_JS_VERSION = _static_version("jobs.js")
 
 
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:
@@ -253,6 +267,104 @@ def _new_job_page(request: Request, values: dict[str, str], errors: dict[str, st
         fields=fields,
         suppliers=suppliers,
         first_error=first_error,
+    )
+
+
+# The area filter value for «Uten område»; no real area is expected to be written so.
+NO_AREA_VALUE = "__uten__"
+
+# The list's columns after the three frozen ones, as (registry or computed key, label).
+LIST_COLUMNS = (
+    "area",
+    "room",
+    "supplier",
+    "active_stage",
+    *STAGE_KEYS,
+    "weight",
+    "comment",
+    "stopped",
+    "stop_reason",
+    "due_date",
+    "expected_delivery_date",
+    "last_export_date",
+)
+FROZEN_COLUMNS = ("job_id", "drawing_number", "revision")
+
+
+def _column_label(key: str) -> str:
+    labels = {"active_stage": ACTIVE_STAGE_LABEL, "last_export_date": LAST_EXPORT_LABEL}
+    return labels.get(key) or field_label(key)
+
+
+def _cell(job: dict, key: str) -> str:
+    if key == "active_stage":
+        return ACTIVE_STAGES[job[key]]
+    if key == "last_export_date":
+        return show_date(job[key])
+    return show_value(key, job[key])
+
+
+def _options(values, chosen: str) -> list[dict]:
+    """A filter's choices as (value, label) pairs, sorted by label ignoring case."""
+    ordered = sorted(set(values), key=lambda pair: (pair[1].casefold(), pair[1]))
+    return [
+        {"value": value, "label": label, "selected": value == chosen} for value, label in ordered
+    ]
+
+
+def _jobs_page(request: Request, supplier: str, room: str, area: str) -> HTMLResponse:
+    with request.app.state.sessions() as session:
+        jobs = list_jobs(session)
+    wanted = JobFilter(
+        supplier or None,
+        room or None,
+        None if not area else "" if area == NO_AREA_VALUE else area,
+    )
+    groups = group_jobs(job for job in jobs if matches(job, wanted))
+    filters = [
+        ("leverandor", SUPPLIER_FILTER, _options(((j["supplier"],) * 2 for j in jobs), supplier)),
+        (
+            "omrade",
+            AREA_FILTER,
+            _options(
+                ((j["area"], j["area"]) if j["area"] else (NO_AREA_VALUE, NO_AREA) for j in jobs),
+                area,
+            ),
+        ),
+        ("rom", ROOM_FILTER, _options(((j["room"],) * 2 for j in jobs), room)),
+    ]
+    return render(
+        request,
+        "jobs.html",
+        title="Jobber",
+        jobs_js_version=JOBS_JS_VERSION,
+        new_job=NEW_JOB,
+        filters=filters,
+        all_choices=ALL_CHOICES,
+        apply_filter=APPLY_FILTER,
+        clear_filter=CLEAR_FILTER,
+        filtered=bool(supplier or room or area),
+        empty_text=NO_MATCHING_JOBS if jobs else NO_JOBS,
+        has_jobs=bool(jobs),
+        columns=[_column_label(key) for key in (*FROZEN_COLUMNS, *LIST_COLUMNS)],
+        groups=[
+            {
+                "heading": GROUP_HEADING.format(
+                    area=group.area or NO_AREA, room=group.room, jobs=job_count(len(group.jobs))
+                ),
+                "jobs": [
+                    {
+                        "job_id": job["job_id"],
+                        "href": f"/jobber/{job['job_id']}",
+                        "drawing": job["drawing_number"],
+                        "revision": job["revision"],
+                        "cells": [_cell(job, key) for key in LIST_COLUMNS],
+                    }
+                    for job in group.jobs
+                ],
+            }
+            for group in groups
+        ],
     )
 
 
@@ -676,8 +788,13 @@ def create_app(settings: Settings) -> FastAPI:
             app.add_api_route(path, _placeholder(title), methods=["GET"])
 
     @app.get("/jobber")
-    def jobs(request: Request) -> HTMLResponse:
-        return render(request, "jobs.html", title="Jobber")
+    def jobs(
+        request: Request,
+        leverandor: str = "",
+        rom: str = "",
+        omrade: str = "",
+    ) -> HTMLResponse:
+        return _jobs_page(request, leverandor, rom, omrade)
 
     @app.get("/jobber/ny")
     def new_job_form(request: Request) -> HTMLResponse:

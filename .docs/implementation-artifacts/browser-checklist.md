@@ -22,6 +22,12 @@ Stories merged without a browser check (owner's permission for the evening of 20
 - [ ] *Importlogg* lists the decided imports, newest first, with counts.
 - [ ] Open one: the change view as decided, the reported revisions, and no buttons to change anything.
 
+## Story 5.1: job list
+
+- [ ] *Jobber* shows the groups; scroll sideways and down: the header and the first three columns stay.
+- [ ] Click a group heading: the group closes and opens. Click anywhere on a row: the job opens.
+- [ ] Filter by supplier, press back and reload: the filter stays. *Nullstill* clears it.
+
 ## Choices marked for your approval
 
 - Story 4.3: the import log counts 0 changed jobs for a rejected import.

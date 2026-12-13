@@ -352,3 +352,16 @@ REVISIONS_TITLE = "Rapportert revisjon"
 REVISION_COLUMNS = ("Rad", "Jobb", "I fila", "I PTS da importen ble avgjort")
 SEE_LOG_ENTRY = "Se importen i loggen"
 LOG_REJECTED_NOTE = "Importen ble avvist. Visningen viser hva en godkjenning ville ha endret."
+
+# Job list (Story 5.1)
+NO_JOBS = "Ingen jobber ennå."
+NO_MATCHING_JOBS = "Ingen jobber passer filteret."
+CLEAR_FILTER = "Nullstill"
+APPLY_FILTER = "Filtrer"
+NEW_JOB = "Ny jobb"
+ALL_CHOICES = "Alle"
+NO_AREA = "Uten område"
+AREA_FILTER = "Område"
+ROOM_FILTER = "Rom"
+SUPPLIER_FILTER = "Leverandør"
+GROUP_HEADING = "{area} · Rom {room} ({jobs})"

@@ -175,3 +175,29 @@ def get_job_detail(session: Session, job_id: str) -> JobDetail | None:
             for e in entries
         ],
     )
+
+
+def list_jobs(session: Session) -> list[dict[str, object]]:
+    """Every job as registry values (the supplier as its name), with `active_stage` and
+    `last_export_date`, read in bulk (PRD FR-23). Reads only."""
+    with session.begin():
+        rows = session.execute(select(Job, Supplier.name).join(Supplier)).all()
+        # In export order, so the latest export of each job is written last.
+        exported = dict(
+            session.execute(
+                select(ExportRow.job_id, Export.export_date)
+                .join(Export)
+                .where(ExportRow.field == JOB_ROW_FIELD)
+                .order_by(Export.sequence_number)
+            ).all()
+        )
+        jobs = []
+        for job, supplier_name in rows:
+            values = {
+                spec.key: supplier_name if spec.key == "supplier" else getattr(job, spec.key)
+                for spec in FIELDS
+            }
+            values["active_stage"] = active_stage({key: values[key] for key in STAGE_KEYS})
+            values["last_export_date"] = exported.get(job.job_id)
+            jobs.append(values)
+    return jobs
