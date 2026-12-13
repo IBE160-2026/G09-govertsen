@@ -522,3 +522,12 @@ def test_a_job_created_after_the_export_is_r6(app, client, xlsx_files):
     data = xlsx_files.workbook([xlsx_files.job_row(job_id)])
     html = client.get(upload(client, "x.xlsx", data).url.path).text
     assert rejected(html) == [f"{job_id} R6 Jobben var ikke med i eksporten som fila kommer fra."]
+
+
+def test_unchanged_text_when_some_jobs_change_and_other_rows_are_rejected(client, xlsx_files):
+    data = xlsx_files.workbook(
+        [xlsx_files.job_row("PTS-0001", weight=5), xlsx_files.job_row("PTS-0002", weight=0)]
+    )
+    html = client.get(upload(client, "x.xlsx", data).url.path).text
+    assert summary(html)[:3] == ["1 endret jobb", "0 uendrede jobber", "1 avvist rad"]
+    assert text(section(html, "unchanged")) == "Ingen endring Ingen jobber uten endring."

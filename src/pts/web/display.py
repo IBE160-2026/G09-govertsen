@@ -10,6 +10,7 @@ from pts.domain.fields import (
     YES_NO_LABELS,
     FieldType,
     canonical_from_text,
+    is_invisible,
 )
 from pts.domain.row_rules import RuleResult
 from pts.web.texts import EMPTY, OTHER_FIELD_LABELS, ROW_PROBLEMS, and_list
@@ -73,7 +74,17 @@ def show_cell(cell: RawCell) -> str:
     elif isinstance(value, date):
         text = show_date(value)
     else:
-        text = str(value).strip()
+        return show_file_text(str(value).strip())
+    return _shorten(text)
+
+
+def show_file_text(text: str) -> str:
+    """Text from a file, shortened, with invisible characters written out, so that a value
+    that looks right but is not («Ja» with a zero-width space) can be told apart."""
+    return _shorten("".join(f"[U+{ord(c):04X}]" if is_invisible(c) else c for c in text))
+
+
+def _shorten(text: str) -> str:
     return text if len(text) <= _SHOWN_LENGTH else text[:_SHOWN_LENGTH] + "…"
 
 

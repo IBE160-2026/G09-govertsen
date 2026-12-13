@@ -54,6 +54,7 @@ from pts.web.display import (
     field_label,
     row_problem,
     show_date,
+    show_file_text,
     show_history_value,
     show_time,
     show_value,
@@ -475,7 +476,7 @@ def _change_view_page(
         rejected_note=REJECTED_ROWS_NOTE,
         rejected=[
             {
-                "job_id": row.job_id or ROW_WITHOUT_JOB_ID,
+                "job_id": show_file_text(row.job_id) if row.job_id else ROW_WITHOUT_JOB_ID,
                 "row": (ROW_NUMBER.format(number=row.row_number) if row.needs_row_number else None),
                 "rules": [(result.rule, row_problem(result)) for result in row.rules],
             }

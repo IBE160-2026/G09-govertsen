@@ -2,7 +2,7 @@
 title: 'Story 3.5: Reject invalid rows'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-3-context.md']
@@ -89,6 +89,28 @@ baseline_commit: '2a776a3c6749498ee098c89cd06bf8e889833bc9'
 ## Spec Change Log
 
 ## Review Triage Log
+
+BH = blind hunter, EC = edge case hunter, VG = verification gap.
+
+| # | Source | Finding | Verdict | Evidence | Route |
+|---|--------|---------|---------|----------|-------|
+| 1 | EC | A value with an invisible character («Ja» + U+200B) is rejected but looks valid in the message | low | `normalize_text` keeps U+200B, `show_cell` showed it as nothing | patch: write it out |
+| 2 | EC, BH | A long Job ID from the file is shown in full | low | `row.job_id` was rendered unshortened | patch: shorten |
+| 3 | EC | A Job ID with an invisible character escapes R7; the clean row is applied and the twin gets R6 | low | True: the IDs differ as text. Matching would have to ignore characters in a locked column; the twin is rejected and listed, and patch 1 and 2 now show why | patch with 1: show the character; matching unchanged |
+| 4 | EC, BH | R7 lists every row number in every message, quadratic with many copies | low | 500 equal IDs give about 1.2 MB; needs a whole column filled with one ID, and the page still works | reject |
+| 5 | BH | A date cell with seconds after midnight is shown as 00:00 | low | Not met in everyday use; the row is still rejected | reject |
+| 6 | BH | A duration cell is shown in English | low | Not met in everyday use | reject |
+| 7 | BH | A formula is not explained as the reason | low | The message shows the formula text with «=» | reject |
+| 8 | VG, BH | Five messages were never rendered by a test | medium | No test called `row_problem` | patch: a test per code |
+| 9 | VG, BH | `show_cell` was untested for bool, date and long text | medium | No test referred to it | patch: a test per kind |
+| 10 | VG | «Ingen jobber uten endring.» was never exercised | medium | The test with that name had only rejected rows | patch: a test with changed and rejected rows |
+| 11 | BH | No link from a rejected row to its job | low | FR-13 asks for Job ID, rule and message; a link is new behaviour | reject |
+| 12 | BH | A rejected row does not show which changes are held back | low | FR-13 rejects the whole row and asks for no such list | reject |
+| 13 | BH | `build_change_view` relies on unmatched rows being rejected | false | `_evaluate_row` is the only producer and `_match` returns R6 for every unmatched row | reject |
+| 14 | VG, BH | `last_updated` in sprint status changed format | low | Differed from `generated` in the same file | patch |
+| 15 | BH | Spec says `in-review`, sprint status `in-progress` | false | The workflow sets sprint `review` in the next step | reject |
+| 16 | BH | `PROJECT-LOG.md` has no Story 3.5 section | low | Added when the story is finished, outside this diff | reject |
+| 17 | BH | The speed test has no rejected rows | low | The rules add one pass per row; the timed run is far under 5 s | reject |
 
 ## Verification
 
