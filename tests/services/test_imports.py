@@ -3,6 +3,8 @@
 import re
 import threading
 from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from sqlalchemy import event, func, select
@@ -10,8 +12,9 @@ from sqlalchemy.exc import IntegrityError
 
 import pts.services.imports as imports_module
 from pts.clock import Clock
-from pts.db.tables import PENDING, Base, ImportCell, PendingImport
+from pts.db.tables import PENDING, Base, ImportCell, Job, PendingImport, Supplier
 from pts.domain.cells import raw_from_text
+from pts.domain.comparison import Case, Match, Write
 from pts.domain.fields import FILE_FIELDS
 from pts.domain.file_checks import (
     EXPORT_ALREADY_APPROVED,
@@ -36,7 +39,9 @@ from pts.services.errors import (
 )
 from pts.services.exports import generate_supplier_file
 from pts.services.imports import (
+    UNKNOWN_IMPORT,
     UPLOAD_FAILED,
+    evaluate_pending_import,
     get_import_rows,
     list_pending_imports,
     receive_upload,
@@ -554,3 +559,131 @@ def test_other_integrity_error_with_a_pending_import_is_still_upload_failed(
     assert failed.value.code == UPLOAD_FAILED
     assert [row[0] for row in imports(sessions)] == [first.import_id]
     assert [path.name for path in stored_files(settings)] == [first.stored_name]
+
+
+# --- Story 3.3: evaluating a pending import (FR-15a, AD-3, AD-14) --------------------------
+
+TESTDATA = Path(__file__).resolve().parents[2] / "testdata"
+
+# The supplier updates of `valid.xlsx`, as listed in `testdata/README.md`: (job, field, F).
+VALID_UPDATES = {
+    "PTS-0001": [Write("inspected", None, date(2026, 11, 23))],
+    "PTS-0002": [
+        Write("welded", None, date(2026, 11, 24)),
+        Write("weight", None, Decimal("64.5")),
+    ],
+    "PTS-0003": [
+        Write("material", None, date(2026, 11, 21)),
+        Write("expected_delivery_date", None, date(2026, 12, 16)),
+    ],
+    "PTS-0004": [
+        Write("painted", None, date(2026, 11, 25)),
+        Write("comment", None, "Klar for sluttkontroll i uke 49."),
+    ],
+    "PTS-0005": [],
+    "PTS-0006": [],
+}
+
+
+def evaluate(sessions, import_id):
+    with sessions() as session:
+        return evaluate_pending_import(session, import_id)
+
+
+def full_snapshot(sessions) -> dict:
+    """Every row of every table, the import tables included."""
+    with sessions() as session:
+        return {
+            table.name: sorted(tuple(row) for row in session.execute(select(table)))
+            for table in Base.metadata.sorted_tables
+        }
+
+
+def test_fr15a_valid_xlsx_write_list_equals_the_readme(sessions, settings, xlsx_files):
+    accepted = receive(sessions, settings, "valid.xlsx", xlsx_files.example("valid.xlsx"))
+    evaluation = evaluate(sessions, accepted.import_id)
+    assert [(row.row_number, row.job_id) for row in evaluation.rows] == [
+        (number, f"PTS-000{number - 1}") for number in range(2, 8)
+    ]
+    assert all(row.match is Match.MATCHED for row in evaluation.rows)
+    assert {row.job_id: list(row.writes) for row in evaluation.rows} == VALID_UPDATES
+    weight = next(row for row in evaluation.rows if row.job_id == "PTS-0002").writes[1]
+    assert weight.field == "weight" and str(weight.new) == "64.5"
+    # In Core only cases 1 and 2 occur; no file value of valid.xlsx is invalid.
+    for row in evaluation.rows:
+        written = {write.field for write in row.writes}
+        for key, comparison in row.fields.items():
+            assert comparison.case is (Case.APPLIED if key in written else Case.NO_CHANGE), key
+
+
+def test_fr15a_current_job_value_is_read_live(sessions, settings, xlsx_files):
+    """D is the job as it is now: a change in PTS after the upload gives cases 3 to 5."""
+    accepted = receive(sessions, settings, "valid.xlsx", xlsx_files.example("valid.xlsx"))
+    with sessions() as session, session.begin():
+        session.get(Job, "PTS-0001").inspected = date(2026, 11, 23)  # = F: case 5
+        session.get(Job, "PTS-0002").welded = date(2026, 11, 26)  # ≠ F: case 4
+        session.get(Job, "PTS-0005").painted = date(2026, 11, 26)  # F = E: case 3
+    rows = {row.job_id: row for row in evaluate(sessions, accepted.import_id).rows}
+    assert rows["PTS-0001"].fields["inspected"].case is Case.ALREADY_EQUAL
+    assert rows["PTS-0002"].fields["welded"].case is Case.CONFLICT
+    assert rows["PTS-0005"].fields["painted"].case is Case.PTS_KEPT
+    assert rows["PTS-0001"].writes == ()
+    assert rows["PTS-0002"].writes == (Write("weight", None, Decimal("64.5")),)
+    assert rows["PTS-0005"].writes == ()
+
+
+def test_fr15a_rows_without_a_comparable_job_are_marked(sessions, settings, xlsx_files):
+    def change(sheet):
+        sheet.cell(row=2, column=3).value = "PTS-0099"  # unknown
+        sheet.cell(row=3, column=3).value = "PTS-0007"  # Beta's job
+        sheet.cell(row=4, column=3).value = "PTS-0009"  # moved to Alfa below
+
+    assert FILE_FIELDS[2].key == "job_id"
+    data = xlsx_files.edit(xlsx_files.example("valid.xlsx"), change)
+    accepted = receive(sessions, settings, "x.xlsx", data)
+    with sessions() as session, session.begin():
+        alfa = session.scalar(select(Supplier.id).where(Supplier.name == "Leverandør Alfa"))
+        session.get(Job, "PTS-0009").supplier_id = alfa
+    rows = evaluate(sessions, accepted.import_id).rows
+    assert [(row.job_id, row.match) for row in rows[:3]] == [
+        ("PTS-0099", Match.UNKNOWN_JOB),
+        ("PTS-0007", Match.OTHER_SUPPLIER),
+        ("PTS-0009", Match.NOT_IN_EXPORT),
+    ]
+    assert all(row.fields == {} and row.writes == () for row in rows[:3])
+    assert all(row.match is Match.MATCHED for row in rows[3:])
+
+
+def test_unknown_import_id_is_refused(sessions):
+    with pytest.raises(AppError) as refused:
+        evaluate(sessions, 999)
+    assert refused.value.code == UNKNOWN_IMPORT
+
+
+ACCEPTED_EXAMPLES = ("valid.xlsx", "reused-export.xlsx")
+
+
+EXAMPLES = sorted(path for path in TESTDATA.iterdir() if path.suffix in (".xlsx", ".csv"))
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda path: path.name)
+def test_fr17_upload_and_evaluation_leave_job_data_unchanged(sessions, settings, path):
+    """Every example file: an accepted one is evaluated too; only the import tables change."""
+    before = snapshot(sessions)
+    try:
+        accepted = receive(sessions, settings, path.name, path.read_bytes())
+    except FileRejected:
+        assert path.name not in ACCEPTED_EXAMPLES
+        assert snapshot(sessions) == before
+        return
+    assert path.name in ACCEPTED_EXAMPLES
+    uploaded = full_snapshot(sessions)
+    evaluation = evaluate(sessions, accepted.import_id)
+    assert len(evaluation.rows) == accepted.row_count
+    assert evaluate(sessions, accepted.import_id) == evaluation  # computed the same again
+    assert full_snapshot(sessions) == uploaded
+    assert snapshot(sessions) == before
+
+
+def test_fr17_every_example_is_checked():
+    assert {path.name for path in EXAMPLES} >= {*ACCEPTED_EXAMPLES, "not-xlsx.csv"}

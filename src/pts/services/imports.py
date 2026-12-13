@@ -4,14 +4,15 @@ AD-1, AD-2, AD-3, AD-10).
 An upload runs the file checks F1 to F5 and the one-pending-import rule. A file that
 passes them becomes a pending import: the file in the upload folder and its typed raw
 cells in the database, stored in one transaction (AD-2). Job data and exports are only
-read. Comparing, approving and rejecting come with Stories 3.3–3.6 and Epic 4.
+read. `evaluate_pending_import` compares an import's rows with its export and the current
+jobs (Story 3.3) and only reads. Approving and rejecting come with Epic 4.
 """
 
 import logging
 import os
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from sqlalchemy import distinct, func, select
@@ -19,18 +20,32 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from pts.clock import Clock
-from pts.db.tables import APPROVED, PENDING, Export, ImportCell, PendingImport, Supplier
+from pts.db.tables import (
+    APPROVED,
+    PENDING,
+    Export,
+    ExportRow,
+    ImportCell,
+    Job,
+    PendingImport,
+    Supplier,
+)
 from pts.domain.cells import raw_from_text, raw_to_text
-from pts.domain.fields import FILE_FIELDS
+from pts.domain.comparison import ImportEvaluation, evaluate_import, row_job_id
+from pts.domain.exports import export_row
+from pts.domain.fields import FILE_FIELDS, canonical_from_text
 from pts.domain.file_checks import F3, UNKNOWN_EXPORT_ID, FileProblem, check_export
 from pts.excel.reader import FileRow, read_supplier_file
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
+from pts.services.exports import job_values
 from pts.settings import Settings
 
 logger = logging.getLogger("pts")
 
 # The accepted file could not be stored; neither the import nor its file is left behind.
 UPLOAD_FAILED = "upload_failed"
+# No import has the id.
+UNKNOWN_IMPORT = "unknown_import"
 
 STORED_SUFFIX = ".xlsx"
 
@@ -253,3 +268,65 @@ def get_import_rows(session: Session, import_id: int) -> tuple[FileRow, ...]:
         FileRow(row_number, dict(sorted(row.items(), key=lambda item: order.get(item[0], 0))))
         for row_number, row in cells.items()
     )
+
+
+def evaluate_pending_import(session: Session, import_id: int) -> ImportEvaluation:
+    """Compare an import's rows with its export (E) and the current jobs (D) (FR-15a, AD-3).
+
+    Loads the import, its raw cells, its export's rows and the jobs its rows name, each in
+    one query, and returns the domain's evaluation. Nothing is stored: the result is
+    computed again on every call. Reads only (AD-2, FR-17). Raises AppError(UNKNOWN_IMPORT)
+    when no import has `import_id`.
+    """
+    found = session.execute(
+        select(PendingImport.export_id, Supplier.name, Export.export_date)
+        .join(Supplier, PendingImport.supplier_id == Supplier.id)
+        .join(Export, PendingImport.export_id == Export.export_id)
+        .where(PendingImport.id == import_id)
+    ).one_or_none()
+    if found is None:
+        raise AppError(UNKNOWN_IMPORT)
+    export_id, supplier_name, export_date = found
+    rows = get_import_rows(session, import_id)
+    return evaluate_import(
+        rows,
+        _export_values(session, export_id),
+        _current_values(
+            session, {row_job_id(row) for row in rows} - {None}, export_id, export_date
+        ),
+        supplier_name,
+    )
+
+
+_FILE_TYPES = {spec.key: spec.type for spec in FILE_FIELDS}
+
+
+def _export_values(session: Session, export_id: str) -> dict[str, dict[str, object]]:
+    """The export's canonical values (E) per Job ID, keyed by registry key."""
+    values: dict[str, dict[str, object]] = {}
+    for job_id, field, value in session.execute(
+        select(ExportRow.job_id, ExportRow.field, ExportRow.value).where(
+            ExportRow.export_id == export_id
+        )
+    ):
+        if field in _FILE_TYPES:
+            values.setdefault(job_id, {})[field] = canonical_from_text(_FILE_TYPES[field], value)
+    return values
+
+
+def _current_values(
+    session: Session, job_ids: set[str], export_id: str, export_date: date
+) -> dict[str, dict[str, object]]:
+    """The current canonical values (D) of the jobs named, as the export maps a job (FR-8)."""
+    if not job_ids:
+        return {}
+    return {
+        job.job_id: export_row(
+            job_values(job, name), export_id, export_date, new_revision=job.new_revision_mark
+        )
+        for job, name in session.execute(
+            select(Job, Supplier.name)
+            .join(Supplier, Job.supplier_id == Supplier.id)
+            .where(Job.job_id.in_(job_ids))
+        )
+    }
