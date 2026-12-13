@@ -18,7 +18,7 @@ from pts.web.texts import EMPTY, OTHER_FIELD_LABELS, ROW_PROBLEMS, and_list
 
 _FILE_LABELS = {spec.key: spec.label for spec in FILE_FIELDS}
 # The most characters of a file value that a message repeats.
-_SHOWN_LENGTH = 40
+_SHOWN_LENGTH = 60  # above the longest locked value (50), so a change stays visible
 
 # Types of fields that can appear in history but are not in the registry.
 _OTHER_FIELD_TYPES = {"delivered_date": FieldType.DATE}
@@ -76,7 +76,7 @@ def show_cell(cell: RawCell) -> str:
     elif isinstance(value, date):
         text = show_date(value)
     else:
-        return show_file_text(str(value).strip())
+        return show_file_text(str(value).strip()) or EMPTY  # only spaces shows as empty
     return _shorten(text)
 
 

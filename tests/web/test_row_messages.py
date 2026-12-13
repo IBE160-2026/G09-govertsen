@@ -116,8 +116,9 @@ def test_every_rule_code_has_a_message():
         (RawCell(CellKind.DATE, datetime(2026, 11, 24)), "24.11.2026"),
         (RawCell(CellKind.DATE, datetime(2026, 11, 24, 8, 30)), "24.11.2026 08:30"),
         (RawCell(CellKind.TEXT, "  neste uke "), "neste uke"),
-        (RawCell(CellKind.TEXT, "x" * 40), "x" * 40),
-        (RawCell(CellKind.TEXT, "x" * 41), "x" * 40 + "…"),
+        (RawCell(CellKind.TEXT, "x" * 60), "x" * 60),
+        (RawCell(CellKind.TEXT, "x" * 61), "x" * 60 + "…"),
+        (RawCell(CellKind.TEXT, "   "), "–"),
         (RawCell(CellKind.TEXT, "Ja\u200b"), "Ja[U+200B]"),
     ],
     ids=lambda value: repr(value)[:40],
@@ -128,4 +129,4 @@ def test_a_file_value_as_shown_in_a_message(cell, shown):
 
 def test_a_job_id_from_the_file_is_shortened_and_shows_invisible_characters():
     assert show_file_text("PTS-0001\u200b") == "PTS-0001[U+200B]"
-    assert show_file_text("P" * 500) == "P" * 40 + "…"
+    assert show_file_text("P" * 500) == "P" * 60 + "…"

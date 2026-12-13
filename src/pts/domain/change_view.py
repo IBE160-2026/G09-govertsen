@@ -46,6 +46,7 @@ class JobWarning:
 
     job_id: str
     result: RuleResult
+    row_number: int | None = None  # the Excel row, when the Job ID is repeated (R7)
 
 
 @dataclass(frozen=True)
@@ -88,7 +89,9 @@ def build_change_view(evaluation: ImportEvaluation) -> ChangeView:
     warnings: list[JobWarning] = []
     ignored: list[str] = []
     for row in evaluation.rows:
-        warnings.extend(JobWarning(row.job_id, result) for result in row.warnings)
+        repeated = any(result.rule == R7 for result in row.rejections)
+        number = row.row_number if repeated else None
+        warnings.extend(JobWarning(row.job_id, result, number) for result in row.warnings)
         if row.ignored_stop_reason:
             ignored.append(row.job_id)
         if row.rejected:

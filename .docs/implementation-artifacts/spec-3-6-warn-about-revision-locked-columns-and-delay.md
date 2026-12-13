@@ -2,7 +2,7 @@
 title: 'Story 3.6: Warn about revision, locked columns and delay'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-3-context.md']
@@ -85,6 +85,28 @@ baseline_commit: 'b134ee3d1544cf0af8a9de8b4966e45296b1ee20'
 ## Spec Change Log
 
 ## Review Triage Log
+
+BH = blind hunter, EC = edge case hunter, VG = verification gap.
+
+| # | Source | Finding | Verdict | Evidence | Route |
+|---|--------|---------|---------|----------|-------|
+| 1 | BH | A locked cell with only spaces shows as «» | low | `show_cell` stripped it to nothing | patch: show as empty |
+| 2 | BH | A date cell that lost its format shows as a serial number | low | Locked, protected cell; not met in everyday use | reject |
+| 3 | BH, EC | Values cut at 40 characters can hide the change (room and drawing number allow 50) | low | True for long values | patch: cut at 60 |
+| 4 | BH, EC | Warnings of rows with one Job ID cannot be told apart | low | R7 rows gave equal lines | patch: row number, as in the rejected list |
+| 5 | BH | Under «Advarsler» a warned row is not marked as rejected | low | It is listed under «Avviste rader» in «Alle»; a marker is new screen text | reject |
+| 6 | BH | The FR-30 note is not shown under «Endret» | low | The approved spec puts the note under the warnings | reject |
+| 7 | BH | «Ingen advarsler.» is shown above the FR-30 note | low | True when the note is all there is | patch |
+| 8 | BH | `_clear_stop_reason` writes a field whose case says nothing is written | maybe-false | Cannot happen in Core: no change after export without F5; matters with conflict fields | defer |
+| 9 | BH | The ignored reason is not kept in the evaluation or named in the note | low | The raw cell is stored; FR-30 asks only that the view says so | reject |
+| 10 | BH | The FR-16 test would pass with no stored cells | low | `"D" not in cells` | patch |
+| 11 | BH | No page test for a rejected row with a warning | medium | Only domain tests | patch: a test |
+| 12 | BH | The README gives no messages for `locked-field-changed.xlsx` | low | The other entries do | patch |
+| 13 | BH | Spec and sprint status differ | false | The workflow sets sprint `review` in the next step | reject |
+| 14 | EC | An unknown reason with *Stoppet* *Nei* rejects the row instead of being ignored | false | R1 covers any value with no mapping; Story 3.5 states «also when *Nei*» | reject |
+| 15 | VG | W11 is not tested with a due date changed after export | medium | Current and exported were equal in every test | patch: a test both ways |
+| 16 | VG | The Job ID cell's row span is untested | medium | No test read `rowspan` | patch: a test |
+| 17 | VG | The «not counted» test never read the count | medium | No assertion on the summary | patch |
 
 ## Verification
 

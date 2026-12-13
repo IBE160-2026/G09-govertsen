@@ -200,3 +200,14 @@ def test_fr30_keeps_the_reason_when_stopped():
 def test_fr30_gives_no_note_on_a_rejected_row():
     result = evaluate(file_row(stop_reason=text("Tegningsfeil"), weight=text("tung")))
     assert result.rejected and not result.ignored_stop_reason
+
+
+@pytest.mark.parametrize(
+    ("current_due", "late"), [(date(2026, 12, 1), True), (date(2026, 12, 31), False)]
+)
+def test_w11_follows_a_due_date_changed_after_the_export(current_due, late):
+    row = file_row(expected_delivery_date=day(date(2026, 12, 4)))
+    result = evaluate(row, exported=job(), current=job(due_date=current_due))
+    assert warned(result) == ([("W11", None)] if late else [])
+    if late:
+        assert result.warnings[0].values["due"] == current_due

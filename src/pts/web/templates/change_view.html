@@ -53,11 +53,11 @@
   <h2 id="warnings-title">{{ warnings_title }}</h2>
   {% if warnings %}
   <ul class="rejected-rows">
-    {% for job_id, rule, message in warnings %}
-    <li><strong><a href="/jobber/{{ job_id }}">{{ job_id }}</a></strong> <span class="rule-tag warning-tag">{{ rule }}</span> {{ message }}</li>
+    {% for job_id, row, rule, message in warnings %}
+    <li><strong><a href="/jobber/{{ job_id }}">{{ job_id }}</a></strong>{% if row %} {{ row }}{% endif %} <span class="rule-tag warning-tag">{{ rule }}</span> {{ message }}</li>
     {% endfor %}
   </ul>
-  {% else %}
+  {% elif not ignored_reasons %}
   <p class="empty-text">{{ no_warnings }}</p>
   {% endif %}
   {% if ignored_reasons %}

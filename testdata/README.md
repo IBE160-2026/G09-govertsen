@@ -166,7 +166,7 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
 | In the file | `PTS-0001`, Rom changed from 0101 to 0102 and Frist from 04.12.2026 to 18.12.2026 |
 | Expected result | Two W10 warnings on `PTS-0001`; neither value is applied |
-| In the change view | 0 changed, 6 unchanged, 2 warnings |
+| In the change view | 0 changed, 6 unchanged, 2 warnings. «W10: Rom er endret fra «0101» til «0102». Den nye verdien tas ikke inn.» and «W10: Frist er endret fra «04.12.2026» til «18.12.2026». Den nye verdien tas ikke inn.» |
 
 ## `delay.xlsx`
 

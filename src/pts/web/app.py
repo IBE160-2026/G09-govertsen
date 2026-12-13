@@ -493,7 +493,13 @@ def _change_view_page(
         no_rejected=NO_REJECTED_ROWS,
         warnings_title=WARNINGS_TITLE,
         warnings=[
-            (item.job_id, item.result.rule, row_problem(item.result)) for item in view.warnings
+            (
+                item.job_id,
+                ROW_NUMBER.format(number=item.row_number) if item.row_number else None,
+                item.result.rule,
+                row_problem(item.result),
+            )
+            for item in view.warnings
         ],
         ignored_reasons=view.ignored_stop_reasons,
         ignored_reason_note=IGNORED_STOP_REASON,
