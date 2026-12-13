@@ -39,6 +39,7 @@ TESTDATA = Path(__file__).resolve().parents[2] / "testdata"
 NOW = datetime(2026, 11, 27, 9, 30)
 CLOCK = Clock(DEMO_TODAY, NOW)
 USER = "Planlegger (test)"
+SEEDED_FLAG = "PTS-0013"  # set by the seed; no import of this test touches it
 
 
 @pytest.fixture
@@ -180,13 +181,13 @@ def test_fr30_stopped_nei_clears_the_reason_and_keeps_the_comment(sessions, sett
 
 def test_fr24_another_revision_sets_the_flag(sessions, settings):
     approve(sessions, upload(sessions, settings, "revision-mismatch.xlsx"))
-    assert flags(sessions) == {"PTS-0008"}
+    assert flags(sessions) == {SEEDED_FLAG, "PTS-0008"}
 
 
 def test_fr24_the_current_revision_clears_the_flag(sessions, settings):
     set_job(sessions, "PTS-0001", revision_mismatch_flag=True)
     approve(sessions, upload(sessions, settings, "valid.xlsx"))
-    assert flags(sessions) == set()
+    assert flags(sessions) == {SEEDED_FLAG}
 
 
 @pytest.mark.parametrize("flag", [True, False])

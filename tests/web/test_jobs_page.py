@@ -34,7 +34,7 @@ def listed(html: str) -> list[str]:
 def test_fr23_every_job_is_listed_with_its_fields(client):
     html = client.get("/jobber").text
     assert sorted(listed(html)) == [demo.job_id for demo in DEMO_JOBS]
-    assert "Område A · Rom 0101 (3 jobber)" in html
+    assert "Område A · Rom 0101 (4 jobber)" in html
     assert html.index("Område A ·") < html.index("Område B ·") < html.index("Uten område ·")
     for column in ("Jobb-ID", "Leverandør", "Frist", "Vekt", "DEMO-1001", "125,5", "20.11.2026"):
         assert column in html
@@ -43,12 +43,12 @@ def test_fr23_every_job_is_listed_with_its_fields(client):
 
 def test_fr23_filters_are_query_parameters(client):
     html = client.get("/jobber", params={"leverandor": "Leverandør Beta"}).text
-    assert listed(html) and set(listed(html)) == {"PTS-0007", "PTS-0008", "PTS-0009"}
+    assert listed(html) and set(listed(html)) == {"PTS-0007", "PTS-0008", "PTS-0009", "PTS-0017"}
     assert '<option value="Leverandør Beta" selected>' in html and "Nullstill" in html
     html = client.get("/jobber", params={"omrade": NO_AREA_VALUE}).text
-    assert set(listed(html)) == {"PTS-0006", "PTS-0011"}
+    assert set(listed(html)) == {"PTS-0006", "PTS-0011", "PTS-0015"}
     html = client.get("/jobber", params={"rom": "0101", "omrade": "Område A"}).text
-    assert set(listed(html)) == {"PTS-0001", "PTS-0002", "PTS-0010"}
+    assert set(listed(html)) == {"PTS-0001", "PTS-0002", "PTS-0010", "PTS-0012"}
 
 
 def test_a_filter_without_result_can_be_cleared(client):

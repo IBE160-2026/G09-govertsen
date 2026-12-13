@@ -3,6 +3,7 @@
 import logging
 import re
 from datetime import date, datetime
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,8 +13,10 @@ import pts.services.seed as seed_module
 from pts.clock import Clock
 from pts.db.tables import Export, ExportRow, Job
 from pts.domain.fields import FIELDS, STAGE_KEYS, STOP_REASONS, FieldType, date_error, text_error
+from pts.domain.flags import Flag, job_flags
+from pts.domain.stages import PREPARATION_AND_SHIPPING
 from pts.services.exports import generate_supplier_file
-from pts.services.jobs import create_job
+from pts.services.jobs import create_job, list_jobs
 from pts.services.seed import (
     ALFA,
     ALFA_FIRST_EXPORT,
@@ -22,6 +25,7 @@ from pts.services.seed import (
     BETA_EXPORT,
     DEMO_JOBS,
     DEMO_TODAY,
+    EXPORTED_JOB_COUNT,
     GAMMA,
     NEW_REVISION,
     NEW_REVISION_JOB,
@@ -222,3 +226,35 @@ def test_a_failing_cleanup_after_a_failed_seed_does_not_hide_the_error(
         reset_database(settings)
     assert str(raised.value) == "seed failed"
     assert "after a failed reset" in caplog.text
+
+
+def test_fr26_every_flag_every_stage_and_delivered_jobs(sessions):
+    with sessions() as session:
+        listed = list_jobs(session)
+    assert {flag for job in listed for flag in job_flags(job, DEMO_TODAY)} == set(Flag)
+    open_jobs = [job for job in listed if job["delivered_date"] is None]
+    assert {job["active_stage"] for job in open_jobs} == {*STAGE_KEYS, PREPARATION_AND_SHIPPING}
+    assert len(listed) - len(open_jobs) == 2
+
+
+def test_fr26_the_documented_progress_figures(sessions):
+    with sessions() as session:
+        listed = list_jobs(session)
+    figures = (
+        len(listed),
+        sum(1 for job in listed if job["welded"]),
+        sum(1 for job in listed if job["blasted"] and job["painted"]),
+        sum(1 for job in listed if job["delivered_date"]),
+    )
+    readme = (Path(__file__).resolve().parents[2] / "testdata/README.md").read_text("utf-8")
+    assert "| {} | {} | {} | {} |".format(*figures) in readme
+
+
+def test_fr29a_seeded_deliveries_follow_the_stages_and_later_jobs_are_in_no_export(sessions):
+    with sessions() as session:
+        listed = {job["job_id"]: job for job in list_jobs(session)}
+    delivered = [job for job in listed.values() if job["delivered_date"]]
+    for job in delivered:
+        assert job["final_inspection"] <= job["delivered_date"] <= DEMO_TODAY
+    for demo in DEMO_JOBS[EXPORTED_JOB_COUNT:]:
+        assert listed[demo.job_id]["last_export_date"] is None
