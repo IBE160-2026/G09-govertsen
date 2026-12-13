@@ -1,5 +1,9 @@
 """The one application error type that services raise (architecture: Errors)."""
 
+from collections.abc import Sequence
+
+from pts.domain.file_checks import FileProblem
+
 
 class AppError(Exception):
     """A use case was refused. Nothing was stored. `field_errors` maps field key to code."""
@@ -8,3 +12,17 @@ class AppError(Exception):
         super().__init__(code)
         self.code = code
         self.field_errors = field_errors or {}
+
+
+FILE_REJECTED = "file_rejected"
+
+
+class FileRejected(AppError):
+    """A returned supplier file was rejected as a whole (F1–F4). Nothing was stored.
+
+    `problems` holds every file-check result, in the order they were found.
+    """
+
+    def __init__(self, problems: Sequence[FileProblem]) -> None:
+        super().__init__(FILE_REJECTED)
+        self.problems = tuple(problems)

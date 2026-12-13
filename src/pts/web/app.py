@@ -2,7 +2,7 @@
 
 import hashlib
 import logging
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Annotated
 from urllib.parse import urlencode
 
@@ -11,12 +11,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile as StarletteUploadFile
 from starlette.exceptions import HTTPException
 
 from pts.clock import Clock
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
+from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
 from pts.domain.jobs import NEW_JOB_FIELDS
-from pts.services.errors import AppError
+from pts.services.errors import AppError, FileRejected
 from pts.services.exports import (
     EXPORT_FAILED,
     NO_OPEN_JOBS,
@@ -26,6 +29,7 @@ from pts.services.exports import (
     get_export,
     list_suppliers_with_last_export,
 )
+from pts.services.imports import UPLOAD_FAILED, receive_upload
 from pts.services.jobs import (
     INVALID_JOB,
     INVALID_REVISION,
@@ -57,7 +61,11 @@ from pts.web.texts import (
     EXPORT_FILE_MISSING,
     EXPORT_ID_LABEL,
     EXPORT_NOT_CREATED,
+    FILE_ACCEPTED,
+    FILE_REJECTED_MESSAGE,
+    FILE_REJECTED_UNNAMED,
     HISTORY_SOURCES,
+    IMPORT_TITLE,
     JOB_COUNT_LABEL,
     JOB_CREATED,
     LAST_EXPORT_LABEL,
@@ -65,8 +73,10 @@ from pts.web.texts import (
     MAKE_SUPPLIER_FILE_FOR,
     NEW_REVISION_LABEL,
     NEW_REVISION_TITLE,
+    NO_FILE_MESSAGE,
     NO_HISTORY,
     NO_OPEN_JOBS_MESSAGE,
+    NOTHING_STORED,
     REVISION_NOT_SAVED,
     REVISION_REGISTERED,
     REVISION_UNCHANGED,
@@ -74,8 +84,13 @@ from pts.web.texts import (
     SUPPLIER_COLUMN,
     SUPPLIER_FILE_COLUMN,
     SUPPLIERS_TITLE,
+    UPLOAD_BUTTON,
+    UPLOAD_FAILED_MESSAGE,
+    UPLOAD_LABEL,
     field_error,
+    file_problem,
     job_count,
+    job_row_count,
 )
 
 WEB_DIR = Path(__file__).parent
@@ -276,6 +291,47 @@ def _suppliers_page(
     )
 
 
+def _importer_page(
+    request: Request,
+    status: str | None = None,
+    alert: str | None = None,
+    problems: list[str] | None = None,
+    status_code: int = 200,
+) -> HTMLResponse:
+    return render(
+        request,
+        "importer.html",
+        status_code,
+        title=IMPORT_TITLE,
+        status=status,
+        alert=alert,
+        problems=problems or [],
+        nothing_stored=NOTHING_STORED,
+        upload_label=UPLOAD_LABEL,
+        upload_button=UPLOAD_BUTTON,
+    )
+
+
+# Room for the multipart boundaries and part headers around the file.
+MULTIPART_MARGIN = 64 * 1024
+MAX_FILE_MB = MAX_FILE_BYTES // (1024 * 1024)
+
+
+def _content_length(request: Request) -> int:
+    """The stated body size, or 0 when it is missing or not a number (then the read cap holds)."""
+    try:
+        return int(request.headers.get("content-length", "0"))
+    except ValueError:
+        return 0
+
+
+def _uploaded_name(file: StarletteUploadFile | None) -> str:
+    """The file name without any folder a browser may send, or "" when there is none."""
+    if file is None or not file.filename:
+        return ""
+    return PureWindowsPath(file.filename).name  # also strips «/» folders
+
+
 def _placeholder(title: str):
     def page(request: Request) -> HTMLResponse:
         return render(request, "placeholder.html", title=title)
@@ -298,7 +354,7 @@ def create_app(settings: Settings) -> FastAPI:
         return RedirectResponse("/jobber")
 
     for path, title in PAGES:
-        if path not in ("/jobber", "/leverandorer"):
+        if path not in ("/jobber", "/importer", "/leverandorer"):
             app.add_api_route(path, _placeholder(title), methods=["GET"])
 
     @app.get("/jobber")
@@ -367,6 +423,57 @@ def create_app(settings: Settings) -> FastAPI:
         # The saved revision is the trimmed input in both cases.
         query = urlencode({"revisjon": flag, "rev": normalize_text(revision)})
         return RedirectResponse(f"/jobber/{job_id}?{query}", status_code=303)
+
+    @app.get("/importer")
+    def importer(request: Request) -> HTMLResponse:
+        return _importer_page(request)
+
+    @app.post("/importer")
+    async def upload(request: Request) -> HTMLResponse:
+        # F1 before parsing: a body over the cap is refused before it is received.
+        if _content_length(request) > MAX_FILE_BYTES + MULTIPART_MARGIN:
+            return _importer_page(
+                request,
+                alert=FILE_REJECTED_UNNAMED,
+                problems=[file_problem(FileProblem(F1, TOO_BIG, {"limit_mb": MAX_FILE_MB}))],
+            )
+        async with request.form() as form:
+            fil = form.get("fil")
+            file_name = _uploaded_name(fil if isinstance(fil, StarletteUploadFile) else None)
+            if not file_name:
+                return _importer_page(request, alert=NO_FILE_MESSAGE)
+            # One byte over the limit is enough to know the file is too big (F1).
+            data = await fil.read(MAX_FILE_BYTES + 1)
+        return await run_in_threadpool(_receive, request, file_name, data)
+
+    def _receive(request: Request, file_name: str, data: bytes) -> HTMLResponse:
+        try:
+            with request.app.state.sessions() as session:
+                accepted = receive_upload(
+                    session, settings, request.app.state.clock, file_name, data
+                )
+        except FileRejected as rejection:
+            return _importer_page(
+                request,
+                alert=FILE_REJECTED_MESSAGE.format(file_name=file_name),
+                problems=[file_problem(problem) for problem in rejection.problems],
+            )
+        except AppError as error:
+            if error.code != UPLOAD_FAILED:
+                raise
+            logger.error("Upload could not be saved", exc_info=error.__cause__)
+            return _importer_page(
+                request, alert=UPLOAD_FAILED_MESSAGE.format(file_name=file_name), status_code=500
+            )
+        return _importer_page(
+            request,
+            status=FILE_ACCEPTED.format(
+                file_name=file_name,
+                rows=job_row_count(accepted.row_count),
+                export_id=accepted.export_id,
+                supplier=accepted.supplier_name,
+            ),
+        )
 
     @app.get("/leverandorer")
     def suppliers(request: Request) -> HTMLResponse:

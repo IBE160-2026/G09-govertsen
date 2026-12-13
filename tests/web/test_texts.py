@@ -48,3 +48,19 @@ def test_field_errors_name_the_field_and_its_limit():
         == "Datoen må være mellom 01.01.2000 og 31.12.2099."
     )
     assert field_error(CONTROL_CHARACTER, FIELDS_BY_KEY["room"]).startswith("Rom inneholder")
+
+
+def test_ad8_every_file_check_code_has_a_text_with_the_rule_id():
+    from pts.domain import file_checks
+    from pts.domain.file_checks import F2, MISSING_COLUMN, FileProblem
+    from pts.web.texts import FILE_PROBLEMS, file_problem
+
+    codes = {
+        value
+        for name, value in vars(file_checks).items()
+        if name.isupper() and isinstance(value, str) and not name.startswith("F")
+    }
+    assert set(FILE_PROBLEMS) == codes
+    assert file_problem(FileProblem(F2, MISSING_COLUMN, {"column": "Sveiset"})) == (
+        "F2: Kolonnen «Sveiset» mangler."
+    )

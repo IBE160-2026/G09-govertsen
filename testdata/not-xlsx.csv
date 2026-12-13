@@ -1,0 +1,7 @@
+Eksport-ID;Eksportdato;Jobb-ID;Rom;Tegningsnummer;Revisjon;Revisjonsmerknad;Leverandør;Frist;Material;Sveiset;Kontrollert;Sandblåst;Malt;Sluttkontroll;Vekt (kg);Stoppet;Årsak til stopp;Forventet dato levert;Kommentar / avviksbeskrivelse
+EXP-20261120-0003;20.11.2026;PTS-0001;0101;DEMO-1001;A;;Leverandør Alfa;04.12.2026;02.11.2026;05.11.2026;;;;;125,5;Nei;;;
+EXP-20261120-0003;20.11.2026;PTS-0002;0101;DEMO-1002;B;;Leverandør Alfa;11.12.2026;03.11.2026;;;;;;;Nei;;;
+EXP-20261120-0003;20.11.2026;PTS-0003;0102;DEMO-1003;A;;Leverandør Alfa;18.12.2026;;;;;;;;Nei;;;
+EXP-20261120-0003;20.11.2026;PTS-0004;0205;DEMO-2001;C;;Leverandør Alfa;27.11.2026;01.11.2026;04.11.2026;10.11.2026;12.11.2026;;;310;Nei;;;
+EXP-20261120-0003;20.11.2026;PTS-0005;0205;DEMO-2002;A;;Leverandør Alfa;09.12.2026;04.11.2026;;;;;;;Ja;Tegningsfeil;;
+EXP-20261120-0003;20.11.2026;PTS-0006;0310;DEMO-3001;A;;Leverandør Alfa;16.12.2026;;;;;;;;Nei;;14.12.2026;

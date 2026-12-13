@@ -272,12 +272,14 @@ def init_database(settings: Settings) -> sessionmaker[Session]:
 
 
 def reset_database(settings: Settings) -> None:
-    """Delete the database file and the generated supplier files, and create the database
-    again with the suppliers and the demo jobs and exports (`seed_demo`). Stop the app first.
+    """Delete the database file, the generated supplier files and the uploaded files, and
+    create the database again with the suppliers and the demo jobs and exports
+    (`seed_demo`). Stop the app first.
 
-    The export sequence starts again, so an old file would carry a new export's name. If
-    the demo data fails, the database and the files are deleted again and the error is
-    raised; the next start then creates a database with only the suppliers.
+    The export sequence starts again, so an old file would carry a new export's name, and
+    an uploaded file would answer an export that no longer exists. If the demo data fails,
+    the database and the files are deleted again and the error is raised; the next start
+    then creates a database with only the suppliers.
     """
     _delete_generated(settings)
     engine = _open_database(settings)
@@ -295,9 +297,10 @@ def reset_database(settings: Settings) -> None:
 
 
 def _delete_generated(settings: Settings) -> None:
-    """The database files and every file in the export folder."""
+    """The database files and every file in the export and upload folders."""
     _delete_database_files(settings.database_path)
-    if settings.export_dir.is_dir():
-        for path in settings.export_dir.iterdir():
-            if path.is_file():
-                path.unlink()
+    for folder in (settings.export_dir, settings.upload_dir):
+        if folder.is_dir():
+            for path in folder.iterdir():
+                if path.is_file():
+                    path.unlink()

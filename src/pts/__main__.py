@@ -29,7 +29,8 @@ def main() -> None:
 
 
 def reset() -> None:
-    """`pts-reset`: recreate the database with the demo data. Stop the app first."""
+    """`pts-reset`: recreate the database with the demo data, and empty the export and
+    upload folders. Stop the app first."""
     settings = load_settings()
     try:
         reset_database(settings)
