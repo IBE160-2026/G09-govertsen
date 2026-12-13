@@ -128,3 +128,21 @@ def validate_job_edit(
     """Check the edit form with the rules of a new job (PRD FR-2): (values, errors), with
     the supplier's id under `supplier`."""
     return _check_fields(raw, supplier_ids, EDIT_JOB_FIELDS)
+
+
+FUTURE_DATE = "future_date"
+
+
+def validate_delivery_date(raw: object, today: date) -> tuple[date | None, str | None]:
+    """The delivered date (PRD FR-29a): (date, None), or (None, error code). It is required
+    and cannot be after `today`."""
+    value = normalize_date(raw)
+    if value is INVALID:
+        return None, INVALID_DATE
+    if value is None:
+        return None, REQUIRED
+    if error := date_error(value):
+        return None, error
+    if value > today:
+        return None, FUTURE_DATE
+    return value, None

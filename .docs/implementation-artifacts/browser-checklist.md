@@ -40,6 +40,12 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] Open a job, choose *Rediger*, change the room and save: «Jobben er oppdatert», no new history line.
 
+## Story 6.2: delivery
+
+- [ ] Open an open job, *Registrer levert*: today is suggested, missing stages are named, focus on *Avbryt*, Esc closes and focus returns.
+- [ ] Confirm: status shown, the job says «Levert» in the list, a history line, no button any more.
+- [ ] Try a date next year: refused.
+
 ## Choices marked for your approval
 
 - Story 5.3: delivered demo jobs and their dates are written directly by the seed, without history entries.
