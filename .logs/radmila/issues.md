@@ -29,6 +29,6 @@
 - [x] 2026-12-12 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Kjøre pts-reset, sjekke jobbsiden og bekrefte kildenavnene, så merge PR #2 (løst 2026-12-12)
 - [ ] 2026-12-12 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Utsatt: aktivt trinn for levert jobb og historikk uten felt (Story 6.2, 9.1), se deferred-work.md
 - [x] 2026-12-12 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke «Ny revisjon» i nettleseren og si merge for PR #3 (løst 2026-12-12)
-- [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Finne oppgaveteksten for refleksjonsrapporten
+- [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Finne oppgaveteksten for refleksjonsrapporten (løst 2026-12-13, mal lastet opp: reflection-report-template 3.md)
 - [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke leverandørfila (etter pts-reset) og si merge for Story 2.1 (løst 2026-12-13)
-- [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Åpne leverandørfila i Excel, bekrefte dato- og lengdegrenser og si merge for Story 2.2
+- [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Åpne leverandørfila i Excel, bekrefte dato- og lengdegrenser og si merge for Story 2.2 (løst 2026-12-13)

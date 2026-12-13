@@ -58,7 +58,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 13 | Build: Story 1.3 | Job detail page, history, schema check | Done |
 | 14 | Build: Story 1.4 | Register a new drawing revision | Done |
 | 15 | Build: Story 2.1 | Generate and download a supplier file | Done |
-| 16 | Build: Story 2.2 | Fixed Norwegian template and input rules | In pull request |
+| 16 | Build: Story 2.2 | Fixed Norwegian template and input rules | Done |
 
 ## 1. Start and product brief v1
 
@@ -228,10 +228,10 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Assumed by Claude, marked `[ASSUMPTION]` for the owner:** the date range and the length limits.
 - **Reviewed** by the three agents: of 16 claims, 10 were fixed, 1 small spec deviation is named in the pull request, and the rest were rejected with reasons in the spec. A line break in a comment, wrongly refused at first, is now allowed.
 - 414 tests pass, and Ruff reports nothing.
+- The project owner checked the file in Excel, accepted the limits, and merged it into `main` through pull request #5.
 
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Project owner opens a generated file in Excel, checks colours, locked columns, dropdowns and highlights, confirms the limits, and says merge.
 - Next: Story 2.3, mark new revisions in the file.
