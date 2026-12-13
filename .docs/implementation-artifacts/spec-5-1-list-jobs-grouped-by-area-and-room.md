@@ -2,7 +2,7 @@
 title: 'Story 5.1: List jobs grouped by area and room'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: ['{project-root}/.docs/implementation-artifacts/epic-5-context.md']
 ---
@@ -40,6 +40,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Domain grouping, service read, page, script, tests
 
 ## Review Triage Log
+
+One reviewer, who measured the page in headless Edge. All six findings fixed: group row style, focus under the sticky header, heading scope, two primary buttons, weak tests, modified clicks.
 
 ## Verification
 

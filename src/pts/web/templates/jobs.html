@@ -17,7 +17,7 @@
     </select>
   </div>
   {% endfor %}
-  <button class="button button-primary" type="submit">{{ apply_filter }}</button>
+  <button class="button" type="submit">{{ apply_filter }}</button>
   {% if filtered %}<a class="button" href="/jobber">{{ clear_filter }}</a>{% endif %}
 </form>
 {% endif %}
@@ -30,7 +30,7 @@
     {% for group in groups %}
     <tbody>
       <tr class="group-row">
-        <th colspan="{{ columns | length }}" scope="colgroup">
+        <th colspan="{{ columns | length }}" scope="rowgroup">
           <button class="group-heading" type="button" aria-expanded="true">{{ group.heading }}</button>
         </th>
       </tr>

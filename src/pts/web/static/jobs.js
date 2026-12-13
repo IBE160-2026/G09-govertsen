@@ -16,7 +16,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("tr.job-row").forEach((row) => {
     row.addEventListener("click", (event) => {
       // A link handles itself, and marking text is not a click on the row.
-      if (!event.target.closest("a") && !String(window.getSelection())) {
+      const modified = event.ctrlKey || event.metaKey || event.shiftKey;
+      if (!modified && !event.target.closest("a") && !String(window.getSelection())) {
         window.location.assign(row.dataset.href);
       }
     });

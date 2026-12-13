@@ -76,3 +76,16 @@ def test_a_new_job_is_listed_at_once_with_stage_material(client):
     client.post("/jobber/ny", data=data)
     html = client.get("/jobber", params={"rom": "0999"}).text
     assert len(listed(html)) == 1 and "DEMO-9999" in html and "<td>Material</td>" in html
+
+
+def test_fr23_each_value_stands_in_its_column(client):
+    html = client.get("/jobber").text
+    headers = re.findall(r'<th scope="col">([^<]*)</th>', html)
+    row = re.search(r'<tr class="job-row" data-href="/jobber/PTS-0004">(.*?)</tr>', html, re.S)
+    cells = re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row.group(1), re.S)
+    shown = dict(zip(headers, cells, strict=True))
+    assert shown["Tegningsnummer"] == "DEMO-2001" and shown["Revisjon"] == "C"
+    assert shown["Område"] == "Område B" and shown["Rom"] == "0205"
+    assert shown["Sveiset"] == "04.11.2026" and shown["Vekt (kg)"] == "310"
+    assert shown["Sist sendt"] == "20.11.2026"  # the latest of its two exports
+    assert "/static/jobs.js?v=" in html
