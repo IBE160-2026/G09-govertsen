@@ -28,12 +28,20 @@ from pts.services.exports import (
     list_suppliers_with_last_export,
 )
 from pts.services.jobs import create_job, get_job_detail
-from pts.services.seed import OLD_SCHEMA, init_database, reset_database
+from pts.services.seed import (
+    ALFA,
+    ALFA_FIRST_EXPORT,
+    ALFA_LATEST_EXPORT,
+    BETA,
+    BETA_EXPORT,
+    OLD_SCHEMA,
+    init_database,
+    reset_database,
+)
 
 USER = "Planlegger (demo)"
 EXPORT_DAY = date(2026, 12, 13)
 CLOCK = Clock(EXPORT_DAY)
-ALFA, BETA, GAMMA = 1, 2, 3
 HEADERS = [spec.label for spec in FILE_FIELDS]
 
 
@@ -482,11 +490,15 @@ def test_reset_removes_the_generated_files(sessions, settings):
     (settings.export_dir / ".EXP-20261213-0002.xlsx.tmp").write_bytes(b"left over")
     sessions.kw["bind"].dispose()
     reset_database(settings)
-    assert list(settings.export_dir.iterdir()) == []
+    # Only the files of the seeded exports remain; the sequence starts again after them.
+    seeded = [ALFA_FIRST_EXPORT, BETA_EXPORT, ALFA_LATEST_EXPORT]
+    assert sorted(path.name for path in settings.export_dir.iterdir()) == [
+        f"{demo.export_id}.xlsx" for demo in seeded
+    ]
     fresh = init_database(settings)
     try:
         add_job(fresh)
-        assert generate(fresh, settings).export_id == "EXP-20261213-0001"
+        assert generate(fresh, settings).export_id == "EXP-20261213-0004"
     finally:
         fresh.kw["bind"].dispose()
 

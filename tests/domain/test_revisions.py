@@ -9,6 +9,7 @@ from pts.domain.revisions import (
     RevisionEvent,
     apply_flag_decision,
     mismatch_flag_decision,
+    new_revision_mark_decision,
     register_revision,
     same_revision,
 )
@@ -69,6 +70,23 @@ def test_fr24_registering_a_new_revision_clears_the_flag():
     assert decision is FlagDecision.CLEARED
     assert apply_flag_decision(decision, True) is False
     assert apply_flag_decision(decision, False) is False
+
+
+def test_fr10_new_revision_sets_the_mark_and_a_supplier_file_clears_it():
+    registered = new_revision_mark_decision(RevisionEvent.NEW_REVISION_REGISTERED)
+    exported = new_revision_mark_decision(RevisionEvent.EXPORTED)
+    assert (registered, exported) == (FlagDecision.SET, FlagDecision.CLEARED)
+    assert register_revision("B", "C").mark is registered
+
+
+def test_fr24_a_supplier_file_leaves_the_mismatch_flag():
+    assert mismatch_flag_decision(RevisionEvent.EXPORTED) is FlagDecision.LEFT
+
+
+@pytest.mark.parametrize("event", list(RevisionEvent))
+def test_ad7_every_event_has_a_decision_for_both_marks(event):
+    assert new_revision_mark_decision(event) in FlagDecision
+    assert mismatch_flag_decision(event) in FlagDecision
 
 
 @pytest.mark.parametrize("flag", [True, False])

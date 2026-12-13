@@ -29,18 +29,34 @@ class FlagDecision(StrEnum):
 
 
 class RevisionEvent(StrEnum):
-    """Events that can change the revision mismatch flag. Approved import rows come in Epic 4."""
+    """Events that can change the stored marks. Approved import rows come in Epic 4."""
 
     NEW_REVISION_REGISTERED = "new_revision_registered"
+    EXPORTED = "exported"  # the job was in a generated supplier file
+
+
+def new_revision_mark_decision(event: RevisionEvent) -> FlagDecision:
+    """The one rule for the new-revision mark (PRD FR-3, FR-10, AD-7).
+
+    Registering a new revision sets the mark; a supplier file holding the job clears it.
+    """
+    if event is RevisionEvent.NEW_REVISION_REGISTERED:
+        return FlagDecision.SET
+    if event is RevisionEvent.EXPORTED:
+        return FlagDecision.CLEARED
+    raise ValueError(f"unknown revision event: {event!r}")
 
 
 def mismatch_flag_decision(event: RevisionEvent) -> FlagDecision:
     """The one rule for the revision mismatch flag (PRD FR-24, AD-7).
 
-    Registering a new revision clears the flag; the new-revision mark takes over.
+    Registering a new revision clears the flag; the new-revision mark takes over. A
+    supplier file leaves it: only an approved import reports a revision.
     """
     if event is RevisionEvent.NEW_REVISION_REGISTERED:
         return FlagDecision.CLEARED
+    if event is RevisionEvent.EXPORTED:
+        return FlagDecision.LEFT
     raise ValueError(f"unknown revision event: {event!r}")
 
 
@@ -86,6 +102,6 @@ def register_revision(current_revision: str, raw_new: object) -> RevisionResult:
     return RevisionResult(
         new,
         changed=True,
-        mark=FlagDecision.SET,
+        mark=new_revision_mark_decision(RevisionEvent.NEW_REVISION_REGISTERED),
         mismatch_flag=mismatch_flag_decision(RevisionEvent.NEW_REVISION_REGISTERED),
     )

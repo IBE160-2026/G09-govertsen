@@ -59,6 +59,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 14 | Build: Story 1.4 | Register a new drawing revision | Done |
 | 15 | Build: Story 2.1 | Generate and download a supplier file | Done |
 | 16 | Build: Story 2.2 | Fixed Norwegian template and input rules | Done |
+| 17 | Build: Story 2.3 | Revision marks in the file, demo data, `valid.xlsx` | In pull request |
 
 ## 1. Start and product brief v1
 
@@ -230,9 +231,21 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - 414 tests pass, and Ruff reports nothing.
 - The project owner checked the file in Excel, accepted the limits, and merged it into `main` through pull request #5.
 
+## 17. Build: Story 2.3 — mark new revisions in the file
+
+- Built on its own branch from spec `.docs/implementation-artifacts/spec-2-3-mark-new-revisions-in-the-file.md`.
+- **Built:**
+  - a job with a new-revision mark gets red Revisjon and Revisjonsmerknad cells and «NY REVISJON» in the file; the export clears the mark on exactly the jobs in the file, in the same transaction
+  - demo data loaded by `uv run pts-reset` through the production code (AD-16): 11 fictional jobs for three suppliers, three exports with fixed IDs, and one job with a new revision after its export
+  - `testdata/valid.xlsx`, built by the production writer from a seeded export, with its expected result in `testdata/README.md`; a test fails if the file drifts from the seed in values or structure
+- **Assumed by Claude, marked `[ASSUMPTION]`:** demo data loads only on `pts-reset`; the first start has only the three suppliers.
+- **Reviewed** by the three agents: of 13 claims, 11 were fixed and 2 rejected as false.
+- 446 tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 2.3, mark new revisions in the file.
+- Project owner runs `uv run pts-reset`, checks the demo data and a file with «NY REVISJON» in Excel, and says merge. This completes Epic 2.
+- Next: Epic 3, review a returned file.

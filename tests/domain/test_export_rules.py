@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from pts.domain.exports import export_row, export_sort_key, format_export_id
-from pts.domain.fields import FIELDS, FILE_FIELDS, FileColumn
+from pts.domain.fields import FIELDS, FILE_FIELDS, NEW_REVISION_NOTE, FileColumn
 from pts.domain.jobs import is_open
 
 FR7_HEADERS = [
@@ -124,3 +124,13 @@ def test_fr8_export_row_holds_canonical_values_in_file_order():
 def test_ad13_empty_stopped_is_no():
     row = export_row(_job(stopped=None), "EXP-20261213-0001", date(2026, 12, 13))
     assert row["stopped"] is False
+
+
+def test_fr10_marked_job_has_the_new_revision_note_unmarked_none():
+    marked = export_row(_job(), "EXP-20261213-0001", date(2026, 12, 13), new_revision=True)
+    unmarked = export_row(_job(), "EXP-20261213-0001", date(2026, 12, 13), new_revision=False)
+    assert marked["revision_note"] == NEW_REVISION_NOTE == "NY REVISJON"
+    assert unmarked["revision_note"] is None
+    assert {k: v for k, v in marked.items() if k != "revision_note"} == {
+        k: v for k, v in unmarked.items() if k != "revision_note"
+    }
