@@ -36,6 +36,10 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] After `uv run pts-reset`, *Jobber* shows 17 jobs; follow «Prøv hovedflyten» in `README.md`.
 
+## Story 6.1: edit a job
+
+- [ ] Open a job, choose *Rediger*, change the room and save: «Jobben er oppdatert», no new history line.
+
 ## Choices marked for your approval
 
 - Story 5.3: delivered demo jobs and their dates are written directly by the seed, without history entries.

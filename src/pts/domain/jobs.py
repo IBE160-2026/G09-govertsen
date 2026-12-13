@@ -24,6 +24,8 @@ INVALID_VALUE = "invalid_value"
 # The fields the planner fills in to create a job (PRD FR-1), in registry order.
 NEW_JOB_KEYS = ("room", "area", "drawing_number", "revision", "supplier", "due_date")
 NEW_JOB_FIELDS = tuple(f for f in FIELDS if f.key in NEW_JOB_KEYS)
+# The fields the planner can edit later (PRD FR-2); the revision has its own use case.
+EDIT_JOB_FIELDS = tuple(f for f in NEW_JOB_FIELDS if f.key != "revision")
 
 
 @dataclass(frozen=True)
@@ -67,11 +69,13 @@ def _supplier_id(raw: object, supplier_ids: Collection[int]) -> int | None | Inv
     return number if number in supplier_ids else INVALID
 
 
-def validate_new_job(raw: Mapping[str, object], supplier_ids: Collection[int]) -> NewJobResult:
-    """Check and normalize the new-job form (PRD FR-1). `supplier_ids` are the known suppliers."""
+def _check_fields(
+    raw: Mapping[str, object], supplier_ids: Collection[int], fields: tuple
+) -> tuple[dict[str, object], dict[str, str]]:
+    """The normalized values of `fields` and the error code of each invalid one."""
     values: dict[str, object] = {}
     errors: dict[str, str] = {}
-    for spec in NEW_JOB_FIELDS:
+    for spec in fields:
         value = raw.get(spec.key)
         if spec.type is FieldType.DATE:
             value = normalize_date(value)
@@ -98,6 +102,12 @@ def validate_new_job(raw: Mapping[str, object], supplier_ids: Collection[int]) -
             errors[spec.key] = REQUIRED
             continue
         values[spec.key] = value
+    return values, errors
+
+
+def validate_new_job(raw: Mapping[str, object], supplier_ids: Collection[int]) -> NewJobResult:
+    """Check and normalize the new-job form (PRD FR-1). `supplier_ids` are the known suppliers."""
+    values, errors = _check_fields(raw, supplier_ids, NEW_JOB_FIELDS)
     if errors:
         return NewJobResult(None, errors)
     return NewJobResult(
@@ -110,3 +120,11 @@ def validate_new_job(raw: Mapping[str, object], supplier_ids: Collection[int]) -
             due_date=values["due_date"],
         )
     )
+
+
+def validate_job_edit(
+    raw: Mapping[str, object], supplier_ids: Collection[int]
+) -> tuple[dict[str, object], dict[str, str]]:
+    """Check the edit form with the rules of a new job (PRD FR-2): (values, errors), with
+    the supplier's id under `supplier`."""
+    return _check_fields(raw, supplier_ids, EDIT_JOB_FIELDS)

@@ -376,3 +376,11 @@ FLAG_LABELS = {
     "revision_mismatch": "Revisjonsavvik",
 }
 STOPPED_WITH_REASON = "Stoppet: {reason}"
+
+# Edit a job (FR-2)
+EDIT_BUTTON = "Rediger"
+EDIT_TITLE = "Rediger {job_id}"
+JOB_UPDATED = "Jobben er oppdatert."
+SAVE_CHANGES = "Lagre endringer"
+SAVE_JOB = "Lagre jobb"
+NOT_SAVED_FIELDS = "Jobben ble ikke lagret. Rett feltene som er merket."

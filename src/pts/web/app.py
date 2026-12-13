@@ -24,7 +24,7 @@ from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
 from pts.domain.flags import Flag, job_flags
 from pts.domain.imports import APPROVED, REJECTED
 from pts.domain.job_list import JobFilter, group_jobs, matches
-from pts.domain.jobs import NEW_JOB_FIELDS
+from pts.domain.jobs import EDIT_JOB_FIELDS, NEW_JOB_FIELDS
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
     EXPORT_FAILED,
@@ -55,6 +55,7 @@ from pts.services.jobs import (
     UNKNOWN_JOB,
     JobDetail,
     create_job,
+    edit_job,
     get_job_detail,
     list_jobs,
     register_new_revision,
@@ -100,6 +101,8 @@ from pts.web.texts import (
     DECIDED_AT_LABEL,
     DOWNLOAD_FILE,
     DOWNLOAD_STARTS,
+    EDIT_BUTTON,
+    EDIT_TITLE,
     ERROR_TITLE,
     EXPORT_DATE_LABEL,
     EXPORT_DONE,
@@ -125,6 +128,7 @@ from pts.web.texts import (
     JOB_COLUMN,
     JOB_COUNT_LABEL,
     JOB_CREATED,
+    JOB_UPDATED,
     LAST_EXPORT_LABEL,
     LOG_COLUMNS,
     LOG_ENTRY_TITLE,
@@ -150,6 +154,7 @@ from pts.web.texts import (
     NO_UNCHANGED_BESIDE_REJECTED,
     NO_UNCHANGED_JOBS,
     NO_WARNINGS,
+    NOT_SAVED_FIELDS,
     NOTHING_STORED,
     PENDING_IMPORTS_TITLE,
     PTS_VALUE_COLUMN,
@@ -173,6 +178,8 @@ from pts.web.texts import (
     ROOM_FILTER,
     ROW_NUMBER,
     ROW_WITHOUT_JOB_ID,
+    SAVE_CHANGES,
+    SAVE_JOB,
     SAVE_REVISION,
     SEE_LOG_ENTRY,
     SEE_PENDING_IMPORT,
@@ -248,7 +255,14 @@ _NOT_IN_FIELD_LIST = {"job_id", "drawing_number", "revision", *STAGE_KEYS}
 Text = Annotated[str, Form()]
 
 
-def _new_job_page(request: Request, values: dict[str, str], errors: dict[str, str]):
+def _job_form(
+    request: Request,
+    values: dict[str, str],
+    errors: dict[str, str],
+    specs: tuple,
+    **page,
+) -> HTMLResponse:
+    """The form of «Ny jobb» and «Rediger»; `page` holds title, action and button texts."""
     with request.app.state.sessions() as session:
         suppliers = list_suppliers(session)
     fields = [
@@ -261,17 +275,45 @@ def _new_job_page(request: Request, values: dict[str, str], errors: dict[str, st
             "value": values.get(spec.key, ""),
             "error": field_error(errors[spec.key], spec) if spec.key in errors else None,
         }
-        for spec in NEW_JOB_FIELDS
+        for spec in specs
     ]
     first_error = next((field["key"] for field in fields if field["error"]), None)
     return render(
         request,
         "job_new.html",
-        title="Ny jobb",
         nav_path="/jobber",
         fields=fields,
         suppliers=suppliers,
         first_error=first_error,
+        not_saved=NOT_SAVED_FIELDS,
+        cancel_label=CANCEL,
+        **page,
+    )
+
+
+def _new_job_page(request: Request, values: dict[str, str], errors: dict[str, str]):
+    return _job_form(
+        request,
+        values,
+        errors,
+        NEW_JOB_FIELDS,
+        title="Ny jobb",
+        action="/jobber/ny",
+        save_label=SAVE_JOB,
+        cancel_href="/jobber",
+    )
+
+
+def _edit_job_page(request: Request, job_id: str, values: dict[str, str], errors: dict[str, str]):
+    return _job_form(
+        request,
+        values,
+        errors,
+        EDIT_JOB_FIELDS,
+        title=EDIT_TITLE.format(job_id=job_id),
+        action=f"/jobber/{job_id}/rediger",
+        save_label=SAVE_CHANGES,
+        cancel_href=f"/jobber/{job_id}",
     )
 
 
@@ -457,6 +499,7 @@ def _job_detail_page(request: Request, detail: JobDetail, status: str | None) ->
         history=history,
         no_history=NO_HISTORY,
         new_revision_label=NEW_REVISION_LABEL,
+        edit_label=EDIT_BUTTON,
     )
 
 
@@ -862,11 +905,60 @@ def create_app(settings: Settings) -> FastAPI:
     # Declared after /jobber/ny, so "ny" is never read as a Job ID.
     @app.get("/jobber/{job_id}")
     def job_detail(
-        request: Request, job_id: str, opprettet: str = "", revisjon: str = "", rev: str = ""
+        request: Request,
+        job_id: str,
+        opprettet: str = "",
+        redigert: str = "",
+        revisjon: str = "",
+        rev: str = "",
     ) -> HTMLResponse:
         detail = _read_detail(request, job_id)
         status = _detail_status(detail, opprettet, revisjon, rev)
+        if redigert == CREATED_FLAG:
+            status = JOB_UPDATED
         return _job_detail_page(request, detail, status)
+
+    @app.get("/jobber/{job_id}/rediger")
+    def edit_job_form(request: Request, job_id: str) -> HTMLResponse:
+        current = _read_detail(request, job_id).values
+        with request.app.state.sessions() as session:
+            ids = {supplier.name: supplier.id for supplier in list_suppliers(session)}
+        values = {
+            "room": current["room"],
+            "area": current["area"] or "",
+            "drawing_number": current["drawing_number"],
+            "supplier": str(ids[current["supplier"]]),
+            "due_date": show_date(current["due_date"]),
+        }
+        return _edit_job_page(request, job_id, values, {})
+
+    @app.post("/jobber/{job_id}/rediger", response_model=None)
+    def save_job(
+        request: Request,
+        job_id: str,
+        room: Text = "",
+        area: Text = "",
+        drawing_number: Text = "",
+        supplier: Text = "",
+        due_date: Text = "",
+    ) -> HTMLResponse | RedirectResponse:
+        values = {
+            "room": room,
+            "area": area,
+            "drawing_number": drawing_number,
+            "supplier": supplier,
+            "due_date": due_date,
+        }
+        try:
+            with request.app.state.sessions() as session:
+                edit_job(session, job_id, values)
+        except AppError as error:
+            if error.code == UNKNOWN_JOB:
+                raise HTTPException(404) from None
+            if error.code != INVALID_JOB:
+                raise
+            return _edit_job_page(request, job_id, values, error.field_errors)
+        return RedirectResponse(f"/jobber/{job_id}?redigert={CREATED_FLAG}", status_code=303)
 
     @app.get("/jobber/{job_id}/ny-revisjon")
     def new_revision_form(request: Request, job_id: str) -> HTMLResponse:
