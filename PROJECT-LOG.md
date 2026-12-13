@@ -300,11 +300,11 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Built:** warnings W8, W10 and W11 in the domain, and FR-30 (the stop reason follows *Stoppet*); the change view lists the warnings with their values and shows them with their job's changes; three new example files in `testdata/`.
 - **Reviewed** by the three agents: of 17 claims, 10 were fixed, 6 rejected with reasons and 1 deferred (conflict fields, Epic 7).
 - 1018 tests pass, and Ruff reports nothing.
+- The project owner checked it in the browser and it was merged into `main` through pull request #12 at her request. Epic 3 is done.
 
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- The project owner checks Story 3.6 in the browser before it is merged.
 - Next: Epic 4, approve or reject an import.
