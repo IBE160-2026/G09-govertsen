@@ -1,0 +1,17 @@
+# Browser checklist
+
+Stories merged without a browser check (owner's permission for the evening of 2026-12-13). Start with `uv run pts-reset`, then `uv run pts`, and open http://127.0.0.1:8000. Example files are in `testdata/`.
+
+## Story 4.2: approve
+
+- [ ] Upload `valid.xlsx`. *Godkjenn import* is at the bottom and has no focus when the page opens.
+- [ ] Click it: the dialog says «4 jobber endres. 0 rader importeres ikke.» and the focus is on *Avbryt*.
+- [ ] Press Esc: the dialog closes and the focus is back on *Godkjenn import*.
+- [ ] Open it again and confirm: «… er godkjent», with a link *Til Importer*; the import is gone from the list.
+- [ ] Press the browser's back button: no open dialog, the decision is shown.
+- [ ] Open a job that changed: the history shows the import with old and new value.
+- [ ] Reset, upload `valid.xlsx`, make a new supplier file for Leverandør Alfa, then open the import: F5 is shown and the button is disabled.
+
+## Choices marked for your approval
+
+- None yet.

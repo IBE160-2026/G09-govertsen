@@ -1,5 +1,11 @@
 {% extends "base.html" %}
+{% block head %}
+<script src="/static/decision.js?v={{ decision_js_version }}" defer></script>
+{% endblock %}
 {% block content %}
+{% if alert %}
+<div class="alert" role="alert" tabindex="-1" autofocus><p>{{ alert }}</p></div>
+{% endif %}
 {% if status %}
 <p class="status" role="status">{{ status }}</p>
 {% endif %}
@@ -126,4 +132,30 @@
   {% endif %}
 </section>
 {% endif %}
+<section class="section decision" id="decision">
+  {% if approve.problems %}
+  <ul class="alert" id="approve-problems">
+    {% for problem in approve.problems %}
+    <li>{{ problem }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="form-actions">
+    <button class="button button-primary" type="button" data-opens="approve-dialog" disabled{% if approve.problems %} aria-describedby="approve-problems"{% endif %}>{{ approve.button }}</button>
+    <noscript><span class="hint">{{ approve.needs_script }}</span></noscript>
+  </div>
+  {% if not approve.problems %}
+  <dialog class="card dialog" id="approve-dialog" aria-labelledby="approve-question" aria-describedby="approve-effect">
+    <h2 id="approve-question">{{ approve.question }}</h2>
+    <p id="approve-effect">{{ approve.effect }}</p>
+    <form method="post" action="{{ approve.action }}">
+      <input type="hidden" name="fingerprint" value="{{ approve.fingerprint }}">
+      <div class="form-actions">
+        <button class="button" type="button" data-closes autofocus>{{ approve.cancel }}</button>
+        <button class="button button-primary" type="submit">{{ approve.confirm }}</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+</section>
 {% endblock %}

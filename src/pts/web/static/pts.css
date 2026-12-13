@@ -104,3 +104,6 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 .warning-tag { background: var(--warning-surface); color: var(--warning); }
 .job-warnings td { white-space: normal; }
 .job-list { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; }
+.decision .alert { list-style: none; }
+.dialog { max-width: 30rem; color: inherit; }
+.dialog::backdrop { background: rgb(0 0 0 / 0.5); }

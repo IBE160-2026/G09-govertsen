@@ -19,6 +19,7 @@ from pts.clock import Clock
 from pts.domain.change_view import ChangeView
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
+from pts.domain.imports import APPROVED
 from pts.domain.jobs import NEW_JOB_FIELDS
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
@@ -31,10 +32,14 @@ from pts.services.exports import (
     list_suppliers_with_last_export,
 )
 from pts.services.imports import (
+    IMPORT_CHANGED,
+    IMPORT_DECIDED,
     UNKNOWN_IMPORT,
     UPLOAD_FAILED,
     ImportChangeView,
+    approve_import,
     get_change_view,
+    get_decision,
     list_pending_imports,
     receive_upload,
 )
@@ -63,6 +68,16 @@ from pts.web.security import SECURITY_HEADERS, local_only, security_headers
 from pts.web.texts import (
     ACTIVE_STAGE_LABEL,
     ACTIVE_STAGES,
+    APPROVAL_CHANGED,
+    APPROVAL_FAILED,
+    APPROVAL_REFUSED,
+    APPROVE_BUTTON,
+    APPROVE_CONFIRM,
+    APPROVE_EFFECT,
+    APPROVE_QUESTION,
+    APPROVED_STATUS,
+    APPROVED_TITLE,
+    BACK_TO_IMPORTER,
     BACK_TO_SUPPLIERS,
     CANCEL,
     CHANGE_VIEW_TITLE,
@@ -97,6 +112,7 @@ from pts.web.texts import (
     LAST_EXPORT_LABEL,
     MAKE_SUPPLIER_FILE,
     MAKE_SUPPLIER_FILE_FOR,
+    NEEDS_SCRIPT,
     NEW_REVISION_LABEL,
     NEW_REVISION_TITLE,
     NO_CHANGES,
@@ -139,6 +155,7 @@ from pts.web.texts import (
     job_count,
     job_row_count,
     rejected_rows,
+    rows_text,
     unchanged_jobs,
     warnings,
 )
@@ -164,6 +181,7 @@ def _static_version(name: str) -> str:
 
 CSS_VERSION = _static_version("pts.css")
 IMPORTER_JS_VERSION = _static_version("importer.js")
+DECISION_JS_VERSION = _static_version("decision.js")
 
 
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:
@@ -430,9 +448,15 @@ def _no_unchanged_text(view: ChangeView) -> str:
 
 
 def _change_view_page(
-    request: Request, found: ImportChangeView, shown: str, uploaded: str
+    request: Request,
+    found: ImportChangeView,
+    shown: str,
+    uploaded: str,
+    alert: str | None = None,
+    status_code: int = 200,
 ) -> HTMLResponse:
-    """Endringsvisning in the UX order; `shown` is the filter, `uploaded` the `lastet` flag."""
+    """Endringsvisning in the UX order; `shown` is the filter, `uploaded` the `lastet` flag
+    and `alert` why an approval was not done."""
     view = found.view
     shown = shown if shown in FILTER_SECTIONS else ALL
     base = _change_view_url(found.import_id)
@@ -445,6 +469,22 @@ def _change_view_page(
     return render(
         request,
         "change_view.html",
+        status_code,
+        alert=alert,
+        decision_js_version=DECISION_JS_VERSION,
+        approve={
+            "action": f"{base}/godkjenn",
+            "fingerprint": found.fingerprint,
+            "problems": [file_problem(problem) for problem in found.problems],
+            "button": APPROVE_BUTTON,
+            "question": APPROVE_QUESTION,
+            "effect": APPROVE_EFFECT.format(
+                jobs=job_count(view.changed_count), rows=rows_text(view.rejected_count)
+            ),
+            "confirm": APPROVE_CONFIRM,
+            "cancel": CANCEL,
+            "needs_script": NEEDS_SCRIPT,
+        },
         title=CHANGE_VIEW_TITLE,
         nav_path="/importer",
         status=(
@@ -659,8 +699,80 @@ def create_app(settings: Settings) -> FastAPI:
         except AppError as error:
             if error.code != UNKNOWN_IMPORT:
                 raise
+            if redirect := _decision_redirect(request, import_id):
+                return redirect
             raise HTTPException(404) from None
         return _change_view_page(request, found, shown, uploaded)
+
+    def _decision_redirect(request: Request, import_id: int) -> RedirectResponse | None:
+        """The way to the stored decision, or None when the import has none."""
+        with request.app.state.sessions() as session:
+            found = get_decision(session, import_id)
+        if found is None:
+            return None
+        return RedirectResponse(f"{_change_view_url(import_id)}/vedtak", status_code=303)
+
+    def _refused(
+        request: Request, import_id: int, alert: str, status_code: int = 200
+    ) -> HTMLResponse | RedirectResponse:
+        """The current change view with `alert`; nothing was saved by this request. An
+        import decided meanwhile shows that decision instead."""
+        if redirect := _decision_redirect(request, import_id):
+            return redirect
+        with request.app.state.sessions() as session:
+            found = get_change_view(session, import_id)
+        return _change_view_page(request, found, "", "", alert, status_code)
+
+    @app.post("/importer/{import_id:int}/godkjenn", response_model=None)
+    def approve(
+        request: Request, import_id: int, fingerprint: Text = ""
+    ) -> HTMLResponse | RedirectResponse:
+        decided = RedirectResponse(f"{_change_view_url(import_id)}/vedtak", status_code=303)
+        try:
+            with request.app.state.sessions() as session:
+                approve_import(
+                    session, import_id, fingerprint, request.app.state.clock, settings.user_name
+                )
+        except FileRejected:
+            return _refused(request, import_id, APPROVAL_REFUSED)  # the view shows F5
+        except AppError as error:
+            if error.code == UNKNOWN_IMPORT:
+                raise HTTPException(404) from None
+            if error.code == IMPORT_DECIDED:
+                return decided
+            if error.code != IMPORT_CHANGED:
+                raise
+            return _refused(request, import_id, APPROVAL_CHANGED)
+        except Exception:  # anything else rolled back; say so (NFR-1)
+            logger.exception("Import %s could not be approved", import_id)
+            try:
+                return _refused(request, import_id, APPROVAL_FAILED, 500)
+            except Exception:  # e.g. the database itself failed; say so without the view
+                logger.exception("The change view could not be shown after the failure")
+                return render(
+                    request, "error.html", 500, title=ERROR_TITLE, message=APPROVAL_FAILED
+                )
+        return decided
+
+    @app.get("/importer/{import_id:int}/vedtak")
+    def decision(request: Request, import_id: int) -> HTMLResponse:
+        with request.app.state.sessions() as session:
+            found = get_decision(session, import_id)
+        if found is None or found.result != APPROVED:
+            raise HTTPException(404)
+        return render(
+            request,
+            "decision.html",
+            title=APPROVED_TITLE,
+            nav_path="/importer",
+            status=APPROVED_STATUS.format(
+                file_name=found.file_name,
+                supplier=found.supplier_name,
+                jobs=job_count(found.changed_count),
+                rows=rows_text(found.rejected_count),
+            ),
+            back_label=BACK_TO_IMPORTER,
+        )
 
     @app.post("/importer", response_model=None)
     async def upload(request: Request) -> HTMLResponse | RedirectResponse:
