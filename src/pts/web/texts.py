@@ -4,7 +4,17 @@ The labels of stored choice values and of yes/no (`CHOICE_LABELS`, `YES_NO_LABEL
 in `pts/domain/fields.py`, because the supplier file and the screens share them.
 """
 
-from pts.domain.fields import FIELDS_BY_KEY, STAGE_KEYS
+from pts.domain.fields import (
+    CONTROL_CHARACTER,
+    DATE_OUT_OF_RANGE,
+    FIELDS_BY_KEY,
+    INVISIBLE_CHARACTER,
+    MAX_DATE,
+    MIN_DATE,
+    STAGE_KEYS,
+    TOO_LONG,
+    Field,
+)
 from pts.domain.history import CLOSE, DELIVERY, IMPORT, MANUAL_UPDATE, REOPEN
 from pts.domain.jobs import INVALID_DATE, INVALID_VALUE, REQUIRED, UNKNOWN_SUPPLIER
 from pts.domain.stages import PREPARATION_AND_SHIPPING
@@ -14,6 +24,15 @@ FIELD_ERRORS = {
     INVALID_DATE: "{label} må være en gyldig dato, for eksempel 27.11.2026.",
     UNKNOWN_SUPPLIER: "Velg en leverandør fra listen.",
     INVALID_VALUE: "{label} har en ugyldig verdi.",
+    DATE_OUT_OF_RANGE: (f"Datoen må være mellom {MIN_DATE:%d.%m.%Y} og {MAX_DATE:%d.%m.%Y}."),
+    TOO_LONG: "{label} kan ha høyst {max_length} tegn.",
+    CONTROL_CHARACTER: (
+        "{label} inneholder et tegn som ikke kan lagres, for eksempel et kontrolltegn. "
+        "Fjern det og prøv igjen."
+    ),
+    INVISIBLE_CHARACTER: (
+        "{label} inneholder et usynlig tegn. Skriv verdien inn på nytt i stedet for å lime den inn."
+    ),
 }
 
 DATE_HINT = "dd.mm.åååå"
@@ -94,5 +113,6 @@ OLD_SCHEMA_MESSAGE = (
 NOT_A_DATABASE_MESSAGE = "Filen {path} er ikke en PTS-database. " + _RESET_HINT
 
 
-def field_error(code: str, label: str) -> str:
-    return FIELD_ERRORS[code].format(label=label)
+def field_error(code: str, spec: Field) -> str:
+    """The Norwegian field error for `code` on the registry field `spec`."""
+    return FIELD_ERRORS[code].format(label=spec.label, max_length=spec.max_length)

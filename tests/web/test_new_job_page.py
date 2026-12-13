@@ -199,3 +199,33 @@ def test_error_pages_forbid_framing(settings, path, params, status):
     assert response.status_code == status
     assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
     assert response.headers["x-frame-options"] == "DENY"
+
+
+@pytest.mark.parametrize("due_date", ["31.12.1999", "01.01.2100"])
+def test_due_date_outside_the_range_is_shown_and_nothing_saved(client, settings, due_date):
+    response = post(client, {**VALID, "due_date": due_date})
+    assert response.status_code == 200
+    assert (
+        'id="field-due_date-error">Datoen må være mellom 01.01.2000 og 31.12.2099.<'
+        in response.text
+    )
+    assert post(client, VALID, follow_redirects=False).headers["location"] == CREATED_1
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "message"),
+    [
+        ("room", "x" * 51, "Rom kan ha høyst 50 tegn."),
+        ("area", "x" * 51, "Område kan ha høyst 50 tegn."),
+        ("drawing_number", "x" * 51, "Tegningsnummer kan ha høyst 50 tegn."),
+        ("revision", "x" * 11, "Revisjon kan ha høyst 10 tegn."),
+        ("room", "01\x0b01", "Rom inneholder et tegn som ikke kan lagres"),
+        ("revision", "B\u200b", "Revisjon inneholder et usynlig tegn."),
+    ],
+)
+def test_text_limits_are_shown_at_the_field_and_nothing_saved(client, key, value, message):
+    response = post(client, {**VALID, key: value})
+    assert response.status_code == 200
+    assert f'id="field-{key}-error">{message}' in response.text
+    assert 'aria-invalid="true"' in input_tag(response.text, key)
+    assert post(client, VALID, follow_redirects=False).headers["location"] == CREATED_1

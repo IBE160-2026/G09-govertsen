@@ -58,6 +58,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 13 | Build: Story 1.3 | Job detail page, history, schema check | Done |
 | 14 | Build: Story 1.4 | Register a new drawing revision | Done |
 | 15 | Build: Story 2.1 | Generate and download a supplier file | Done |
+| 16 | Build: Story 2.2 | Fixed Norwegian template and input rules | In pull request |
 
 ## 1. Start and product brief v1
 
@@ -218,8 +219,19 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - 280 tests pass, and Ruff reports nothing.
 - The project owner generated a file in the browser; Claude read it back and confirmed columns, order and values. Merged into `main` through pull request #4.
 
+## 16. Build: Story 2.2 — the fixed Norwegian template
+
+- Built on its own branch from spec `.docs/implementation-artifacts/spec-2-2-apply-the-fixed-norwegian-template.md`. The template draft from the PRD phase was the reference.
+- **Built:**
+  - the supplier file gets the sheets «Instruksjoner», «Jobber» and «Lister», grey locked and yellow editable columns, protection without a password, dropdowns, date and weight checks, red and orange highlights, and Norwegian instructions
+  - input rules so every stored value can be written to Excel: dates 01.01.2000–31.12.2099, length limits, no control or invisible characters; this closes the input items deferred from Epic 1
+- **Assumed by Claude, marked `[ASSUMPTION]` for the owner:** the date range and the length limits.
+- **Reviewed** by the three agents: of 16 claims, 10 were fixed, 1 small spec deviation is named in the pull request, and the rest were rejected with reasons in the spec. A line break in a comment, wrongly refused at first, is now allowed.
+- 414 tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Next: Story 2.2, the fixed Norwegian template.
+- Project owner opens a generated file in Excel, checks colours, locked columns, dropdowns and highlights, confirms the limits, and says merge.
+- Next: Story 2.3, mark new revisions in the file.

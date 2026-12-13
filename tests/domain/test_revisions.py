@@ -2,7 +2,7 @@
 
 import pytest
 
-from pts.domain.fields import INVALID
+from pts.domain.fields import CONTROL_CHARACTER, INVALID, INVISIBLE_CHARACTER, TOO_LONG
 from pts.domain.jobs import INVALID_VALUE, REQUIRED
 from pts.domain.revisions import (
     FlagDecision,
@@ -76,3 +76,42 @@ def test_ad7_flag_decisions_apply_to_the_stored_flag(flag):
     assert apply_flag_decision(FlagDecision.SET, flag) is True
     assert apply_flag_decision(FlagDecision.CLEARED, flag) is False
     assert apply_flag_decision(FlagDecision.LEFT, flag) is flag
+
+
+@pytest.mark.parametrize(
+    ("raw", "error"),
+    [
+        ("C\u200b", INVISIBLE_CHARACTER),
+        ("\u200bB", INVISIBLE_CHARACTER),
+        ("C\u034f", INVISIBLE_CHARACTER),
+        ("C\ufe0f", INVISIBLE_CHARACTER),
+        ("C\u3164", INVISIBLE_CHARACTER),
+        ("C\u2800", INVISIBLE_CHARACTER),
+        ("C\x0bD", CONTROL_CHARACTER),
+        ("X" * 11, TOO_LONG),
+    ],
+)
+def test_revision_input_rules_refuse_and_change_nothing(raw, error):
+    result = register_revision("B", raw)
+    assert result.error == error
+    assert (result.changed, result.mark, result.mismatch_flag) == (
+        False,
+        FlagDecision.LEFT,
+        FlagDecision.LEFT,
+    )
+
+
+def test_revision_of_ten_characters_is_accepted():
+    assert register_revision("B", "X" * 10).changed
+
+
+def test_only_invisible_revision_is_required():
+    assert register_revision("B", "\u200b ").error == REQUIRED
+
+
+def test_revisions_are_compared_and_stored_after_nfc():
+    composed, decomposed = "\u00c5", "A\u030a"
+    assert same_revision(composed, decomposed)
+    assert not register_revision(composed, decomposed).changed
+    result = register_revision("B", decomposed)
+    assert (result.changed, result.revision) == (True, composed)

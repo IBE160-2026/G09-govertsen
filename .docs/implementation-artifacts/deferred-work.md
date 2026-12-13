@@ -18,6 +18,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-2-create-a-job.md`
   summary: Limit due and stage dates to a plausible range (Excel cannot show dates before 1900) and set a length limit for text fields.
   evidence: medium, unverified. Any four-digit year and any text length are accepted; matters when the supplier file is written (Epic 2).
+  closed_by: `.docs/implementation-artifacts/spec-2-2-apply-the-fixed-norwegian-template.md`
 - source_spec: `.docs/implementation-artifacts/spec-1-2-create-a-job.md`
   summary: Detect a database from an older schema at startup and tell the planner to run `uv run pts-reset`, instead of SQL errors.
   evidence: medium, unverified. `create_all` never changes an existing table; first reachable when Story 1.3 adds job columns.
@@ -31,6 +32,9 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-4-register-a-new-drawing-revision.md`
   summary: Limit revision length and reject invisible characters, together with the Epic 2 text-length rule.
   evidence: low. A revision with a zero-width character counts as new and sets the mark.
+  closed_by: `.docs/implementation-artifacts/spec-2-2-apply-the-fixed-norwegian-template.md`
 - source_spec: `.docs/implementation-artifacts/spec-2-1-generate-and-download-a-supplier-file.md`
   summary: Reject or remove control characters in job text (openpyxl refuses them), together with the Story 2.2 text rules.
   evidence: medium. A pasted `\x0b` in a comment makes every export for that supplier fail with nothing stored.
+  closed_by: `.docs/implementation-artifacts/spec-2-2-apply-the-fixed-norwegian-template.md`
+  closure_note: Only new input is checked («Ny jobb», «Ny revisjon», and the comment rule ready for when comments are stored). Jobs stored before Story 2.2 are not cleaned: such a database needs `uv run pts-reset`, and until then an export of a job holding such a character fails with nothing stored.

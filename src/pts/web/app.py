@@ -129,7 +129,7 @@ def _new_job_page(request: Request, values: dict[str, str], errors: dict[str, st
             "is_supplier": spec.type is FieldType.SUPPLIER,
             "hint": DATE_HINT if spec.type is FieldType.DATE else None,
             "value": values.get(spec.key, ""),
-            "error": field_error(errors[spec.key], spec.label) if spec.key in errors else None,
+            "error": field_error(errors[spec.key], spec) if spec.key in errors else None,
         }
         for spec in NEW_JOB_FIELDS
     ]
@@ -209,7 +209,7 @@ def _revision_page(
     request: Request, detail: JobDetail, value: str, error_code: str | None
 ) -> HTMLResponse:
     # The error names the job field «Revisjon», not the input label «Ny revisjon».
-    label = FIELDS_BY_KEY["revision"].label
+    spec = FIELDS_BY_KEY["revision"]
     return render(
         request,
         "job_revision.html",
@@ -222,7 +222,7 @@ def _revision_page(
         current_revision=detail.values["revision"],
         field_label=NEW_REVISION_LABEL,
         value=value,
-        error=field_error(error_code, label) if error_code else None,
+        error=field_error(error_code, spec) if error_code else None,
         not_saved=REVISION_NOT_SAVED,
         save_label=SAVE_REVISION,
         cancel_label=CANCEL,

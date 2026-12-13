@@ -108,7 +108,7 @@ def test_fr7_sheet_and_headers(sessions, settings):
     add_job(sessions)
     result = generate(sessions, settings)
     workbook = load_workbook(settings.export_dir / f"{result.export_id}.xlsx")
-    assert workbook.sheetnames == ["Jobber"]
+    assert workbook.sheetnames == ["Instruksjoner", "Jobber", "Lister"]
     header, _ = read_file(settings, result.export_id)
     assert [cell.value for cell in header] == [
         "Eksport-ID",

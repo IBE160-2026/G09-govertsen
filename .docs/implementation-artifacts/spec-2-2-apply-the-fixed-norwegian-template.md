@@ -2,11 +2,11 @@
 title: 'Story 2.2: Apply the fixed Norwegian template'
 type: 'feature'
 created: '2026-12-13'
-status: 'draft'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-2-context.md']
-baseline_commit: ''
+baseline_commit: '0a8f7dc827f8991be6a2eba61ab122e08bb637bd'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -53,10 +53,10 @@ baseline_commit: ''
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] excel: template, validation, highlighting, instructions -- FR-7, FR-9, NFR-10, AD-10
-- [ ] domain: date range, length limits, character rules, error codes -- deferred items
-- [ ] web: Norwegian field error texts for the new codes
-- [ ] tests: one per matrix row; file tests open the generated workbook with openpyxl and check sheets, protection, fills, locked flags, validations (type, operator, list source) and conditional formatting rules; a test that the stored export rows are unchanged by the styling
+- [x] excel: template, validation, highlighting, instructions -- FR-7, FR-9, NFR-10, AD-10
+- [x] domain: date range, length limits, character rules, error codes -- deferred items
+- [x] web: Norwegian field error texts for the new codes
+- [x] tests: one per matrix row; file tests open the generated workbook with openpyxl and check sheets, protection, fills, locked flags, validations (type, operator, list source) and conditional formatting rules; a test that the stored export rows are unchanged by the styling
 
 **Acceptance Criteria:**
 - Given a generated file opened in Excel or LibreOffice, when the supplier fills in a stage date, a weight and Stoppet, then the dropdowns, checks and highlighting work as in FR-9.
@@ -77,6 +77,39 @@ baseline_commit: ''
 
 ## Implementation Notes
 
+- The file's date check uses `between` DATE(2000,1,1) and DATE(2099,12,31), the same `MIN_DATE`/`MAX_DATE` as the domain (Design Notes), rather than the draft's `greaterThan` 2000-01-01; so 01.01.2000 itself is accepted and dates after 2099 are refused in the file too.
+- The draft set `error_style`, which openpyxl ignores; the writer sets `errorStyle="stop"`, checked in the XML.
+- Dropdown sources are `'Lister'!$A$2:$A$3` and `'Lister'!$B$2:$B$5` (openpyxl quotes the sheet name; valid in Excel).
+- Protection on «Jobber»: no password; inserting/deleting rows and columns and formatting cells stay refused; resizing rows and columns is allowed. Only data rows 2..n in J–T are unlocked.
+- Text cells (TEXT and supplier columns) get number format `@`, so Rom «0101» and typed comments stay text.
+- New input rules: `Field.max_length` and `Field.visible_only` in the registry; `text_error` and `date_error` in `domain/fields.py`, used by `validate_new_job` and `register_revision`. Codes `date_out_of_range`, `too_long`, `control_character`, `invisible_character`. Leading/trailing whitespace controls (tab, newline) are trimmed before the check, so only inner ones are refused. `field_error` now takes the registry `Field` so a message can name the limit.
+- `write_sheet` was replaced by `write_table` + `workbook_bytes`; supplier-file texts live in `pts/excel/texts.py`.
+- Deferred work: three entries closed (the Story 1.2 entry covers both the date range and the text length).
+- Review fixes: `normalize_text` applies NFC, turns `\r\n` and a lone `\r` into `\n` (a lone CR would come back as LF from the XML anyway), and treats text of only spaces and invisible characters as empty. The comment (`multi_line`) may hold tab and line breaks; other text fields may not. Refused everywhere: other Cc, Cs, U+FFFE/U+FFFF. The revision also refuses U+034F, U+FE00–U+FE0F, U+115F, U+1160, U+3164 and U+2800 (`is_invisible`). `same_revision` compares after NFC.
+- Review fixes in the file: the workbook structure is locked without a password, «Lister» is `veryHidden`, conditional fills set both colours (Excel reads `bgColor`), and Kommentar has a `textLength` ≤ 1000 check.
+- The header comment and an instruction line explain «NY REVISJON»; the row highlighting and the note itself remain Story 2.3.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review 2026-12-13, three layers on the diff since `0a8f7dc`: Blind Hunter (BH), Edge Case Hunter (EC), Verification Gap (VG). Item 1 was also found by Claude when reading the implementation report.
+
+| # | Source | Location | Claim | Verdict | Route | Evidence |
+|---|--------|----------|-------|---------|-------|----------|
+| 1 | BH | `domain/fields.py` | A line break inside a comment is refused | high | patch | Alt+Enter in Excel gives one; a multi-line deviation description is normal. Only XML-illegal characters are refused now. |
+| 2 | EC | `domain/fields.py` | U+FFFE and U+FFFF pass and make the file unreadable | high | patch | Reload of a generated file fails with a parse error. |
+| 3 | BH | `excel/supplier_file.py` | Conditional fills set only `fgColor`; Excel may not show them | medium | patch | Excel reads a solid conditional fill from `bgColor`. |
+| 4 | EC | `domain/jobs.py` | A required value of only invisible characters counts as filled | low | patch | Treated as empty now. |
+| 5 | BH, EC | `domain/fields.py` | Some invisible characters outside Cf pass in a revision; no NFC | low | patch | Listed blank characters refused; text NFC-normalised. |
+| 6 | BH | `excel/supplier_file.py` | Workbook structure not protected; «Lister» only hidden | low | patch | A renamed «Jobber» breaks import (F2); `lockStructure` and `veryHidden`. |
+| 7 | BH | `excel/supplier_file.py` | No length check on the comment column | low | patch | The import would reject what the file allowed. |
+| 8 | VG, BH | `tests/excel` | Allowed resizing is not asserted | low | patch | Removing the two lines passed every test. |
+| 9 | BH | `tests/` | Invisible characters written literally in tests | low | patch | Escapes. |
+| 10 | VG, BH, EC | `deferred-work.md` | Control-character item closed too broadly | low | patch | Note narrowed: jobs stored earlier need `pts-reset`; such an export fails with nothing stored. |
+| 11 | EC | file date check | The frozen matrix says «after 01.01.2000»; the code accepts 01.01.2000–31.12.2099 | low | bad_spec | The Design Notes ask the file to match PTS; one day of difference at the lower edge. Named in the pull request. |
+| 12 | BH | `excel/texts.py` | Instructions mention NY REVISJON before Story 2.3 marks rows | low | reject | Story 2.3 is next; no file reaches a supplier before it. |
+| 13 | BH | `excel/supplier_file.py` | No test for a file with no rows | false | reject | An export with no open jobs is never created (Story 2.1, NO_JOBS). |
+| 14 | BH | `web/texts.py` | The date range message does not name the field | low | reject | The wording is fixed in the approved matrix; it shows next to the field. |
+| 15 | BH | `domain/fields.py` | Zero-width characters allowed in a drawing number | low | reject | Not compared like a revision; an invisible-only value is now empty (item 4). |
+| 16 | BH | `sprint-status.yaml` | Status mismatch with the spec | false | reject | Step 5 sets `review`. |
