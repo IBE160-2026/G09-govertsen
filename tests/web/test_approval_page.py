@@ -56,7 +56,8 @@ def test_the_button_and_dialog(client):
     assert html.index('id="decision"') > html.index('id="unchanged"')  # at the bottom
     assert "Godkjenne importen?" in html and "3 rader importeres ikke." in html
     assert re.search(r"data-closes autofocus>Avbryt<", html)
-    assert html.count("autofocus") == 1  # nothing outside the dialog is pre-focused
+    # The only autofocus is Avbryt in each of the two dialogs: nothing else is pre-focused.
+    assert html.count("autofocus") == html.count("data-closes autofocus") == 2
     assert re.search(r'data-opens="approve-dialog" disabled>', html)  # until the script runs
     assert "<noscript>" in html
     assert "/static/decision.js?v=" in html
@@ -118,7 +119,7 @@ def test_a_failure_half_way_is_logged_and_saves_nothing(client, monkeypatch, cap
     response = approve(client, url, seen)
     assert response.status_code == 500 and ALERT in response.text
     assert "Godkjenningen mislyktes. Ingenting er lagret." in response.text
-    assert "could not be approved" in caplog.text
+    assert "could not be decided" in caplog.text
     assert "valid.xlsx" in client.get("/importer").text  # still pending
 
 
@@ -153,3 +154,52 @@ def test_unknown_imports_are_not_found(client):
     assert approve(client, "/importer/999", "x").status_code == 404
     assert client.get("/importer/999/vedtak").status_code == 404
     assert client.get(f"/importer/{2**63}/vedtak").status_code == 404
+
+
+def reject(client, url):
+    return client.post(f"{url}/avvis", follow_redirects=False)
+
+
+def test_rejecting_changes_nothing_and_cannot_be_decided_again(client):
+    url = upload(client)
+    seen = fingerprint(client.get(url).text)
+    jobs_before = client.get("/jobber/PTS-0001").text
+    response = reject(client, url)
+    assert (response.status_code, response.headers["location"]) == (303, f"{url}/vedtak")
+    html = client.get(f"{url}/vedtak").text
+    assert "Importen er avvist" in html and "Ingenting er endret i PTS." in html
+    assert client.get("/jobber/PTS-0001").text == jobs_before
+    for again in (reject(client, url), approve(client, url, seen)):
+        assert again.headers["location"] == f"{url}/vedtak"
+    assert upload(client) != url  # the same export can be uploaded again
+
+
+def test_an_older_export_can_be_rejected(client, app, settings):
+    url = upload(client)
+    new_export(app, settings)
+    html = client.get(url).text
+    assert 'id="reject-dialog"' in html and "Ja, avvis" in html
+    assert 'data-opens="reject-dialog"' in html and f'action="{url}/avvis"' in html
+    assert reject(client, url).status_code == 303
+
+
+def test_a_failed_rejection_keeps_the_import_pending(client, monkeypatch):
+    url = upload(client)
+
+    real = imports_module._log_decision
+
+    def fail(session, *args):  # after the log entry is written, before the commit
+        real(session, *args)
+        session.flush()
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(imports_module, "_log_decision", fail)
+    response = reject(client, url)
+    assert response.status_code == 500 and ALERT in response.text
+    assert "Avvisningen mislyktes. Ingenting er lagret." in response.text
+    assert "valid.xlsx" in client.get("/importer").text
+    assert client.get(f"{url}/vedtak").status_code == 404  # no log entry was left
+
+
+def test_rejecting_an_unknown_import_is_not_found(client):
+    assert reject(client, "/importer/999").status_code == 404

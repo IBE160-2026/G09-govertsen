@@ -30,6 +30,7 @@ from pts.services.imports import (
     approve_import,
     get_change_view,
     receive_upload,
+    reject_import,
 )
 from pts.services.jobs import register_new_revision
 from pts.services.seed import ALFA, DEMO_TODAY, init_database, reset_database
@@ -377,3 +378,19 @@ def test_an_import_with_every_row_rejected_can_be_approved(sessions, settings, x
     assert (entry.changed_count, entry.rejected_count) == (0, 1)
     # A rejected row naming an existing job still carries its labels.
     assert snapshot_of(sessions)["rows"][0]["labels"]["drawing_number"] == "DEMO-1004"
+
+
+def test_fr21_a_rejection_is_logged_and_changes_no_job(sessions, settings):
+    import_id = upload(sessions, settings, "delay.xlsx")
+    before, entries = job_values(sessions), len(history(sessions))
+    view = seen(sessions, import_id).view
+    with sessions() as session:
+        reject_import(session, import_id, CLOCK, USER)
+    assert job_values(sessions) == before and len(history(sessions)) == entries
+    (entry,) = log(sessions)
+    assert (entry.result, entry.user, entry.decided_at) == ("rejected", USER, NOW)
+    assert entry.changed_count == 0
+    assert (entry.rejected_count, entry.warning_count) == (view.rejected_count, view.warning_count)
+    assert snapshot_of(sessions)["counts"]["changed"] == view.changed_count > 0
+    with sessions() as session:
+        assert session.get(PendingImport, import_id).state == "rejected"

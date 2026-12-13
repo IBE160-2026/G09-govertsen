@@ -12,6 +12,11 @@ Stories merged without a browser check (owner's permission for the evening of 20
 - [ ] Open a job that changed: the history shows the import with old and new value.
 - [ ] Reset, upload `valid.xlsx`, make a new supplier file for Leverandør Alfa, then open the import: F5 is shown and the button is disabled.
 
+## Story 4.3: reject
+
+- [ ] *Avvis import* stands beside *Godkjenn import*; its dialog opens with focus on *Avbryt*.
+- [ ] Confirm: «… er avvist»; no job has changed; the same file can be uploaded again.
+
 ## Choices marked for your approval
 
-- None yet.
+- Story 4.3: the import log counts 0 changed jobs for a rejected import.

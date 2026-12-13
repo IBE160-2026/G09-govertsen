@@ -133,29 +133,33 @@
 </section>
 {% endif %}
 <section class="section decision" id="decision">
-  {% if approve.problems %}
+  {% if problems %}
   <ul class="alert" id="approve-problems">
-    {% for problem in approve.problems %}
+    {% for problem in problems %}
     <li>{{ problem }}</li>
     {% endfor %}
   </ul>
   {% endif %}
   <div class="form-actions">
-    <button class="button button-primary" type="button" data-opens="approve-dialog" disabled{% if approve.problems %} aria-describedby="approve-problems"{% endif %}>{{ approve.button }}</button>
-    <noscript><span class="hint">{{ approve.needs_script }}</span></noscript>
+    {% for d in decisions %}
+    <button class="button{% if d.primary %} button-primary{% endif %}" type="button" data-opens="{{ d.id }}-dialog" disabled{% if d.blocked %} aria-describedby="approve-problems"{% endif %}>{{ d.button }}</button>
+    {% endfor %}
+    <noscript><span class="hint">{{ needs_script }}</span></noscript>
   </div>
-  {% if not approve.problems %}
-  <dialog class="card dialog" id="approve-dialog" aria-labelledby="approve-question" aria-describedby="approve-effect">
-    <h2 id="approve-question">{{ approve.question }}</h2>
-    <p id="approve-effect">{{ approve.effect }}</p>
-    <form method="post" action="{{ approve.action }}">
-      <input type="hidden" name="fingerprint" value="{{ approve.fingerprint }}">
+  {% for d in decisions if not d.blocked %}
+  <dialog class="card dialog" id="{{ d.id }}-dialog" aria-labelledby="{{ d.id }}-question" aria-describedby="{{ d.id }}-effect">
+    <h2 id="{{ d.id }}-question">{{ d.question }}</h2>
+    <p id="{{ d.id }}-effect">{{ d.effect }}</p>
+    <form method="post" action="{{ d.action }}">
+      {% if d.fingerprint %}
+      <input type="hidden" name="fingerprint" value="{{ d.fingerprint }}">
+      {% endif %}
       <div class="form-actions">
-        <button class="button" type="button" data-closes autofocus>{{ approve.cancel }}</button>
-        <button class="button button-primary" type="submit">{{ approve.confirm }}</button>
+        <button class="button" type="button" data-closes autofocus>{{ cancel_label }}</button>
+        <button class="button{% if d.primary %} button-primary{% endif %}" type="submit">{{ d.confirm }}</button>
       </div>
     </form>
   </dialog>
-  {% endif %}
+  {% endfor %}
 </section>
 {% endblock %}

@@ -318,4 +318,13 @@ def rows_text(count: int) -> str:
     return "1 rad" if count == 1 else f"{count} rader"
 
 
-NEEDS_SCRIPT = "Godkjenning krever at JavaScript er slått på."
+NEEDS_SCRIPT = "Godkjenning og avvisning krever at JavaScript er slått på."
+
+# Rejection (Story 4.3)
+REJECT_BUTTON = "Avvis import"
+REJECT_QUESTION = "Avvise importen?"
+REJECT_EFFECT = "Ingen jobber endres. Importen kan ikke godkjennes etterpå."
+REJECT_CONFIRM = "Ja, avvis"
+REJECTED_TITLE = "Importen er avvist"
+REJECTED_STATUS = "«{file_name}» fra {supplier} er avvist. Ingenting er endret i PTS."
+REJECTION_FAILED = "Avvisningen mislyktes. Ingenting er lagret. Prøv igjen."

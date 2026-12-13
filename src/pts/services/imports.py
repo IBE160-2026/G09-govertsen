@@ -6,7 +6,7 @@ passes them becomes a pending import: the file in the upload folder and its type
 cells in the database, stored in one transaction (AD-2). Job data and exports are only
 read. `evaluate_pending_import` compares an import's rows with its export and the current
 jobs (Story 3.3), and `get_change_view` turns that into the change view (Story 3.4); both
-only read. `approve_import` applies a pending import (Story 4.1); rejection comes in 4.3.
+only read. `approve_import` applies a pending import and `reject_import` rejects it.
 """
 
 import json
@@ -25,6 +25,7 @@ from pts.clock import Clock
 from pts.db.tables import (
     APPROVED,
     PENDING,
+    REJECTED,
     Export,
     ExportRow,
     ImportCell,
@@ -416,21 +417,8 @@ def approve_import(
     state are written. Raises AppError(UNKNOWN_IMPORT), AppError(IMPORT_DECIDED),
     FileRejected (F5) or AppError(IMPORT_CHANGED); any other error also rolls back.
     """
-    if not 0 < import_id <= MAX_ID:
-        raise AppError(UNKNOWN_IMPORT)
     with session.begin():
-        # The UPDATE comes first, so the write lock is held before anything is read and a
-        # second decision waits, then finds the import decided.
-        claimed = session.execute(
-            update(PendingImport)
-            .where(PendingImport.id == import_id, PendingImport.state == PENDING)
-            .values(state=PENDING)
-        ).rowcount
-        if not claimed:
-            known = session.get(PendingImport, import_id) is not None
-            raise AppError(IMPORT_DECIDED if known else UNKNOWN_IMPORT)
-        pending = session.get(PendingImport, import_id)
-        supplier_name = session.get(Supplier, pending.supplier_id).name
+        pending, supplier_name = _claim_pending(session, import_id)
         evaluation = evaluate_pending_import(session, import_id)
         problems = check_export(
             pending.export_id,
@@ -443,7 +431,6 @@ def approve_import(
         if fingerprint(evaluation) != seen_fingerprint:
             raise AppError(IMPORT_CHANGED)
 
-        view = build_change_view(evaluation)
         matched = [row for row in evaluation.rows if row.matched]
         jobs = {
             job.job_id: job
@@ -451,23 +438,9 @@ def approve_import(
                 select(Job).where(Job.job_id.in_({row.job_id for row in matched}))
             )
         }
-        # Every row that names an existing job is labelled, also a rejected one.
-        labels = {
-            job_id: {"drawing_number": drawing_number, "revision": revision}
-            for job_id, drawing_number, revision in session.execute(
-                select(Job.job_id, Job.drawing_number, Job.revision).where(
-                    Job.job_id.in_({row.job_id for row in evaluation.rows} - {None})
-                )
-            )
-        }
-        counts = {
-            "changed": view.changed_count,
-            "unchanged": view.unchanged_count,
-            "rejected": view.rejected_count,
-            "warnings": view.warning_count,
-        }
         now = clock.now()
-        kept = json.dumps(snapshot(evaluation, labels, counts), ensure_ascii=False)
+        # The log is written first, so its snapshot shows the jobs as they were decided on.
+        _log_decision(session, pending, supplier_name, evaluation, APPROVED, user, now)
         for row in matched:
             job = jobs[row.job_id]
             decision = approved_row_flag_decision(
@@ -475,23 +448,83 @@ def approve_import(
             )
             job.revision_mismatch_flag = apply_flag_decision(decision, job.revision_mismatch_flag)
             change_job(session, row.job_id, row.writes, IMPORT, import_id, user, now)
-        session.add(
-            ImportLog(
-                import_id=import_id,
-                decided_at=now,
-                user=user,
-                result=APPROVED,
-                file_name=pending.file_name,
-                export_id=pending.export_id,
-                supplier_name=supplier_name,
-                uploaded_at=pending.uploaded_at,
-                changed_count=view.changed_count,
-                rejected_count=view.rejected_count,
-                warning_count=view.warning_count,
-                snapshot=kept,
+        pending.state = APPROVED
+
+
+def reject_import(session: Session, import_id: int, clock: Clock, user: str) -> None:
+    """Reject a pending import in one transaction; no job changes (FR-18, AD-4).
+
+    No F5 and no fingerprint check, so an import from an older export can be rejected.
+    Raises AppError(UNKNOWN_IMPORT) or AppError(IMPORT_DECIDED).
+    """
+    with session.begin():
+        pending, supplier_name = _claim_pending(session, import_id)
+        evaluation = evaluate_pending_import(session, import_id)
+        _log_decision(session, pending, supplier_name, evaluation, REJECTED, user, clock.now())
+        pending.state = REJECTED
+
+
+def _claim_pending(session: Session, import_id: int) -> tuple[PendingImport, str]:
+    """The pending import and its supplier's name, with the write lock held."""
+    if not 0 < import_id <= MAX_ID:
+        raise AppError(UNKNOWN_IMPORT)
+    # The UPDATE comes first, so the write lock is held before anything is read and a
+    # second decision waits, then finds the import decided.
+    claimed = session.execute(
+        update(PendingImport)
+        .where(PendingImport.id == import_id, PendingImport.state == PENDING)
+        .values(state=PENDING)
+    ).rowcount
+    if not claimed:
+        known = session.get(PendingImport, import_id) is not None
+        raise AppError(IMPORT_DECIDED if known else UNKNOWN_IMPORT)
+    pending = session.get(PendingImport, import_id)
+    supplier_name = session.get(Supplier, pending.supplier_id).name
+    return pending, supplier_name
+
+
+def _log_decision(
+    session: Session,
+    pending: PendingImport,
+    supplier_name: str,
+    evaluation: ImportEvaluation,
+    result: str,
+    user: str,
+    time: datetime,
+) -> None:
+    """The one log entry of a decision, with its self-contained snapshot (FR-21, AD-3)."""
+    view = build_change_view(evaluation)
+    # Every row that names an existing job is labelled, also a rejected one.
+    labels = {
+        job_id: {"drawing_number": drawing_number, "revision": revision}
+        for job_id, drawing_number, revision in session.execute(
+            select(Job.job_id, Job.drawing_number, Job.revision).where(
+                Job.job_id.in_({row.job_id for row in evaluation.rows} - {None})
             )
         )
-        pending.state = APPROVED
+    }
+    counts = {
+        "changed": view.changed_count,
+        "unchanged": view.unchanged_count,
+        "rejected": view.rejected_count,
+        "warnings": view.warning_count,
+    }
+    session.add(
+        ImportLog(
+            import_id=pending.id,
+            decided_at=time,
+            user=user,
+            result=result,
+            file_name=pending.file_name,
+            export_id=pending.export_id,
+            supplier_name=supplier_name,
+            uploaded_at=pending.uploaded_at,
+            changed_count=view.changed_count if result == APPROVED else 0,
+            rejected_count=view.rejected_count,
+            warning_count=view.warning_count,
+            snapshot=json.dumps(snapshot(evaluation, labels, counts), ensure_ascii=False),
+        )
+    )
 
 
 _FILE_TYPES = {spec.key: spec.type for spec in FILE_FIELDS}
