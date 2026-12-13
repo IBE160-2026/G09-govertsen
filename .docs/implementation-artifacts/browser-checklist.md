@@ -63,7 +63,13 @@ Stories merged without a browser check (owner's permission for the evening of 20
 - [ ] Keyboard only: go through each screen and both dialogs.
 - [ ] F12, Lighthouse, Accessibility on each screen; note findings. See `accessibility-check.md`.
 
+## Story 9.2: suppliers
+
+- [ ] On *Leverandører*: add a supplier, rename one, try a name that exists.
+
 ## Choices marked for your approval
+
+- Story 9.2: supplier names are unique ignoring case, one line, at most 100 characters.
 
 - Story 6.3: the counts follow the other filters.
 

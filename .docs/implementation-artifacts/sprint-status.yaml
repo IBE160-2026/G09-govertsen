@@ -91,9 +91,9 @@ development_status:
   8-2-create-the-jobs-from-the-preview: backlog
   epic-8-retrospective: optional
 
-  epic-9: backlog
+  epic-9: in-progress
   9-1-close-and-reopen-a-job: backlog
-  9-2-create-and-rename-suppliers: backlog
+  9-2-create-and-rename-suppliers: in-progress
   epic-9-retrospective: optional
 
   epic-10: backlog

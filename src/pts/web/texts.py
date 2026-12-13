@@ -437,3 +437,20 @@ CARD_NEXT = {
 }
 BACK_TO_OVERVIEW = "Til Oversikt"
 DATES_OF_TOTAL = "{count} av {total} datoer"
+
+# Suppliers (FR-4)
+NEW_SUPPLIER_TITLE = "Ny leverandør"
+SUPPLIER_NAME_LABEL = "Navn"
+ADD_SUPPLIER = "Legg til leverandør"
+RENAME_SUPPLIER = "Endre navn"
+RENAME_SUPPLIER_FOR = "Endre navn på {supplier}"
+RENAME_SUPPLIER_TITLE = "Endre navn på {supplier}"
+SUPPLIER_CREATED = "Leverandøren er lagt til."
+SUPPLIER_RENAMED = "Navnet er endret."
+SUPPLIER_NOT_SAVED = "Leverandøren ble ikke lagret."
+SUPPLIER_NAME_ERRORS = {
+    "required": "Navn må fylles ut.",
+    "too_long": "Navnet kan ha høyst 100 tegn.",
+    "bad_characters": "Navnet har tegn som ikke kan brukes. Skriv det på én linje.",
+    "duplicate": "Det finnes allerede en leverandør med dette navnet.",
+}
