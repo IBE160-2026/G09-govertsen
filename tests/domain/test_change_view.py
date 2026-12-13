@@ -3,16 +3,17 @@
 from datetime import date
 from decimal import Decimal
 
-from pts.domain.change_view import ChangeView, JobChanges, build_change_view
+from pts.domain.change_view import ChangeView, JobChanges, RejectedRow, build_change_view
 from pts.domain.comparison import ImportEvaluation, Match, RowEvaluation, Write
+from pts.domain.row_rules import RuleResult
 
 WELDED = Write("welded", None, date(2026, 11, 24))
 WEIGHT = Write("weight", None, Decimal("64.5"))
 PAINTED = Write("painted", None, date(2026, 11, 25))
 
 
-def row(number: int, job_id: str | None, *writes: Write, match: Match = Match.MATCHED):
-    return RowEvaluation(number, job_id, match, writes=tuple(writes))
+def row(number, job_id, *writes: Write, match: Match = Match.MATCHED, rejections=()):
+    return RowEvaluation(number, job_id, match, writes=tuple(writes), rejections=rejections)
 
 
 def test_fr15a_changed_and_unchanged_jobs_in_file_order():
@@ -51,36 +52,33 @@ def test_ad14_a_job_is_changed_only_by_its_write_list():
     assert view.changed == () and view.unchanged == ("PTS-0001",)
 
 
-def test_unmatched_rows_are_not_counted_or_listed_until_story_3_5():
+def test_fr13_rejected_rows_are_listed_and_their_jobs_counted_nowhere():
+    unknown = RuleResult("R6", "unknown_job")
+    duplicate = RuleResult("R7", "duplicate_job_id", {"rows": (3, 5)})
     evaluation = ImportEvaluation(
         (
-            row(2, "PTS-0099", match=Match.UNKNOWN_JOB),
-            row(3, None, match=Match.UNKNOWN_JOB),
-            row(4, "PTS-0007", match=Match.OTHER_SUPPLIER),
-            row(5, "PTS-0009", match=Match.NOT_IN_EXPORT),
-            row(6, "PTS-0001", WELDED),
+            row(2, "PTS-0099", match=Match.UNKNOWN_JOB, rejections=(unknown,)),
+            row(3, "PTS-0002", rejections=(duplicate,)),
+            row(4, "PTS-0001", WELDED),
+            row(5, "PTS-0002", rejections=(duplicate,)),
         )
     )
     view = build_change_view(evaluation)
     assert view.changed == (JobChanges("PTS-0001", (WELDED,)),)
     assert view.unchanged == ()
-    assert view.rejected_count == 0
-
-
-def test_a_job_counts_once_even_in_two_rows():
-    view = build_change_view(
-        ImportEvaluation(
-            (
-                row(2, "PTS-0001"),
-                row(3, "PTS-0002"),
-                row(4, "PTS-0001", WELDED),
-                row(5, "PTS-0002"),
-            )
-        )
+    assert view.rejected == (
+        RejectedRow(2, "PTS-0099", (unknown,)),
+        RejectedRow(3, "PTS-0002", (duplicate,)),
+        RejectedRow(5, "PTS-0002", (duplicate,)),
     )
-    assert view.changed == (JobChanges("PTS-0001", (WELDED,)),)
-    assert view.unchanged == ("PTS-0002",)
-    assert view.changed_count + view.unchanged_count == 2
+    assert view.rejected_count == 3
+
+
+def test_the_row_number_is_needed_only_when_the_job_id_does_not_tell_the_row():
+    unknown = RuleResult("R6", "unknown_job")
+    assert not RejectedRow(2, "PTS-0099", (unknown,)).needs_row_number
+    assert RejectedRow(2, None, (unknown,)).needs_row_number
+    assert RejectedRow(2, "PTS-0001", (RuleResult("R7", "duplicate_job_id"),)).needs_row_number
 
 
 def test_empty_evaluation_gives_an_empty_view():

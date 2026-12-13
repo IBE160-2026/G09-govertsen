@@ -4,7 +4,7 @@
 
 ## Goal
 
-The planner uploads a supplier file that came back and sees exactly what would change before anything reaches job data. PTS reads the file safely and rejects the whole file under file checks F1–F5. A valid file becomes a pending import. Its rows are compared with the stored export (E) and the current job (D), and rows that break a rule are rejected (R1, R2, R5–R8). Rows with risks get warnings (W8, W10, W11). The result is one change view per pending import, computed live and never stored while pending. Job data never changes in this epic. Approval and rejection are Epic 4, which applies the write list this epic computes. Each rule gets its example file in `testdata/`, produced from the seeded exports.
+The planner uploads a supplier file that came back and sees exactly what would change before anything reaches job data. PTS reads the file safely and rejects the whole file under file checks F1–F5. A valid file becomes a pending import. Its rows are compared with the stored export (E) and the current job (D), and rows that break a rule are rejected (R1, R2, R5–R9). Rows with risks get warnings (W8, W10, W11). The result is one change view per pending import, computed live and never stored while pending. Job data never changes in this epic. Approval and rejection are Epic 4, which applies the write list this epic computes. Each rule gets its example file in `testdata/`, produced from the seeded exports.
 
 ## Stories
 
@@ -40,10 +40,11 @@ The planner uploads a supplier file that came back and sees exactly what would c
 - **R6:** the Job ID does not exist in PTS, the job belongs to another supplier than the export, or the job was not in the export. This last case covers a job created or moved to the supplier later. A supplier change made after upload also makes the job's rows fail R6.
 - **R7:** the same Job ID appears more than once. All rows with that ID are rejected.
 - **R8:** the weight is not empty and not a number greater than 0. Text, zero and negative numbers are rejected. Only a numeric cell counts as a number, so a number stored as text fails, and so does a formula.
+- **R9:** the comment cannot be stored: over 1000 characters, control characters other than tab and line break, or not text (error value, date, boolean). A number is read as text.
 
 **Evaluating the rules:**
 - All broken rules of a row are listed, not just the first.
-- R1, R2, R5 and R8 are evaluated on the file row.
+- R1, R2, R5, R8 and R9 are evaluated on the file row.
 - Each rejected row shows the Job ID, the rule ID and a Norwegian message, for example «R2: Stoppet er Ja, men årsak til stopp mangler».
 - An empty stage date means not completed. An empty expected date or weight means not given. An empty *Stoppet* means *Nei*.
 
@@ -91,6 +92,7 @@ Values are compared after normalization:
 | `invalid-stopped.xlsx` | R1, R2 |
 | `invalid-date.xlsx` | one row R5, one valid text date accepted |
 | `invalid-weight.xlsx` | text, zero and negative rejected (R8), one decimal accepted |
+| `invalid-comment.xlsx` | one row R9, one valid comment accepted |
 | `unknown-job.xlsx` | R6 |
 | `duplicate-job-id.xlsx` | both rows R7 |
 | `revision-mismatch.xlsx` | W8 |
@@ -107,7 +109,7 @@ Values are compared after normalization:
   - The change view is one domain structure rendered by one template, reused later for the log snapshot.
   - *Changed jobs* are jobs with a non-empty write list. *Warnings* is the number of warning results.
 - **One write list (AD-14):** one domain function returns, for each row, the FR-15a case per field and the exact `(field, old, new)` list, FR-30 included. View, counts, and later the fingerprint, approval and history, use only this list.
-- **Pure domain (AD-1):** F5, R1, R2, R5–R8, W8, W10, W11, the FR-30 and closed-job effects live only in `pts/domain`. It imports no web, db or Excel library. Rules return results and do not raise.
+- **Pure domain (AD-1):** F5, R1, R2, R5–R9, W8, W10, W11, the FR-30 and closed-job effects live only in `pts/domain`. It imports no web, db or Excel library. Rules return results and do not raise.
 - **Results are codes (AD-8):** a rule result is a rule ID plus named values. Norwegian texts live only in the `pts/web` catalogue.
 - **Registry and normalization (AD-6, AD-13):**
   - The parser reads sheet `Jobber` and finds columns by header name from `FILE_FIELDS` labels.

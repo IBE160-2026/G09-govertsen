@@ -4,6 +4,7 @@ The labels of stored choice values and of yes/no (`CHOICE_LABELS`, `YES_NO_LABEL
 in `pts/domain/fields.py`, because the supplier file and the screens share them.
 """
 
+from pts.domain import row_rules
 from pts.domain.fields import (
     CONTROL_CHARACTER,
     DATE_OUT_OF_RANGE,
@@ -163,10 +164,47 @@ FIELD_COLUMN = "Felt"
 PTS_VALUE_COLUMN = "I PTS nå"
 FILE_VALUE_COLUMN = "I fila"
 NO_REJECTED_ROWS = "Ingen avviste rader."
+REJECTED_ROWS_NOTE = "Disse radene importeres ikke."
+ROW_WITHOUT_JOB_ID = "Uten Jobb-ID"
+ROW_NUMBER = "(rad {number})"
 NO_WARNINGS = "Ingen advarsler."
 NO_CHANGES = "Ingen endringer."
 NO_UNCHANGED_JOBS = "Alle jobbene i fila har endringer."
 NO_COMPARED_JOBS = "Ingen jobber å vise."  # no job of the file could be compared
+NO_UNCHANGED_BESIDE_REJECTED = "Ingen jobber uten endring."
+
+# The row rules (FR-13), by rule code. The rule ID is shown beside the message (AD-8).
+ROW_PROBLEMS = {
+    row_rules.UNKNOWN_STOPPED: "Stoppet har verdien «{value}». Bruk Ja, Nei eller tom celle.",
+    row_rules.UNKNOWN_STOP_REASON: (
+        "Årsak til stopp har verdien «{value}». Tillatte verdier er {allowed}."
+    ),
+    row_rules.MISSING_STOP_REASON: "Stoppet er Ja, men årsak til stopp mangler.",
+    row_rules.MISSING_OTHER_COMMENT: "Årsak til stopp er Annet, men kommentaren mangler.",
+    row_rules.INVALID_STAGE_DATE: (
+        "{label} har verdien «{value}», som ikke er en gyldig dato. Bruk dd.mm.åååå, år 2000–2099."
+    ),
+    row_rules.NO_JOB_ID: "Raden har ingen lesbar Jobb-ID.",
+    row_rules.UNKNOWN_JOB: "Jobben finnes ikke i PTS.",
+    row_rules.OTHER_SUPPLIER: "Jobben tilhører ikke {supplier}.",
+    row_rules.NOT_IN_EXPORT: "Jobben var ikke med i eksporten som fila kommer fra.",
+    row_rules.DUPLICATE_JOB_ID: "Jobb-ID står på flere rader (rad {rows}).",
+    row_rules.WEIGHT_NOT_POSITIVE: "Vekt (kg) er {value}. Den må være større enn 0.",
+    row_rules.WEIGHT_IS_TEXT: (
+        "Vekt (kg) «{value}» er lagret som tekst. Skriv et tall større enn 0."
+    ),
+    row_rules.WEIGHT_NOT_A_NUMBER: (
+        "Vekt (kg) har verdien «{value}», som ikke er et tall. Skriv et tall større enn 0."
+    ),
+    row_rules.COMMENT_TOO_LONG: "Kommentaren har {length} tegn. Maks er {max_length}.",
+    row_rules.COMMENT_CONTROL_CHARACTER: "Kommentaren inneholder ulovlige styretegn.",
+    row_rules.COMMENT_NOT_TEXT: "Kommentaren er ikke tekst («{value}»).",
+}
+
+
+def and_list(items: list[str]) -> str:
+    """«a, b og c»."""
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " og " + items[-1]
 
 
 def _counted(count: int, one: str, many: str) -> tuple[int, str]:

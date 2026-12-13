@@ -1,0 +1,111 @@
+"""NFR-6: the message of every broken row rule, and how a file value is shown in it."""
+
+from datetime import date, datetime
+from decimal import Decimal
+
+import pytest
+
+from pts.domain import row_rules
+from pts.domain.cells import EMPTY_CELL, CellKind, RawCell
+from pts.domain.row_rules import RuleResult
+from pts.web.display import row_problem, show_cell, show_file_text
+from pts.web.texts import ROW_PROBLEMS
+
+TEXT = RawCell(CellKind.TEXT, "x")
+NUMBER = RawCell(CellKind.NUMBER, Decimal("-1.5"))
+
+# One result per code, with the values the rules give it.
+MESSAGES = [
+    (
+        row_rules.UNKNOWN_STOPPED,
+        {"value": TEXT},
+        "Stoppet har verdien «x». Bruk Ja, Nei eller tom celle.",
+    ),
+    (
+        row_rules.UNKNOWN_STOP_REASON,
+        {"value": TEXT},
+        "Årsak til stopp har verdien «x». Tillatte verdier er Tegningsfeil, Mangler materiale, "
+        "Ønsker kontroll og Annet.",
+    ),
+    (row_rules.MISSING_STOP_REASON, {}, "Stoppet er Ja, men årsak til stopp mangler."),
+    (row_rules.MISSING_OTHER_COMMENT, {}, "Årsak til stopp er Annet, men kommentaren mangler."),
+    (
+        row_rules.INVALID_STAGE_DATE,
+        {"field": "welded", "value": TEXT},
+        "Sveiset har verdien «x», som ikke er en gyldig dato. Bruk dd.mm.åååå, år 2000–2099.",
+    ),
+    (row_rules.NO_JOB_ID, {}, "Raden har ingen lesbar Jobb-ID."),
+    (row_rules.UNKNOWN_JOB, {}, "Jobben finnes ikke i PTS."),
+    (
+        row_rules.OTHER_SUPPLIER,
+        {"supplier": "Leverandør Alfa"},
+        "Jobben tilhører ikke Leverandør Alfa.",
+    ),
+    (row_rules.NOT_IN_EXPORT, {}, "Jobben var ikke med i eksporten som fila kommer fra."),
+    (
+        row_rules.DUPLICATE_JOB_ID,
+        {"rows": (2, 4, 5)},
+        "Jobb-ID står på flere rader (rad 2, 4 og 5).",
+    ),
+    (
+        row_rules.WEIGHT_NOT_POSITIVE,
+        {"value": NUMBER},
+        "Vekt (kg) er -1,5. Den må være større enn 0.",
+    ),
+    (
+        row_rules.WEIGHT_IS_TEXT,
+        {"value": TEXT},
+        "Vekt (kg) «x» er lagret som tekst. Skriv et tall større enn 0.",
+    ),
+    (
+        row_rules.WEIGHT_NOT_A_NUMBER,
+        {"value": RawCell(CellKind.FORMULA, "=1+1")},
+        "Vekt (kg) har verdien «=1+1», som ikke er et tall. Skriv et tall større enn 0.",
+    ),
+    (
+        row_rules.COMMENT_TOO_LONG,
+        {"length": 1001, "max_length": 1000},
+        "Kommentaren har 1001 tegn. Maks er 1000.",
+    ),
+    (row_rules.COMMENT_CONTROL_CHARACTER, {}, "Kommentaren inneholder ulovlige styretegn."),
+    (
+        row_rules.COMMENT_NOT_TEXT,
+        {"value": RawCell(CellKind.ERROR, "#REF!")},
+        "Kommentaren er ikke tekst («#REF!»).",
+    ),
+]
+
+
+@pytest.mark.parametrize(("code", "values", "message"), MESSAGES, ids=[m[0] for m in MESSAGES])
+def test_nfr6_message_of_a_rule(code, values, message):
+    assert row_problem(RuleResult("R0", code, values)) == message
+
+
+def test_every_rule_code_has_a_message():
+    assert sorted(code for code, _, _ in MESSAGES) == sorted(ROW_PROBLEMS)
+
+
+@pytest.mark.parametrize(
+    ("cell", "shown"),
+    [
+        (EMPTY_CELL, "–"),
+        (RawCell(CellKind.BOOL, True), "SANN"),
+        (RawCell(CellKind.BOOL, False), "USANN"),
+        (RawCell(CellKind.NUMBER, Decimal("64.5")), "64,5"),
+        (RawCell(CellKind.DATE, date(2026, 11, 24)), "24.11.2026"),
+        (RawCell(CellKind.DATE, datetime(2026, 11, 24)), "24.11.2026"),
+        (RawCell(CellKind.DATE, datetime(2026, 11, 24, 8, 30)), "24.11.2026 08:30"),
+        (RawCell(CellKind.TEXT, "  neste uke "), "neste uke"),
+        (RawCell(CellKind.TEXT, "x" * 40), "x" * 40),
+        (RawCell(CellKind.TEXT, "x" * 41), "x" * 40 + "…"),
+        (RawCell(CellKind.TEXT, "Ja\u200b"), "Ja[U+200B]"),
+    ],
+    ids=lambda value: repr(value)[:40],
+)
+def test_a_file_value_as_shown_in_a_message(cell, shown):
+    assert show_cell(cell) == shown
+
+
+def test_a_job_id_from_the_file_is_shortened_and_shows_invisible_characters():
+    assert show_file_text("PTS-0001\u200b") == "PTS-0001[U+200B]"
+    assert show_file_text("P" * 500) == "P" * 40 + "…"

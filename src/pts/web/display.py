@@ -1,16 +1,22 @@
 """How values are shown on screen: dates `dd.mm.yyyy`, decimal comma, empty as `–`."""
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
+from pts.domain.cells import CellKind, RawCell
 from pts.domain.fields import (
     CHOICE_LABELS,
     FIELDS_BY_KEY,
     YES_NO_LABELS,
     FieldType,
     canonical_from_text,
+    is_invisible,
 )
-from pts.web.texts import EMPTY, OTHER_FIELD_LABELS
+from pts.domain.row_rules import RuleResult
+from pts.web.texts import EMPTY, OTHER_FIELD_LABELS, ROW_PROBLEMS, and_list
+
+# The most characters of a file value that a message repeats.
+_SHOWN_LENGTH = 40
 
 # Types of fields that can appear in history but are not in the registry.
 _OTHER_FIELD_TYPES = {"delivered_date": FieldType.DATE}
@@ -52,3 +58,44 @@ def field_label(key: str | None) -> str:
     if key in FIELDS_BY_KEY:
         return FIELDS_BY_KEY[key].label
     return OTHER_FIELD_LABELS.get(key, key)
+
+
+def show_cell(cell: RawCell) -> str:
+    """A raw file cell as the supplier sees it, shortened when long."""
+    value = cell.value
+    if cell.kind is CellKind.EMPTY:
+        return EMPTY
+    if cell.kind is CellKind.BOOL:
+        return "SANN" if value else "USANN"  # as Norwegian Excel shows it
+    if cell.kind is CellKind.NUMBER:
+        text = format(value, "f").replace(".", ",")
+    elif isinstance(value, datetime):
+        text = show_date(value) if value.time() == time(0, 0) else show_time(value)
+    elif isinstance(value, date):
+        text = show_date(value)
+    else:
+        return show_file_text(str(value).strip())
+    return _shorten(text)
+
+
+def show_file_text(text: str) -> str:
+    """Text from a file, shortened, with invisible characters written out, so that a value
+    that looks right but is not («Ja» with a zero-width space) can be told apart."""
+    return _shorten("".join(f"[U+{ord(c):04X}]" if is_invisible(c) else c for c in text))
+
+
+def _shorten(text: str) -> str:
+    return text if len(text) <= _SHOWN_LENGTH else text[:_SHOWN_LENGTH] + "…"
+
+
+def row_problem(result: RuleResult) -> str:
+    """The Norwegian message of one broken rule, without the rule ID."""
+    values = dict(result.values)
+    if "value" in values:
+        values["value"] = show_cell(values["value"])
+    if "field" in values:
+        values["label"] = field_label(values["field"])
+    if "rows" in values:
+        values["rows"] = and_list([str(number) for number in values["rows"]])
+    values["allowed"] = and_list(list(CHOICE_LABELS["stop_reason"].values()))
+    return ROW_PROBLEMS[result.code].format(**values)

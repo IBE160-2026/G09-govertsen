@@ -146,6 +146,7 @@ Every uploaded file is first checked as a whole, then every row is checked again
 6. Job ID does not exist in PTS, belongs to a different supplier, or was not in the export the file came from.
 7. **Duplicate Job ID:** the same Job ID appears more than once in the file. All rows with that Job ID are rejected.
 - **R8.** (Added in version 6. Written with its letter, because number 8 is a warning.) The weight is not empty and not a number greater than 0.
+- **R9.** (Added in version 8. Written with its letter, because number 9 is a warning.) The comment cannot be stored: it is longer than 1000 characters, holds control characters, or is not text.
 
 ### Warning (the row is imported on approval, but flagged for the user)
 
@@ -269,6 +270,12 @@ Possible later steps:
 The system should remain simple and focused: helping people make better decisions by providing the right production information at the right time, without duplicating the company's existing ERP, PDM, or quality systems.
 
 ## Change Log
+
+### Version 8 — 2026-12-13
+
+| Change | Reason |
+|---|---|
+| New row rule R9: a comment that cannot be stored rejects the row | No rule covered it, and a comment often describes a deviation, so it must not be dropped while the rest of the row is approved |
 
 ### Version 7 — 2026-12-12
 

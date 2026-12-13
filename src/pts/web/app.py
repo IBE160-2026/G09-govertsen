@@ -16,6 +16,7 @@ from starlette.datastructures import UploadFile as StarletteUploadFile
 from starlette.exceptions import HTTPException
 
 from pts.clock import Clock
+from pts.domain.change_view import ChangeView
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
 from pts.domain.jobs import NEW_JOB_FIELDS
@@ -49,7 +50,15 @@ from pts.services.jobs import (
 from pts.services.seed import init_database
 from pts.services.suppliers import list_suppliers
 from pts.settings import Settings
-from pts.web.display import field_label, show_date, show_history_value, show_time, show_value
+from pts.web.display import (
+    field_label,
+    row_problem,
+    show_date,
+    show_file_text,
+    show_history_value,
+    show_time,
+    show_value,
+)
 from pts.web.security import SECURITY_HEADERS, local_only, security_headers
 from pts.web.texts import (
     ACTIVE_STAGE_LABEL,
@@ -96,16 +105,20 @@ from pts.web.texts import (
     NO_OPEN_JOBS_MESSAGE,
     NO_PENDING_IMPORTS,
     NO_REJECTED_ROWS,
+    NO_UNCHANGED_BESIDE_REJECTED,
     NO_UNCHANGED_JOBS,
     NO_WARNINGS,
     NOTHING_STORED,
     PENDING_IMPORTS_TITLE,
     PTS_VALUE_COLUMN,
     READING_FILE,
+    REJECTED_ROWS_NOTE,
     REJECTED_ROWS_TITLE,
     REVISION_NOT_SAVED,
     REVISION_REGISTERED,
     REVISION_UNCHANGED,
+    ROW_NUMBER,
+    ROW_WITHOUT_JOB_ID,
     SAVE_REVISION,
     SEE_PENDING_IMPORT,
     SUMMARY_TITLE,
@@ -407,6 +420,13 @@ def _importer_page(
     )
 
 
+def _no_unchanged_text(view: ChangeView) -> str:
+    """Why «Ingen endring» is empty: rows are rejected, all jobs change, or none at all."""
+    if not view.changed:
+        return NO_COMPARED_JOBS
+    return NO_UNCHANGED_BESIDE_REJECTED if view.rejected else NO_UNCHANGED_JOBS
+
+
 def _change_view_page(
     request: Request, found: ImportChangeView, shown: str, uploaded: str
 ) -> HTMLResponse:
@@ -453,7 +473,15 @@ def _change_view_page(
         ],
         sections=FILTER_SECTIONS[shown],
         rejected_title=REJECTED_ROWS_TITLE,
-        rejected=[str(item) for item in view.rejected],  # texts come with Story 3.5
+        rejected_note=REJECTED_ROWS_NOTE,
+        rejected=[
+            {
+                "job_id": show_file_text(row.job_id) if row.job_id else ROW_WITHOUT_JOB_ID,
+                "row": (ROW_NUMBER.format(number=row.row_number) if row.needs_row_number else None),
+                "rules": [(result.rule, row_problem(result)) for result in row.rules],
+            }
+            for row in view.rejected
+        ],
         no_rejected=NO_REJECTED_ROWS,
         warnings_title=WARNINGS_TITLE,
         warnings=[str(item) for item in view.warnings],  # texts come with Story 3.6
@@ -478,7 +506,7 @@ def _change_view_page(
         no_changes=NO_CHANGES,
         unchanged_title=UNCHANGED_TITLE,
         unchanged=list(view.unchanged),
-        no_unchanged=NO_UNCHANGED_JOBS if view.changed else NO_COMPARED_JOBS,
+        no_unchanged=_no_unchanged_text(view),
     )
 
 

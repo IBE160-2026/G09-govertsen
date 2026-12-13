@@ -7,8 +7,8 @@ canonical values. Every field falls into one of the five FR-15a cases, and one f
 `evaluate_import`, returns the case per field and the exact write list per row. The view,
 the counts and later the approval use only that list (AD-14).
 
-The row rules (Story 3.5) and the warnings (Story 3.6) are added to `evaluate_import`
-and to `RowEvaluation`; nothing here rejects a row or warns.
+`evaluate_import` also rejects rows under the rules of `row_rules` (FR-13). A rejected row
+has no writes. The warnings (Story 3.6) are added here later; nothing warns yet.
 """
 
 from collections.abc import Mapping, Sequence
@@ -18,6 +18,7 @@ from decimal import Decimal
 from enum import IntEnum, StrEnum
 from typing import Protocol
 
+from pts.domain import row_rules
 from pts.domain.cells import EMPTY_CELL, CellKind, RawCell
 from pts.domain.fields import (
     CHOICE_LABELS,
@@ -33,6 +34,7 @@ from pts.domain.fields import (
     normalize_text,
     text_error,
 )
+from pts.domain.row_rules import RuleResult
 
 # The fields a supplier may change, in file column order (AD-6).
 EDITABLE_FIELDS: tuple[Field, ...] = tuple(
@@ -91,17 +93,22 @@ class Write:
 
 @dataclass(frozen=True)
 class RowEvaluation:
-    """One job row of the file. An unmatched row has no fields and no writes."""
+    """One job row of the file. An unmatched row has no fields; a rejected row no writes."""
 
     row_number: int  # the Excel row
     job_id: str | None  # the row's Job ID as text; None when the cell holds none
     match: Match
     fields: Mapping[str, FieldComparison] = field(default_factory=dict)
     writes: tuple[Write, ...] = ()
+    rejections: tuple[RuleResult, ...] = ()  # every broken rule, in rule order
 
     @property
     def matched(self) -> bool:
         return self.match is Match.MATCHED
+
+    @property
+    def rejected(self) -> bool:
+        return bool(self.rejections)
 
 
 @dataclass(frozen=True)
@@ -251,17 +258,44 @@ def evaluate_import(
     jobs: Mapping[str, Mapping[str, object]],
     supplier: str,
 ) -> ImportEvaluation:
-    """The case per editable field and the write list of every row (FR-15a, AD-14).
+    """The case per editable field, the broken rules and the write list of every row
+    (FR-13, FR-15a, AD-14).
 
     `export_values` maps each Job ID of the export to its canonical exported values (E).
     `jobs` maps Job IDs to the jobs' current canonical values (D), in the form of
     `export_row`, with the supplier as its name. `supplier` is the import's supplier name.
     A row whose job is unknown, belongs to another supplier or was not in the export is
-    marked and not compared. Only case 2 writes, as `(field, D, F)`.
+    marked, rejected (R6) and not compared. A Job ID in more than one row rejects all of
+    them (R7). Only case 2 of a row without a broken rule writes, as `(field, D, F)`.
     """
+    rows_by_job: dict[str, list[int]] = {}
+    for job_id, row_number in ((row_job_id(row), row.row_number) for row in rows):
+        if job_id is not None:
+            rows_by_job.setdefault(job_id, []).append(row_number)
     return ImportEvaluation(
-        tuple(_evaluate_row(row, export_values, jobs, supplier) for row in rows)
+        tuple(_evaluate_row(row, export_values, jobs, supplier, rows_by_job) for row in rows)
     )
+
+
+def _match(
+    job_id: str | None,
+    export_values: Mapping[str, Mapping[str, object]],
+    jobs: Mapping[str, Mapping[str, object]],
+    supplier: str,
+) -> tuple[Match, RuleResult | None]:
+    """Whether the row's job can be compared, and the R6 result when it cannot."""
+    R6 = row_rules.R6
+    if job_id is None:
+        return Match.UNKNOWN_JOB, RuleResult(R6, row_rules.NO_JOB_ID)
+    current = jobs.get(job_id)
+    if current is None:
+        return Match.UNKNOWN_JOB, RuleResult(R6, row_rules.UNKNOWN_JOB)
+    if current.get(SUPPLIER_KEY) != supplier:
+        values = {"supplier": supplier}
+        return Match.OTHER_SUPPLIER, RuleResult(R6, row_rules.OTHER_SUPPLIER, values)
+    if job_id not in export_values:
+        return Match.NOT_IN_EXPORT, RuleResult(R6, row_rules.NOT_IN_EXPORT)
+    return Match.MATCHED, None
 
 
 def _evaluate_row(
@@ -269,24 +303,31 @@ def _evaluate_row(
     export_values: Mapping[str, Mapping[str, object]],
     jobs: Mapping[str, Mapping[str, object]],
     supplier: str,
+    rows_by_job: Mapping[str, Sequence[int]],
 ) -> RowEvaluation:
     job_id = row_job_id(row)
-    current = jobs.get(job_id) if job_id is not None else None
-    if current is None:
-        return RowEvaluation(row.row_number, job_id, Match.UNKNOWN_JOB)
-    if current.get(SUPPLIER_KEY) != supplier:
-        return RowEvaluation(row.row_number, job_id, Match.OTHER_SUPPLIER)
-    exported = export_values.get(job_id)
-    if exported is None:
-        return RowEvaluation(row.row_number, job_id, Match.NOT_IN_EXPORT)
+    values = {
+        spec.key: normalize_file_cell(spec, row.cells.get(spec.key, EMPTY_CELL))
+        for spec in EDITABLE_FIELDS
+    }
+    match, unmatched = _match(job_id, export_values, jobs, supplier)
+    rejections = row_rules.value_rules(row.cells, values)
+    if unmatched is not None:
+        rejections.append(unmatched)
+    same_job = rows_by_job.get(job_id, ()) if job_id is not None else ()
+    if len(same_job) > 1:
+        duplicate = {"rows": tuple(same_job)}
+        rejections.append(RuleResult(row_rules.R7, row_rules.DUPLICATE_JOB_ID, duplicate))
+    rejections.sort(key=lambda result: result.rule)  # «R1» to «R9»; equal rules keep order
 
     fields: dict[str, FieldComparison] = {}
     writes: list[Write] = []
-    for spec in EDITABLE_FIELDS:
-        e, d = exported.get(spec.key), current.get(spec.key)
-        f = normalize_file_cell(spec, row.cells.get(spec.key, EMPTY_CELL))
-        case = compare_field(e, d, f)
-        fields[spec.key] = FieldComparison(case, e, d, f)
-        if case is Case.APPLIED:
-            writes.append(Write(spec.key, d, f))
-    return RowEvaluation(row.row_number, job_id, Match.MATCHED, fields, tuple(writes))
+    if match is Match.MATCHED:
+        exported, current = export_values[job_id], jobs[job_id]
+        for key, f in values.items():
+            e, d = exported.get(key), current.get(key)
+            case = compare_field(e, d, f)
+            fields[key] = FieldComparison(case, e, d, f)
+            if case is Case.APPLIED and not rejections:
+                writes.append(Write(key, d, f))
+    return RowEvaluation(row.row_number, job_id, match, fields, tuple(writes), tuple(rejections))

@@ -22,7 +22,7 @@ from pts.excel import texts as excel_texts
 from pts.excel.writer import set_cell
 from pts.services.exports import export_file_path, generate_supplier_file
 from pts.services.jobs import create_job
-from pts.services.seed import DEMO_TODAY, GAMMA, reset_database
+from pts.services.seed import ALFA, DEMO_TODAY, GAMMA, reset_database
 from pts.web.app import create_app
 
 BASE = "http://127.0.0.1:8000"
@@ -429,3 +429,105 @@ def test_speed_500_rows_validated_and_shown_under_5_seconds(app, client, setting
     ]
     assert len(change_rows(response.text)) == MAX_JOB_ROWS
     assert elapsed < 5, f"{elapsed:.2f} s"
+
+
+def rejected(html: str) -> list[str]:
+    """The text of each rejected row, with its rules."""
+    found = section(html, "rejected")
+    return [text(item) for item in re.findall(r"<li>\s*(<strong>.*?</ul>)\s*</li>", found, re.S)]
+
+
+# Story 3.5: what «Avviste rader» says for each example file of the row rules.
+REJECTED_TEXTS = {
+    "invalid-stopped.xlsx": [
+        "PTS-0001 R1 Stoppet har verdien «Kanskje». Bruk Ja, Nei eller tom celle.",
+        "PTS-0002 R2 Stoppet er Ja, men årsak til stopp mangler.",
+    ],
+    "invalid-date.xlsx": [
+        "PTS-0001 R5 Kontrollert har verdien «neste uke», som ikke er en gyldig dato. "
+        "Bruk dd.mm.åååå, år 2000–2099."
+    ],
+    "invalid-weight.xlsx": [
+        "PTS-0002 R8 Vekt (kg) «64,5» er lagret som tekst. Skriv et tall større enn 0.",
+        "PTS-0003 R8 Vekt (kg) er 0. Den må være større enn 0.",
+        "PTS-0004 R8 Vekt (kg) er -5. Den må være større enn 0.",
+    ],
+    "invalid-comment.xlsx": ["PTS-0001 R9 Kommentaren har 1007 tegn. Maks er 1000."],
+    "unknown-job.xlsx": ["PTS-9999 R6 Jobben finnes ikke i PTS."],
+    "duplicate-job-id.xlsx": [
+        "PTS-0005 (rad 6) R7 Jobb-ID står på flere rader (rad 6 og 7).",
+        "PTS-0005 (rad 7) R7 Jobb-ID står på flere rader (rad 6 og 7).",
+    ],
+}
+
+
+@pytest.mark.parametrize("name", REJECTED_TEXTS)
+def test_nfr6_rejected_rows_name_the_job_the_rule_and_the_problem(client, name):
+    html = client.get(view_url(client, name)).text
+    expected = REJECTED_TEXTS[name]
+    assert rejected(html) == expected
+    label = "avvist rad" if len(expected) == 1 else "avviste rader"
+    assert summary(html)[2] == f"{len(expected)} {label}"
+    assert "Disse radene importeres ikke." in text(section(html, "rejected"))
+    # A rejected job is in no other section.
+    for row in expected:
+        job_id = row.split()[0]
+        assert job_id not in unchanged(html)
+        assert job_id not in [change[0] for change in change_rows(html)]
+
+
+def test_unchanged_text_when_the_other_rows_are_rejected(client, xlsx_files):
+    data = xlsx_files.workbook(
+        [xlsx_files.job_row("PTS-0001", weight=0), xlsx_files.job_row("PTS-0002", material="x")]
+    )
+    html = client.get(upload(client, "x.xlsx", data).url.path).text
+    assert text(section(html, "unchanged")) == "Ingen endring Ingen jobber å vise."
+
+
+def test_a_row_without_a_job_id_and_file_text_is_escaped(client, xlsx_files):
+    data = xlsx_files.workbook([xlsx_files.job_row(None, stopped="<b>x</b>")])
+    html = client.get(upload(client, "x.xlsx", data).url.path).text
+    assert "<b>x</b>" not in html
+    assert rejected(html) == [
+        "Uten Jobb-ID (rad 2) R1 Stoppet har verdien «<b>x</b>». Bruk Ja, Nei eller tom celle. "
+        "R6 Raden har ingen lesbar Jobb-ID."
+    ]
+
+
+def test_a_job_moved_to_another_supplier_after_upload_is_r6(app, client):
+    """SUPPLIER_MOVED: the next view rejects the row."""
+    url = view_url(client)
+    with app.state.sessions() as session, session.begin():
+        session.get(Job, "PTS-0005").supplier_id = GAMMA
+    html = client.get(url).text
+    assert rejected(html) == ["PTS-0005 R6 Jobben tilhører ikke Leverandør Alfa."]
+    assert unchanged(html) == ["PTS-0006"]
+
+
+def test_a_job_created_after_the_export_is_r6(app, client, xlsx_files):
+    """NOT_EXPORTED."""
+    with app.state.sessions() as session:
+        job_id = create_job(
+            session,
+            {
+                "room": "0101",
+                "area": "",
+                "drawing_number": "DEMO-1099",
+                "revision": "A",
+                "supplier": str(ALFA),
+                "due_date": "18.12.2026",
+            },
+            "Tester",
+        )
+    data = xlsx_files.workbook([xlsx_files.job_row(job_id)])
+    html = client.get(upload(client, "x.xlsx", data).url.path).text
+    assert rejected(html) == [f"{job_id} R6 Jobben var ikke med i eksporten som fila kommer fra."]
+
+
+def test_unchanged_text_when_some_jobs_change_and_other_rows_are_rejected(client, xlsx_files):
+    data = xlsx_files.workbook(
+        [xlsx_files.job_row("PTS-0001", weight=5), xlsx_files.job_row("PTS-0002", weight=0)]
+    )
+    html = client.get(upload(client, "x.xlsx", data).url.path).text
+    assert summary(html)[:3] == ["1 endret jobb", "0 uendrede jobber", "1 avvist rad"]
+    assert text(section(html, "unchanged")) == "Ingen endring Ingen jobber uten endring."
