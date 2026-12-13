@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from pts.domain import row_rules
+from pts.domain import row_rules, warnings
 from pts.domain.cells import EMPTY_CELL, CellKind, RawCell
 from pts.domain.row_rules import RuleResult
 from pts.web.display import row_problem, show_cell, show_file_text
@@ -73,6 +73,26 @@ MESSAGES = [
         {"value": RawCell(CellKind.ERROR, "#REF!")},
         "Kommentaren er ikke tekst («#REF!»).",
     ),
+    (
+        warnings.REVISION_MISMATCH,
+        {"value": TEXT, "current": "C"},
+        "Fila har revisjon «x», men gjeldende revisjon er «C».",
+    ),
+    (
+        warnings.LOCKED_CHANGED,
+        {"field": "due_date", "exported": date(2026, 12, 4), "value": TEXT},
+        "Frist er endret fra «04.12.2026» til «x». Den nye verdien tas ikke inn.",
+    ),
+    (
+        warnings.LOCKED_CHANGED,
+        {"field": "revision_note", "exported": None, "value": TEXT},
+        "Revisjonsmerknad er endret fra «–» til «x». Den nye verdien tas ikke inn.",
+    ),
+    (
+        warnings.DELAYED,
+        {"expected": date(2026, 12, 9), "due": date(2026, 11, 27)},
+        "Forventet dato levert 09.12.2026 er etter fristen 27.11.2026.",
+    ),
 ]
 
 
@@ -82,7 +102,7 @@ def test_nfr6_message_of_a_rule(code, values, message):
 
 
 def test_every_rule_code_has_a_message():
-    assert sorted(code for code, _, _ in MESSAGES) == sorted(ROW_PROBLEMS)
+    assert {code for code, _, _ in MESSAGES} == set(ROW_PROBLEMS)
 
 
 @pytest.mark.parametrize(

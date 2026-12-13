@@ -52,13 +52,20 @@
 <section class="section card" id="warnings" aria-labelledby="warnings-title">
   <h2 id="warnings-title">{{ warnings_title }}</h2>
   {% if warnings %}
-  <ul>
-    {% for item in warnings %}
-    <li>{{ item }}</li>
+  <ul class="rejected-rows">
+    {% for job_id, rule, message in warnings %}
+    <li><strong><a href="/jobber/{{ job_id }}">{{ job_id }}</a></strong> <span class="rule-tag warning-tag">{{ rule }}</span> {{ message }}</li>
     {% endfor %}
   </ul>
   {% else %}
   <p class="empty-text">{{ no_warnings }}</p>
+  {% endif %}
+  {% if ignored_reasons %}
+  <ul class="rejected-rows">
+    {% for job_id in ignored_reasons %}
+    <li><strong><a href="/jobber/{{ job_id }}">{{ job_id }}</a></strong> {{ ignored_reason_note }}</li>
+    {% endfor %}
+  </ul>
   {% endif %}
 </section>
 {% endif %}
@@ -80,13 +87,22 @@
         {% for write in job.writes %}
         <tr>
           {% if loop.first %}
-          <th class="nowrap" scope="rowgroup" rowspan="{{ job.writes | length }}"><a href="{{ job.href }}">{{ job.job_id }}</a></th>
+          <th class="nowrap" scope="rowgroup" rowspan="{{ job.writes | length + (1 if job.warnings else 0) }}"><a href="{{ job.href }}">{{ job.job_id }}</a></th>
           {% endif %}
           <td>{{ write.field }}</td>
           <td>{{ write.old }}</td>
           <td><strong>{{ write.new }}</strong></td>
         </tr>
         {% endfor %}
+        {% if job.warnings %}
+        <tr class="job-warnings">
+          <td colspan="3">
+            {% for rule, message in job.warnings %}
+            <div><span class="rule-tag warning-tag">{{ rule }}</span> {{ message }}</div>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endif %}
       </tbody>
       {% endfor %}
     </table>

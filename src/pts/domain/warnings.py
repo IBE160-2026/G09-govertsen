@@ -1,0 +1,86 @@
+"""The Core warnings of a returned file: W8, W10 and W11 (PRD FR-14a, AD-8).
+
+Pure. A warning never rejects a row or changes what is written. Each is a `RuleResult`:
+a rule ID, a code and named values; the Norwegian messages live in the web layer.
+"""
+
+from collections.abc import Mapping
+from datetime import date, datetime, time
+
+from pts.domain.cells import CellKind, RawCell
+from pts.domain.fields import (
+    EXPORT_ID_FIELD,
+    FILE_FIELDS,
+    INVALID,
+    Field,
+    FieldType,
+    FileColumn,
+    normalize_date,
+    normalize_text,
+)
+from pts.domain.revisions import same_revision
+from pts.domain.row_rules import RuleResult
+
+W8, W10, W11 = "W8", "W10", "W11"
+
+REVISION_MISMATCH = "revision_mismatch"  # {"value": RawCell, "current": revision}
+LOCKED_CHANGED = "locked_changed"  # {"field": key, "exported": value, "value": RawCell}
+DELAYED = "delayed"  # {"expected": date, "due": date}
+
+# The locked columns W10 compares. The Export ID is checked by F3 and F5, and the Job ID
+# is what matched the row to its job.
+_COMPARED: tuple[Field, ...] = tuple(
+    spec
+    for spec in FILE_FIELDS
+    if spec.file_column is FileColumn.LOCKED and spec.key not in (EXPORT_ID_FIELD.key, "job_id")
+)
+
+
+def row_warnings(
+    cells: Mapping[str, RawCell],
+    exported: Mapping[str, object],
+    current: Mapping[str, object],
+    expected: object,
+) -> list[RuleResult]:
+    """The warnings of one row whose job can be compared, in rule order.
+
+    `exported` and `current` are the job's exported and current values; `expected` is the
+    row's canonical expected delivery date, None or INVALID. The reader gives a cell for
+    every file column.
+    """
+    found: list[RuleResult] = []
+    revision = cells.get("revision")
+    if revision is not None:
+        value = _locked_value(FieldType.TEXT, revision)
+        if not isinstance(value, str) or not same_revision(str(current["revision"]), value):
+            values = {"value": revision, "current": current["revision"]}
+            found.append(RuleResult(W8, REVISION_MISMATCH, values))
+    for spec in _COMPARED:
+        cell = cells.get(spec.key)
+        if cell is None or _locked_value(spec.type, cell) == exported.get(spec.key):
+            continue
+        values = {"field": spec.key, "exported": exported.get(spec.key), "value": cell}
+        found.append(RuleResult(W10, LOCKED_CHANGED, values))
+    due = current.get("due_date")
+    if isinstance(expected, date) and isinstance(due, date) and expected > due:
+        found.append(RuleResult(W11, DELAYED, {"expected": expected, "due": due}))
+    return found
+
+
+def _locked_value(field_type: FieldType, cell: RawCell) -> object:
+    """The canonical value of a locked cell, to compare with the export; INVALID when it
+    has none. No input rules apply: an unchanged cell must never warn."""
+    if cell.kind is CellKind.EMPTY:
+        return None
+    value = cell.value
+    if field_type is FieldType.DATE:
+        if cell.kind is CellKind.TEXT:
+            return normalize_date(value)
+        if isinstance(value, datetime):  # before date: a datetime is a date
+            return value.date() if value.time() == time(0, 0) else INVALID
+        return value if type(value) is date else INVALID
+    if cell.kind in (CellKind.TEXT, CellKind.FORMULA):
+        return normalize_text(value)
+    if cell.kind is CellKind.NUMBER:
+        return format(value.normalize(), "f")
+    return INVALID

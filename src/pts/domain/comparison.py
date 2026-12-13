@@ -8,7 +8,8 @@ canonical values. Every field falls into one of the five FR-15a cases, and one f
 the counts and later the approval use only that list (AD-14).
 
 `evaluate_import` also rejects rows under the rules of `row_rules` (FR-13). A rejected row
-has no writes. The warnings (Story 3.6) are added here later; nothing warns yet.
+has no writes. It adds the warnings of `warnings` and applies FR-30: with *Stoppet* = *Nei*
+the file's stop reason is ignored, and the write list clears the job's reason.
 """
 
 from collections.abc import Mapping, Sequence
@@ -35,6 +36,7 @@ from pts.domain.fields import (
     text_error,
 )
 from pts.domain.row_rules import RuleResult
+from pts.domain.warnings import row_warnings
 
 # The fields a supplier may change, in file column order (AD-6).
 EDITABLE_FIELDS: tuple[Field, ...] = tuple(
@@ -101,6 +103,8 @@ class RowEvaluation:
     fields: Mapping[str, FieldComparison] = field(default_factory=dict)
     writes: tuple[Write, ...] = ()
     rejections: tuple[RuleResult, ...] = ()  # every broken rule, in rule order
+    warnings: tuple[RuleResult, ...] = ()  # never stops a row from being applied
+    ignored_stop_reason: bool = False  # FR-30, on a row that is applied
 
     @property
     def matched(self) -> bool:
@@ -266,7 +270,8 @@ def evaluate_import(
     `export_row`, with the supplier as its name. `supplier` is the import's supplier name.
     A row whose job is unknown, belongs to another supplier or was not in the export is
     marked, rejected (R6) and not compared. A Job ID in more than one row rejects all of
-    them (R7). Only case 2 of a row without a broken rule writes, as `(field, D, F)`.
+    them (R7). Only case 2 of a row without a broken rule writes, as `(field, D, F)`; FR-30
+    may add the clearing of the stop reason. Every compared row gets its warnings.
     """
     rows_by_job: dict[str, list[int]] = {}
     for job_id, row_number in ((row_job_id(row), row.row_number) for row in rows):
@@ -320,14 +325,40 @@ def _evaluate_row(
         rejections.append(RuleResult(row_rules.R7, row_rules.DUPLICATE_JOB_ID, duplicate))
     rejections.sort(key=lambda result: result.rule)  # «R1» to «R9»; equal rules keep order
 
+    if match is not Match.MATCHED:
+        return RowEvaluation(row.row_number, job_id, match, rejections=tuple(rejections))
+
+    exported, current = export_values[job_id], jobs[job_id]
+    warnings = row_warnings(row.cells, exported, current, values["expected_delivery_date"])
+    ignored = values["stopped"] is False and values["stop_reason"] not in (None, INVALID)
+    if values["stopped"] is False and values["stop_reason"] is not INVALID:
+        values["stop_reason"] = None  # FR-30: the reason follows *Stoppet*
+
     fields: dict[str, FieldComparison] = {}
     writes: list[Write] = []
-    if match is Match.MATCHED:
-        exported, current = export_values[job_id], jobs[job_id]
-        for key, f in values.items():
-            e, d = exported.get(key), current.get(key)
-            case = compare_field(e, d, f)
-            fields[key] = FieldComparison(case, e, d, f)
-            if case is Case.APPLIED and not rejections:
-                writes.append(Write(key, d, f))
-    return RowEvaluation(row.row_number, job_id, match, fields, tuple(writes), tuple(rejections))
+    for key, f in values.items():
+        e, d = exported.get(key), current.get(key)
+        case = compare_field(e, d, f)
+        fields[key] = FieldComparison(case, e, d, f)
+        if case is Case.APPLIED and not rejections:
+            writes.append(Write(key, d, f))
+    _clear_stop_reason(writes, current)
+    return RowEvaluation(
+        row.row_number,
+        job_id,
+        match,
+        fields,
+        tuple(writes),
+        tuple(rejections),
+        tuple(warnings),
+        ignored and not rejections,
+    )
+
+
+def _clear_stop_reason(writes: list[Write], current: Mapping[str, object]) -> None:
+    """FR-30: a write of *Stoppet* = *Nei* always clears the job's stop reason."""
+    keys = [write.field for write in writes]
+    reason = current.get("stop_reason")
+    stops = any(write.field == "stopped" and write.new is False for write in writes)
+    if stops and reason is not None and "stop_reason" not in keys:
+        writes.insert(keys.index("stopped") + 1, Write("stop_reason", reason, None))

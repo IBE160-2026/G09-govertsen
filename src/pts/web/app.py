@@ -89,6 +89,7 @@ from pts.web.texts import (
     FILTER_LABEL,
     FILTER_LABELS,
     HISTORY_SOURCES,
+    IGNORED_STOP_REASON,
     IMPORT_TITLE,
     JOB_COLUMN,
     JOB_COUNT_LABEL,
@@ -354,13 +355,14 @@ UPLOADED_FLAG = "1"
 # missing or unknown value is «Alle».
 FILTER_PARAMETER = "vis"
 ALL = "alle"
-# The sections each filter shows. Story 3.6 adds the warnings' jobs to «Endret» and their
-# changes to «Advarsler».
+WARNED = "advarsler"
+# The sections each filter shows. A job's warnings are shown with its changes, and
+# «Advarsler» shows the changes of the jobs with warnings only.
 FILTER_SECTIONS = {
     ALL: {"rejected", "warnings", "changes", "unchanged"},
     "endret": {"changes"},
     "avvist": {"rejected"},
-    "advarsler": {"warnings"},
+    WARNED: {"warnings", "changes"},
 }
 
 
@@ -434,6 +436,12 @@ def _change_view_page(
     view = found.view
     shown = shown if shown in FILTER_SECTIONS else ALL
     base = _change_view_url(found.import_id)
+    sections = FILTER_SECTIONS[shown]
+    changes = view.changed
+    if shown == WARNED:
+        changes = tuple(job for job in changes if job.warnings)
+        if not changes:  # «Ingen endringer» would be wrong: only the warned jobs are meant
+            sections = sections - {"changes"}
     return render(
         request,
         "change_view.html",
@@ -471,7 +479,7 @@ def _change_view_page(
             }
             for value, label in FILTER_LABELS.items()
         ],
-        sections=FILTER_SECTIONS[shown],
+        sections=sections,
         rejected_title=REJECTED_ROWS_TITLE,
         rejected_note=REJECTED_ROWS_NOTE,
         rejected=[
@@ -484,7 +492,11 @@ def _change_view_page(
         ],
         no_rejected=NO_REJECTED_ROWS,
         warnings_title=WARNINGS_TITLE,
-        warnings=[str(item) for item in view.warnings],  # texts come with Story 3.6
+        warnings=[
+            (item.job_id, item.result.rule, row_problem(item.result)) for item in view.warnings
+        ],
+        ignored_reasons=view.ignored_stop_reasons,
+        ignored_reason_note=IGNORED_STOP_REASON,
         no_warnings=NO_WARNINGS,
         changes_title=CHANGES_TITLE,
         change_columns=(JOB_COLUMN, FIELD_COLUMN, PTS_VALUE_COLUMN, FILE_VALUE_COLUMN),
@@ -500,8 +512,9 @@ def _change_view_page(
                     }
                     for write in job.writes
                 ],
+                "warnings": [(result.rule, row_problem(result)) for result in job.warnings],
             }
-            for job in view.changed
+            for job in changes
         ],
         no_changes=NO_CHANGES,
         unchanged_title=UNCHANGED_TITLE,

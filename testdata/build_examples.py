@@ -26,6 +26,13 @@ rejected:
 - `unknown-job.xlsx`: one Jobb-ID replaced with one that does not exist (R6).
 - `duplicate-job-id.xlsx`: one job row written over the next (R7).
 
+These are accepted as files and have rows with warnings:
+
+- `revision-mismatch.xlsx`: Beta's export as it is; one job got a new revision after it (W8).
+- `locked-field-changed.xlsx`: Alfa's latest export with the locked cells in
+  `LOCKED_CHANGES` changed (W10).
+- `delay.xlsx`: Alfa's latest export with the late date in `DELAY_UPDATES` (W11).
+
 Run from the repository root:
 
     uv run python testdata/build_examples.py
@@ -85,7 +92,11 @@ EXAMPLES = (
     INVALID_COMMENT,
     UNKNOWN_JOB,
     DUPLICATE_JOB_ID,
+    "revision-mismatch.xlsx",
+    "locked-field-changed.xlsx",
+    "delay.xlsx",
 )
+REVISION_MISMATCH, LOCKED_CHANGED, DELAY = EXAMPLES[-3:]
 
 # Correct supplier updates by Job ID and registry key, as the cells the supplier types.
 # Stage dates follow the stage order and lie after the export and not after DEMO_TODAY
@@ -136,6 +147,15 @@ REPLACED_JOB, MISSING_JOB = "PTS-0006", "PTS-9999"
 # `duplicate-job-id.xlsx`: the first job's row is written over the second.
 COPIED_JOB, OVERWRITTEN_JOB = "PTS-0005", "PTS-0006"
 
+# `locked-field-changed.xlsx`: a supplier moves the due date and changes the room.
+LOCKED_CHANGES: dict[str, dict[str, object]] = {
+    "PTS-0001": {"room": "0102", "due_date": date(2026, 12, 18)},
+}
+# `delay.xlsx`: an expected delivery after the job's due date (18.12.2026).
+DELAY_UPDATES: dict[str, dict[str, object]] = {
+    "PTS-0003": {"expected_delivery_date": date(2026, 12, 22)},
+}
+
 # The seeded export each file is made from.
 SOURCES: dict[str, DemoExport] = {
     VALID: ALFA_LATEST_EXPORT,
@@ -144,6 +164,8 @@ SOURCES: dict[str, DemoExport] = {
     EMPTY: ALFA_LATEST_EXPORT,
     OLDER_EXPORT: ALFA_FIRST_EXPORT,
     REUSED_EXPORT: BETA_EXPORT,
+    REVISION_MISMATCH: BETA_EXPORT,
+    **dict.fromkeys((LOCKED_CHANGED, DELAY), ALFA_LATEST_EXPORT),
     **dict.fromkeys((*INVALID_UPDATES, UNKNOWN_JOB, DUPLICATE_JOB_ID), ALFA_LATEST_EXPORT),
 }
 
@@ -197,6 +219,13 @@ def duplicate_job_row(sheet) -> None:
     source, target = _row(sheet, COPIED_JOB), _row(sheet, OVERWRITTEN_JOB)
     for column in range(1, sheet.max_column + 1):
         sheet.cell(target, column).value = sheet.cell(source, column).value
+
+
+def change_locked_cells(sheet) -> None:
+    """Write LOCKED_CHANGES into locked columns, which sheet protection would refuse."""
+    for job_id, values in LOCKED_CHANGES.items():
+        for key, value in values.items():
+            set_cell(sheet.cell(_row(sheet, job_id), _column(sheet, key)), value)
 
 
 def break_template(sheet) -> None:
@@ -280,6 +309,16 @@ def build_examples(folder: Path) -> None:
             workbook = export_file()
             apply_updates(workbook[texts.JOBS_SHEET], updates)
             save_fixed(workbook, folder / name)
+
+        save_fixed(export_file(BETA_EXPORT), folder / REVISION_MISMATCH)
+
+        locked = export_file()
+        change_locked_cells(locked[texts.JOBS_SHEET])
+        save_fixed(locked, folder / LOCKED_CHANGED)
+
+        delayed = export_file()
+        apply_updates(delayed[texts.JOBS_SHEET], DELAY_UPDATES)
+        save_fixed(delayed, folder / DELAY)
 
         for name, change in ((UNKNOWN_JOB, replace_job_id), (DUPLICATE_JOB_ID, duplicate_job_row)):
             workbook = export_file()

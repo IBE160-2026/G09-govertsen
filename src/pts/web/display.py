@@ -7,6 +7,7 @@ from pts.domain.cells import CellKind, RawCell
 from pts.domain.fields import (
     CHOICE_LABELS,
     FIELDS_BY_KEY,
+    FILE_FIELDS,
     YES_NO_LABELS,
     FieldType,
     canonical_from_text,
@@ -15,6 +16,7 @@ from pts.domain.fields import (
 from pts.domain.row_rules import RuleResult
 from pts.web.texts import EMPTY, OTHER_FIELD_LABELS, ROW_PROBLEMS, and_list
 
+_FILE_LABELS = {spec.key: spec.label for spec in FILE_FIELDS}
 # The most characters of a file value that a message repeats.
 _SHOWN_LENGTH = 40
 
@@ -89,12 +91,17 @@ def _shorten(text: str) -> str:
 
 
 def row_problem(result: RuleResult) -> str:
-    """The Norwegian message of one broken rule, without the rule ID."""
+    """The Norwegian message of one broken rule or warning, without the rule ID."""
     values = dict(result.values)
     if "value" in values:
         values["value"] = show_cell(values["value"])
     if "field" in values:
-        values["label"] = field_label(values["field"])
+        values["label"] = _FILE_LABELS[values["field"]]
+    if "exported" in values:
+        values["exported"] = show_value(values["field"], values["exported"])
+    for key in ("expected", "due"):
+        if key in values:
+            values[key] = show_date(values[key])
     if "rows" in values:
         values["rows"] = and_list([str(number) for number in values["rows"]])
     values["allowed"] = and_list(list(CHOICE_LABELS["stop_reason"].values()))

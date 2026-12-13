@@ -671,6 +671,9 @@ ACCEPTED_EXAMPLES = (
     "invalid-comment.xlsx",
     "unknown-job.xlsx",
     "duplicate-job-id.xlsx",
+    "revision-mismatch.xlsx",
+    "locked-field-changed.xlsx",
+    "delay.xlsx",
 )
 
 

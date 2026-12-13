@@ -5,6 +5,7 @@ in `pts/domain/fields.py`, because the supplier file and the screens share them.
 """
 
 from pts.domain import row_rules
+from pts.domain import warnings as warnings_rules
 from pts.domain.fields import (
     CONTROL_CHARACTER,
     DATE_OUT_OF_RANGE,
@@ -167,13 +168,14 @@ NO_REJECTED_ROWS = "Ingen avviste rader."
 REJECTED_ROWS_NOTE = "Disse radene importeres ikke."
 ROW_WITHOUT_JOB_ID = "Uten Jobb-ID"
 ROW_NUMBER = "(rad {number})"
+IGNORED_STOP_REASON = "Årsak til stopp i fila tas ikke med, fordi Stoppet er Nei."
 NO_WARNINGS = "Ingen advarsler."
 NO_CHANGES = "Ingen endringer."
 NO_UNCHANGED_JOBS = "Alle jobbene i fila har endringer."
 NO_COMPARED_JOBS = "Ingen jobber å vise."  # no job of the file could be compared
 NO_UNCHANGED_BESIDE_REJECTED = "Ingen jobber uten endring."
 
-# The row rules (FR-13), by rule code. The rule ID is shown beside the message (AD-8).
+# Row rules (FR-13) and warnings (FR-14a) by code; the rule ID is shown beside it (AD-8).
 ROW_PROBLEMS = {
     row_rules.UNKNOWN_STOPPED: "Stoppet har verdien «{value}». Bruk Ja, Nei eller tom celle.",
     row_rules.UNKNOWN_STOP_REASON: (
@@ -199,6 +201,13 @@ ROW_PROBLEMS = {
     row_rules.COMMENT_TOO_LONG: "Kommentaren har {length} tegn. Maks er {max_length}.",
     row_rules.COMMENT_CONTROL_CHARACTER: "Kommentaren inneholder ulovlige styretegn.",
     row_rules.COMMENT_NOT_TEXT: "Kommentaren er ikke tekst («{value}»).",
+    warnings_rules.REVISION_MISMATCH: (
+        "Fila har revisjon «{value}», men gjeldende revisjon er «{current}»."
+    ),
+    warnings_rules.LOCKED_CHANGED: (
+        "{label} er endret fra «{exported}» til «{value}». Den nye verdien tas ikke inn."
+    ),
+    warnings_rules.DELAYED: "Forventet dato levert {expected} er etter fristen {due}.",
 }
 
 

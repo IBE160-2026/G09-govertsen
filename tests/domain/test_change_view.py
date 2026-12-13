@@ -3,7 +3,13 @@
 from datetime import date
 from decimal import Decimal
 
-from pts.domain.change_view import ChangeView, JobChanges, RejectedRow, build_change_view
+from pts.domain.change_view import (
+    ChangeView,
+    JobChanges,
+    JobWarning,
+    RejectedRow,
+    build_change_view,
+)
 from pts.domain.comparison import ImportEvaluation, Match, RowEvaluation, Write
 from pts.domain.row_rules import RuleResult
 
@@ -90,3 +96,33 @@ def test_empty_evaluation_gives_an_empty_view():
 def test_the_view_is_computed_the_same_again():
     evaluation = ImportEvaluation((row(2, "PTS-0001", WELDED), row(3, "PTS-0002")))
     assert build_change_view(evaluation) == build_change_view(evaluation)
+
+
+def test_fr14a_warnings_are_listed_and_shown_with_their_jobs_changes():
+    late = RuleResult("W11", "delayed")
+    old = RuleResult("W8", "revision_mismatch")
+    evaluation = ImportEvaluation(
+        (
+            RowEvaluation(2, "PTS-0001", Match.MATCHED, writes=(WELDED,), warnings=(old, late)),
+            RowEvaluation(3, "PTS-0002", Match.MATCHED, warnings=(old,)),
+            RowEvaluation(
+                4,
+                "PTS-0003",
+                Match.MATCHED,
+                rejections=(RuleResult("R8", "weight_is_text"),),
+                warnings=(late,),
+            ),
+            RowEvaluation(5, "PTS-0004", Match.MATCHED, ignored_stop_reason=True),
+        )
+    )
+    view = build_change_view(evaluation)
+    assert view.changed == (JobChanges("PTS-0001", (WELDED,), (old, late)),)
+    assert view.warnings == (
+        JobWarning("PTS-0001", old),
+        JobWarning("PTS-0001", late),
+        JobWarning("PTS-0002", old),
+        JobWarning("PTS-0003", late),
+    )
+    assert view.warning_count == 4
+    assert view.ignored_stop_reasons == ("PTS-0004",)
+    assert view.unchanged == ("PTS-0002", "PTS-0004")

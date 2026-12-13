@@ -12,7 +12,7 @@ number `0004` (for example `EXP-20261127-0004`). The seed data is made for the d
 Each file below states the result shown when it is uploaded after `uv run pts-reset`: a
 rejected file stays on the Importer screen with its alert, and an accepted file opens its
 change view (Endringsvisning), where rows that break a rule are listed under «Avviste rader». A
-rejected file is never stored. The files for the warnings W8, W10 and W11 are added with their rules.
+rejected file is never stored. Warnings are listed under «Advarsler» and never stop a row.
 
 An accepted file becomes a pending import. The upload opens its change view, with the status
 «Fila … er lastet opp og venter på gjennomgang …» at the top, and the import is listed under
@@ -93,7 +93,7 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | Rows | The three Beta jobs, `PTS-0007` to `PTS-0009` |
 | Supplier update | `PTS-0007`, Kontrollert: empty in the export, 18.11.2026 in the file |
 | Expected result | F5 when an import from `EXP-20261113-0002` has already been approved |
-| After upload after `uv run pts-reset` | Accepted: the change view opens with the status «Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport EXP-20261113-0002 (Leverandør Beta).» The seed has no approved import, because approval does not exist yet (Epic 4) |
+| After upload after `uv run pts-reset` | Accepted: the change view opens with the status «Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport EXP-20261113-0002 (Leverandør Beta).» It shows one W8 warning on `PTS-0008`, which got a new revision after the export. The seed has no approved import, because approval does not exist yet (Epic 4) |
 | On Importer with an approved import | Alert «F5: Eksport EXP-20261113-0002 har allerede en godkjent import.» and «Ingenting er lagret.» The tests set up the approved import in their own test data |
 
 ## `invalid-stopped.xlsx`
@@ -149,6 +149,33 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | In the file | `PTS-0005`'s row written over `PTS-0006`'s, so `PTS-0005` is on rows 6 and 7 |
 | Expected result | Both rows rejected (R7) |
 | In the change view | 0 changed, 4 unchanged, 2 rejected rows, each with its row number. «R7: Jobb-ID står på flere rader (rad 6 og 7).» |
+
+## `revision-mismatch.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261113-0002`, Leverandør Beta's latest seeded export, written by the production writer |
+| In the file | The export as it is. `PTS-0008` got revision C after it, so the file still says B |
+| Expected result | W8 on `PTS-0008`, nothing rejected |
+| In the change view | 0 changed, 3 unchanged, 1 warning. «W8: Fila har revisjon «B», men gjeldende revisjon er «C».» |
+
+## `locked-field-changed.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | `PTS-0001`, Rom changed from 0101 to 0102 and Frist from 04.12.2026 to 18.12.2026 |
+| Expected result | Two W10 warnings on `PTS-0001`; neither value is applied |
+| In the change view | 0 changed, 6 unchanged, 2 warnings |
+
+## `delay.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | `PTS-0003`, Forventet dato levert 22.12.2026, after the due date 18.12.2026 |
+| Expected result | W11 on `PTS-0003`; the date is applied |
+| In the change view | 1 changed, 5 unchanged, 1 warning. «W11: Forventet dato levert 22.12.2026 er etter fristen 18.12.2026.» |
 
 Only one import per supplier can be pending, so run `uv run pts-reset` between these files.
 
