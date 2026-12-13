@@ -170,6 +170,7 @@ from pts.web.texts import (
     NO_JOBS,
     NO_LOG_ENTRIES,
     NO_MATCHING_JOBS,
+    NO_OPEN_JOBS_LISTED,
     NO_OPEN_JOBS_MESSAGE,
     NO_PENDING_IMPORTS,
     NO_REJECTED_ROWS,
@@ -398,9 +399,13 @@ def _cell(job: dict, key: str) -> str:
     return show_value(key, job[key])
 
 
-def _options(values, chosen: str) -> list[dict]:
-    """A filter's choices as (value, label) pairs, sorted by label ignoring case."""
-    ordered = sorted(set(values), key=lambda pair: (pair[1].casefold(), pair[1]))
+def _options(values, chosen: str, keep: tuple[str, str] | None) -> list[dict]:
+    """A filter's choices from (value, label) pairs, sorted by label ignoring case. `keep`
+    is the chosen pair, offered also when no listed job has it."""
+    pairs = set(values)
+    if keep and all(value != keep[0] for value, _ in pairs):
+        pairs.add(keep)
+    ordered = sorted(pairs, key=lambda pair: (pair[1].casefold(), pair[1]))
     return [
         {"value": value, "label": label, "selected": value == chosen} for value, label in ordered
     ]
@@ -421,17 +426,32 @@ def _jobs_page(
     today = request.app.state.clock.today()
     groups = group_jobs(job for job in jobs if matches(job, wanted, today))
     counts = action_counts(jobs, wanted, today)
+    # A choice that could only give an empty list (all its jobs hidden as closed) is left out.
+    offered = [j for j in jobs if matches(j, JobFilter(include_closed=show_closed), today)]
     filters = [
-        ("leverandor", SUPPLIER_FILTER, _options(((j["supplier"],) * 2 for j in jobs), supplier)),
+        (
+            "leverandor",
+            SUPPLIER_FILTER,
+            _options(
+                ((j["supplier"],) * 2 for j in offered),
+                supplier,
+                (supplier, supplier) if supplier else None,
+            ),
+        ),
         (
             "omrade",
             AREA_FILTER,
             _options(
                 ((j["area"], j["area"]) if j["area"] else (NO_AREA_VALUE, NO_AREA) for j in jobs),
                 area,
+                None if not area else (area, NO_AREA if area == NO_AREA_VALUE else area),
             ),
         ),
-        ("rom", ROOM_FILTER, _options(((j["room"],) * 2 for j in jobs), room)),
+        (
+            "rom",
+            ROOM_FILTER,
+            _options(((j["room"],) * 2 for j in offered), room, (room, room) if room else None),
+        ),
         (
             "flagg",
             ACTION_FILTER,
@@ -458,7 +478,11 @@ def _jobs_page(
         filtered=bool(supplier or room or area or action or show_closed),
         show_closed=show_closed,
         show_closed_label=SHOW_CLOSED,
-        empty_text=NO_MATCHING_JOBS if jobs else NO_JOBS,
+        empty_text=NO_JOBS
+        if not jobs
+        else NO_MATCHING_JOBS
+        if bool(supplier or room or area or action or show_closed)
+        else NO_OPEN_JOBS_LISTED,
         has_jobs=bool(jobs),
         columns=[
             _column_label(key)

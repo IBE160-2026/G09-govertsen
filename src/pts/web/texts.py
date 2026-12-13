@@ -416,3 +416,4 @@ ACTION_LABELS = {
     "revision": "Ny revisjon / avvik",
 }
 SHOW_CLOSED = "Vis lukkede jobber"
+NO_OPEN_JOBS_LISTED = "Ingen åpne jobber. Kryss av «Vis lukkede jobber» for å se de lukkede."

@@ -2,7 +2,7 @@
 title: 'Story 6.3: Filter by what needs action'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: ['{project-root}/.docs/implementation-artifacts/epic-6-context.md']
 ---
@@ -32,6 +32,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Domain filter and counts, page, tests
 
 ## Review Triage Log
+
+One reviewer, all four fixed: the empty text when every job is closed, choices with only hidden jobs, and two test gaps.
 
 ## Verification
 

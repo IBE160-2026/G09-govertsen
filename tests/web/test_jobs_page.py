@@ -4,6 +4,7 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from pts.db.tables import Job
 from pts.domain.fields import CHOICE_LABELS
@@ -116,3 +117,11 @@ def test_fr25_each_action_filter_shows_the_counted_jobs(client):
         shown = client.get("/jobber", params={"flagg": key}).text
         assert len(listed(shown)) == count > 0
         assert f'<option value="{key}" selected>' in shown and "Nullstill" in shown
+
+
+def test_when_every_job_is_closed_the_page_says_so(client, app):
+    with app.state.sessions() as session, session.begin():
+        for job in session.scalars(select(Job)):
+            job.closed_by_hand = True
+    html = client.get("/jobber").text
+    assert "Ingen åpne jobber." in html and "Ingen jobber passer filteret." not in html

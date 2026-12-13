@@ -43,16 +43,23 @@ def test_fr25_action_filters_counts_and_closed_jobs():
     late = job("PTS-2", None, "1", date(2026, 11, 1))
     marked = job("PTS-3", None, "1", date(2026, 12, 1)) | {"revision_mismatch_flag": True}
     closed = stopped | {"job_id": "PTS-4", "delivered_date": date(2026, 11, 20)}
-    jobs = (stopped, late, marked, closed)
-    ids = lambda wanted: [j["job_id"] for j in jobs if matches(j, wanted, TODAY)]  # noqa: E731
-    assert ids(JobFilter()) == ["PTS-1", "PTS-2", "PTS-3"]
-    assert ids(JobFilter(include_closed=True)) == ["PTS-1", "PTS-2", "PTS-3", "PTS-4"]
-    assert ids(JobFilter(action="stopped")) == ["PTS-1"]
-    assert ids(JobFilter(action="revision")) == ["PTS-3"]
-    assert ids(JobFilter(action="nonsense")) == []
-    assert action_counts(jobs, JobFilter(action="stopped"), TODAY) == {
-        "stopped": 1,
-        "ready": 0,
-        "delayed": 1,
-        "revision": 1,
+    ready = job("PTS-5", None, "2", date(2026, 12, 1), supplier="B") | {
+        "material": date(2026, 11, 1),
+        "welded": date(2026, 11, 2),
     }
+    new = job("PTS-6", None, "1", date(2026, 12, 1)) | {"new_revision_mark": True}
+    by_hand = job("PTS-7", None, "1", date(2026, 12, 1)) | {"closed_by_hand": True}
+    jobs = (stopped, late, marked, closed, ready, new, by_hand)
+    ids = lambda wanted: [j["job_id"] for j in jobs if matches(j, wanted, TODAY)]  # noqa: E731
+    assert ids(JobFilter()) == ["PTS-1", "PTS-2", "PTS-3", "PTS-5", "PTS-6"]
+    assert ids(JobFilter(include_closed=True)) == [f"PTS-{n}" for n in range(1, 8)]
+    assert ids(JobFilter(action="stopped")) == ["PTS-1"]
+    assert ids(JobFilter(action="ready")) == ["PTS-5"]
+    assert ids(JobFilter(action="delayed")) == ["PTS-2"]
+    assert ids(JobFilter(action="revision")) == ["PTS-3", "PTS-6"]
+    assert ids(JobFilter(action="nonsense")) == []
+    everything = {"stopped": 1, "ready": 1, "delayed": 1, "revision": 2}
+    assert action_counts(jobs, JobFilter(action="stopped"), TODAY) == everything
+    of_b = {"stopped": 0, "ready": 1, "delayed": 0, "revision": 0}
+    assert action_counts(jobs, JobFilter(supplier="B"), TODAY) == of_b
+    assert action_counts(jobs, JobFilter(include_closed=True), TODAY)["stopped"] == 2
