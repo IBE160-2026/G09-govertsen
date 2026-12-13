@@ -70,7 +70,7 @@ def test_approve_shows_a_focused_status_with_a_link(client):
     html = client.get(f"{url}/vedtak").text
     assert re.search(r'role="status" tabindex="-1" autofocus>[^<]*er godkjent', html)
     assert "4 jobber ble endret. 0 rader ble ikke importert." in html
-    assert 'href="/importer">Til Importer<' in html
+    assert 'href="/oversikt">Til Oversikt<' in html
     # The change view of a decided import leads to the stored decision.
     gone = client.get(url, follow_redirects=False)
     assert (gone.status_code, gone.headers["location"]) == (303, f"{url}/vedtak")

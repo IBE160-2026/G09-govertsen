@@ -418,3 +418,21 @@ ACTION_LABELS = {
 SHOW_CLOSED = "Vis lukkede jobber"
 NO_OPEN_JOBS_LISTED = "Ingen åpne jobber. Kryss av «Vis lukkede jobber» for å se de lukkede."
 SEARCH_LABEL = "Søk i Jobb-ID, tegning, rom og kommentar"
+
+# Overview (FR-33)
+OVERVIEW_TITLE = "Oversikt"
+RING_LABELS = ("Sveiset", "Overflatebehandlet", "Levert")
+OF_TOTAL = "{count} av {total}"
+STAGE_PROGRESS_TITLE = "Fremdrift per stadium"
+ROOM_PROGRESS_TITLE = "Fremdrift per rom"
+ROOM_NAME = "Rom {room}"
+ACTIONS_TITLE = "Trenger handling"
+PENDING_CARD = "Importer som venter"
+CARD_NEXT = {
+    "ready": "Se jobbene som kan kontrolleres",
+    "stopped": "Se årsakene",
+    "delayed": "Se de forsinkede jobbene",
+    "revision": "Send oppdatert fil eller følg opp avviket",
+    "pending": "Gå til Importer",
+}
+BACK_TO_OVERVIEW = "Til Oversikt"

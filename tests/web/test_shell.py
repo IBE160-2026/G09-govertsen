@@ -26,8 +26,8 @@ def test_page_has_navigation_skip_link_and_current_page(client, path, label):
     assert f'<a href="{path}" aria-current="page">{label}</a>' in html
 
 
-def test_start_page_is_the_job_list(client):
-    assert client.get("/").url.path == "/jobber"
+def test_start_page_is_the_overview(client):
+    assert client.get("/").url.path == "/oversikt"
 
 
 def test_stylesheet_has_design_tokens(client):

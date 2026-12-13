@@ -32,6 +32,7 @@ from pts.domain.job_list import (
     matches,
 )
 from pts.domain.jobs import EDIT_JOB_FIELDS, NEW_JOB_FIELDS, is_open
+from pts.domain.progress import Share, progress
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
     EXPORT_FAILED,
@@ -87,6 +88,7 @@ from pts.web.security import SECURITY_HEADERS, local_only, security_headers
 from pts.web.texts import (
     ACTION_FILTER,
     ACTION_LABELS,
+    ACTIONS_TITLE,
     ACTIVE_STAGE_LABEL,
     ACTIVE_STAGES,
     ALL_CHOICES,
@@ -102,9 +104,10 @@ from pts.web.texts import (
     APPROVED_STATUS,
     APPROVED_TITLE,
     AREA_FILTER,
-    BACK_TO_IMPORTER,
+    BACK_TO_OVERVIEW,
     BACK_TO_SUPPLIERS,
     CANCEL,
+    CARD_NEXT,
     CHANGE_VIEW_TITLE,
     CHANGES_TITLE,
     CHOOSE_FILE_FIRST,
@@ -180,6 +183,9 @@ from pts.web.texts import (
     NOT_DELIVERED,
     NOT_SAVED_FIELDS,
     NOTHING_STORED,
+    OF_TOTAL,
+    OVERVIEW_TITLE,
+    PENDING_CARD,
     PENDING_IMPORTS_TITLE,
     PTS_VALUE_COLUMN,
     READING_FILE,
@@ -199,7 +205,10 @@ from pts.web.texts import (
     REVISION_REGISTERED,
     REVISION_UNCHANGED,
     REVISIONS_TITLE,
+    RING_LABELS,
     ROOM_FILTER,
+    ROOM_NAME,
+    ROOM_PROGRESS_TITLE,
     ROW_NUMBER,
     ROW_WITHOUT_JOB_ID,
     SAVE_CHANGES,
@@ -209,6 +218,7 @@ from pts.web.texts import (
     SEE_LOG_ENTRY,
     SEE_PENDING_IMPORT,
     SHOW_CLOSED,
+    STAGE_PROGRESS_TITLE,
     STOPPED_WITH_REASON,
     SUMMARY_TITLE,
     SUPPLIER_COLUMN,
@@ -520,6 +530,50 @@ def _jobs_page(
             }
             for group in groups
         ],
+    )
+
+
+# The action cards in the planner's morning order (UX).
+CARD_ORDER = ("ready", "stopped", "delayed", "revision")
+
+
+def _shown_share(label: str, share: Share) -> dict:
+    return {
+        "label": label,
+        "percent": share.percent,
+        "count": share.count,
+        "total": share.total,
+        "text": OF_TOTAL.format(count=share.count, total=share.total),
+    }
+
+
+def _overview_page(request: Request) -> HTMLResponse:
+    with request.app.state.sessions() as session:
+        jobs = list_jobs(session)
+    with request.app.state.sessions() as session:
+        pending = len(list_pending_imports(session))
+    figures = progress(jobs)
+    counts = action_counts(jobs, JobFilter(), request.app.state.clock.today())
+    cards = [
+        (ACTION_LABELS[key], counts[key], CARD_NEXT[key], f"/jobber?flagg={key}")
+        for key in CARD_ORDER
+    ]
+    cards.append((PENDING_CARD, pending, CARD_NEXT["pending"], "/importer"))
+    rings = (figures.welded, figures.surface_treated, figures.delivered)
+    return render(
+        request,
+        "overview.html",
+        title=OVERVIEW_TITLE,
+        has_jobs=figures.total > 0,
+        no_jobs=NO_JOBS,
+        new_job=NEW_JOB,
+        rings=[_shown_share(label, share) for label, share in zip(RING_LABELS, rings, strict=True)],
+        actions_title=ACTIONS_TITLE,
+        cards=cards,
+        stage_title=STAGE_PROGRESS_TITLE,
+        stages=[_shown_share(field_label(key), share) for key, share in figures.stages],
+        room_title=ROOM_PROGRESS_TITLE,
+        rooms=[_shown_share(ROOM_NAME.format(room=room), share) for room, share in figures.rooms],
     )
 
 
@@ -978,11 +1032,14 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/")
     def start() -> RedirectResponse:
-        # Jobber is the start page until the overview is built (Story 6.5).
-        return RedirectResponse("/jobber")
+        return RedirectResponse("/oversikt")
+
+    @app.get("/oversikt")
+    def overview(request: Request) -> HTMLResponse:
+        return _overview_page(request)
 
     for path, title in PAGES:
-        if path not in ("/jobber", "/importer", "/leverandorer", "/importlogg"):
+        if path not in ("/oversikt", "/jobber", "/importer", "/leverandorer", "/importlogg"):
             app.add_api_route(path, _placeholder(title), methods=["GET"])
 
     @app.get("/jobber")
@@ -1244,7 +1301,7 @@ def create_app(settings: Settings) -> FastAPI:
                 jobs=job_count(found.changed_count),
                 rows=rows_text(found.rejected_count),
             ),
-            back_label=BACK_TO_IMPORTER,
+            back_label=BACK_TO_OVERVIEW,
             log_href=f"/importlogg/{import_id}",
             log_label=SEE_LOG_ENTRY,
         )
