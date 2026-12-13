@@ -9,7 +9,9 @@ number `0004` (for example `EXP-20261127-0004`). The seed data is made for the d
 27.11.2026 (`DEMO_TODAY` in `src/pts/services/seed.py`); set `demo_today = 2026-11-27` in
 `pts.toml` to see it as on that day.
 
-The other files of FR-27a are added with the import rule they test (Epic 3).
+Each file below states the result the Importer screen shows when it is uploaded after
+`uv run pts-reset`. A rejected file is never stored. The other files of FR-27a are added with
+the import rule they test (Epic 3).
 
 ## `valid.xlsx`
 
@@ -18,6 +20,7 @@ The other files of FR-27a are added with the import rule they test (Epic 3).
 | Made from | Leverandør Alfa's latest seeded export, `EXP-20261120-0003` (export date 20.11.2026), written by the production writer |
 | Rows | The six open Alfa jobs, `PTS-0001` to `PTS-0006` |
 | Expected result | All rows accepted, changes shown |
+| On Importer (Story 3.1) | Status «Fila «valid.xlsx» besto filkontrollene: 6 jobbrader fra eksport EXP-20261120-0003 (Leverandør Alfa).» The file is kept in `data/uploads` under a generated name |
 
 Supplier updates in the file. The other cells are as exported, so `PTS-0005` and `PTS-0006`
 have no changes.
@@ -38,18 +41,46 @@ not after the demo date 27.11.2026, and the expected delivery date is not after 
 No locked cell is changed. No row has a new-revision note: the seeded job with a new revision
 (`PTS-0008`) belongs to Leverandør Beta.
 
-## Building the file again
+## `not-xlsx.csv`
 
-`build_valid.py` loads the seed into a temporary folder through the production code, takes
-the saved file of `EXP-20261120-0003` and writes the updates above into it:
+| | |
+|---|---|
+| Made from | The header and the six job rows of `EXP-20261120-0003`, as semicolon-separated text (UTF-8, dates `dd.mm.yyyy`, decimal comma) |
+| Expected result | F1, the whole file rejected |
+| On Importer | Alert «F1: Fila er ikke en Excel-fil (.xlsx).» and «Ingenting er lagret.» |
+
+## `wrong-template.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003` as exported, with column «Sveiset» renamed to «Sveist» and every Eksport-ID cell cleared |
+| Expected result | F2 + F3, reported together, the whole file rejected |
+| On Importer | Alert «F2: Kolonnen «Sveiset» mangler.», «F3: Eksport-ID mangler.» and «Ingenting er lagret.» |
+
+## `empty.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003` as exported, with every job row deleted; only the header row is left |
+| Expected result | F4, the whole file rejected |
+| On Importer | Alert «F4: Fila har ingen jobbrader.» and «Ingenting er lagret.» |
+
+## Building the files again
+
+`build_examples.py` loads the seed into a temporary folder through the production code, takes
+the saved file of `EXP-20261120-0003` and makes each file above from it:
 
 ```sh
-uv run python testdata/build_valid.py
+uv run python testdata/build_examples.py
 ```
 
-`tests/test_testdata.py` builds the file the same way and checks that every cell value equals
-the committed `valid.xlsx`. It also checks that `valid.xlsx` keeps the structure of the seeded
-export file: sheet visibility and protection, the locked workbook structure, the number of cell
-checks, highlighting rules and header comments, and each cell's lock, fill colour and bold. So
-the example cannot drift from the seed or lose its template. Rebuild and commit the file
+The `.xlsx` files are saved with fixed timestamps (the export's time), so building again
+changes no byte and `git status testdata` stays clean.
+
+`tests/test_testdata.py` builds the files the same way and checks that every cell value equals
+the committed files, and that the CSV text is the same. It also checks that `valid.xlsx` keeps
+the structure of the seeded export file: sheet visibility and protection, the locked workbook
+structure, the number of cell checks, highlighting rules and header comments, and each cell's
+lock, fill colour and bold. Finally it uploads each file and checks the result stated above. So
+the examples cannot drift from the seed or lose the template. Rebuild and commit the files
 when the seed or the template changes.

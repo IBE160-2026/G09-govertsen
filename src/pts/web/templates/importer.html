@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+{% if status %}
+<p class="status" role="status">{{ status }}</p>
+{% endif %}
+{% if alert or problems %}
+<div class="alert" role="alert">
+  {% if alert %}<p>{{ alert }}</p>{% endif %}
+  {% if problems %}
+  <ul>
+    {% for problem in problems %}
+    <li>{{ problem }}</li>
+    {% endfor %}
+  </ul>
+  <p>{{ nothing_stored }}</p>
+  {% endif %}
+</div>
+{% endif %}
+<form class="card form" method="post" action="/importer" enctype="multipart/form-data">
+  <div class="field">
+    <label for="field-file">{{ upload_label }}</label>
+    <input id="field-file" name="fil" type="file" accept=".xlsx">
+  </div>
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">{{ upload_button }}</button>
+  </div>
+</form>
+{% endblock %}

@@ -38,3 +38,6 @@
   evidence: medium. A pasted `\x0b` in a comment makes every export for that supplier fail with nothing stored.
   closed_by: `.docs/implementation-artifacts/spec-2-2-apply-the-fixed-norwegian-template.md`
   closure_note: Only new input is checked («Ny jobb», «Ny revisjon», and the comment rule ready for when comments are stored). Jobs stored before Story 2.2 are not cleaned: such a database needs `uv run pts-reset`, and until then an export of a job holding such a character fails with nothing stored.
+- source_spec: `.docs/implementation-artifacts/spec-3-1-read-a-file-safely-and-run-f1-to-f4.md`
+  summary: Bound the rows the reader walks, so a sheet with very many styled blank rows (within 50 MB unpacked) cannot keep an upload busy far beyond NFR-5.
+  evidence: medium, unverified. `_read_rows` skips blank rows without counting them after `reset_dimensions()`. Time a file with about a million styled empty rows to settle it; settle with the NFR-5 timing in Story 3.4.

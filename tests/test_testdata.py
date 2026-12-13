@@ -1,9 +1,10 @@
-"""FR-26, FR-27a, AD-16: `testdata/valid.xlsx` comes from the seed and cannot drift from it."""
+"""FR-26, FR-27a, AD-16: the example files come from the seed and cannot drift from it."""
 
 import importlib.util
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 from openpyxl import load_workbook
@@ -28,13 +29,13 @@ LABELS = {spec.key: spec.label for spec in FILE_FIELDS}
 
 
 def _builder():
-    spec = importlib.util.spec_from_file_location("build_valid", TESTDATA / "build_valid.py")
+    spec = importlib.util.spec_from_file_location("build_examples", TESTDATA / "build_examples.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-build_valid = _builder()
+build_examples = _builder()
 
 
 def cells(path) -> dict[str, list[list[object]]]:
@@ -81,18 +82,18 @@ def test_fr27a_valid_file_is_alfas_latest_export_with_the_documented_updates(see
     rows = jobs_by_id(VALID)
     assert sorted(rows) == sorted({job_id for job_id, _ in stored})
     assert {row["Eksport-ID"] for row in rows.values()} == {latest}
-    updated = {(job_id, key) for job_id, values in build_valid.UPDATES.items() for key in values}
-    assert len(updated) >= 5 and len(build_valid.UPDATES) >= 3  # several jobs
+    updated = {(job_id, key) for job_id, values in build_examples.UPDATES.items() for key in values}
+    assert len(updated) >= 5 and len(build_examples.UPDATES) >= 3  # several jobs
     for job_id, row in rows.items():
         for spec in FILE_FIELDS:
             if (job_id, spec.key) in updated:
-                expected = cell_value(spec, build_valid.UPDATES[job_id][spec.key])
+                expected = cell_value(spec, build_examples.UPDATES[job_id][spec.key])
             else:
                 expected = cell_value(
                     spec, canonical_from_text(spec.type, stored[(job_id, spec.key)])
                 )
             assert _plain(row[spec.label]) == expected, (job_id, spec.key)
-        assert all(stored[(job_id, key)] is None for key in build_valid.UPDATES.get(job_id, {}))
+        assert all(stored[(job_id, key)] is None for key in build_examples.UPDATES.get(job_id, {}))
     # No new-revision note: the seeded marked job belongs to another supplier.
     assert {row["Revisjonsmerknad"] for row in rows.values()} == {None}
 
@@ -113,7 +114,7 @@ def test_fr27a_updates_break_no_rule():
         filled = [day for day in stages if day is not None]
         assert stages[: len(filled)] == filled, job_id  # no gap before a filled stage
         assert filled == sorted(filled), job_id
-        for key, value in build_valid.UPDATES.get(job_id, {}).items():
+        for key, value in build_examples.UPDATES.get(job_id, {}).items():
             if key in STAGE_KEYS:  # done after the export, not in the future
                 assert ALFA_LATEST_EXPORT.export_date < value <= DEMO_TODAY, (job_id, key)
         expected = _plain(row[LABELS["expected_delivery_date"]])
@@ -134,10 +135,38 @@ def test_fr27a_readme_states_the_expected_result():
     assert f"`PTS-{len(DEMO_JOBS) + 1:04d}`" in readme
 
 
-def test_ad16_rebuilt_file_has_the_same_cells_as_the_committed_valid_file(tmp_path):
-    rebuilt = tmp_path / "valid.xlsx"
-    build_valid.build_valid(rebuilt)
-    assert cells(rebuilt) == cells(VALID)
+@pytest.fixture(scope="module")
+def rebuilt(tmp_path_factory) -> Path:
+    """Every example file, built again into a fresh folder."""
+    folder = tmp_path_factory.mktemp("rebuilt")
+    build_examples.build_examples(folder)
+    return folder
+
+
+@pytest.mark.parametrize(
+    "name", [build_examples.VALID, build_examples.WRONG_TEMPLATE, build_examples.EMPTY]
+)
+def test_ad16_rebuilt_xlsx_has_the_same_cells_as_the_committed_file(rebuilt, name):
+    assert cells(rebuilt / name) == cells(TESTDATA / name)
+
+
+def members(path) -> list[tuple[str, tuple, bytes]]:
+    with ZipFile(path) as archive:
+        return [(m.filename, m.date_time, archive.read(m)) for m in archive.infolist()]
+
+
+@pytest.mark.parametrize(
+    "name", [build_examples.VALID, build_examples.WRONG_TEMPLATE, build_examples.EMPTY]
+)
+def test_ad16_rebuilt_xlsx_has_the_same_content_and_times(rebuilt, name):
+    """Fixed timestamps: building again leaves `git status testdata` clean."""
+    assert members(rebuilt / name) == members(TESTDATA / name)
+
+
+def test_ad16_rebuilt_csv_has_the_same_text_as_the_committed_file(rebuilt):
+    name = build_examples.NOT_XLSX
+    rebuilt_text = (rebuilt / name).read_text(encoding="utf-8")
+    assert rebuilt_text.splitlines() == (TESTDATA / name).read_text(encoding="utf-8").splitlines()
 
 
 def structure(path) -> dict:
@@ -172,3 +201,51 @@ def test_ad16_valid_file_keeps_the_structure_of_the_seeded_export(seeded, settin
     assert expected["sheets"]["Jobber"]["validations"] > 0
     assert expected["sheets"]["Jobber"]["formatting_rules"] > 0
     assert structure(VALID) == expected
+
+
+def export_cells(settings) -> list[list[object]]:
+    """The cells of sheet «Jobber» of the seeded file the examples are made from."""
+    path = settings.export_dir / f"{ALFA_LATEST_EXPORT.export_id}.xlsx"
+    return cells(path)["Jobber"]
+
+
+def test_fr27a_not_xlsx_csv_holds_the_exports_header_and_rows(seeded, settings):
+    text = (TESTDATA / build_examples.NOT_XLSX).read_text(encoding="utf-8")
+    lines = text.splitlines()
+    expected = export_cells(settings)
+    assert lines[0].split(";") == HEADERS
+    assert len(lines) == len(expected) == 7  # the header and six job rows
+    for line, row in zip(lines, expected, strict=True):
+        assert line.split(";") == [build_examples._shown(value) for value in row]
+    assert "EXP-20261120-0003;20.11.2026;PTS-0001" in lines[1]
+
+
+def test_fr27a_wrong_template_renames_sveiset_and_clears_the_export_ids(seeded, settings):
+    expected = export_cells(settings)
+    actual = cells(TESTDATA / build_examples.WRONG_TEMPLATE)["Jobber"]
+    sveiset = HEADERS.index("Sveiset")
+    export_id = HEADERS.index("Eksport-ID")
+    assert actual[0][sveiset] == build_examples.RENAMED_LABEL == "Sveist"
+    assert [value for index, value in enumerate(actual[0]) if index != sveiset] == [
+        value for index, value in enumerate(expected[0]) if index != sveiset
+    ]
+    assert len(actual) == len(expected) == 7
+    for row, original in zip(actual[1:], expected[1:], strict=True):
+        assert row[export_id] is None
+        assert original[export_id] == ALFA_LATEST_EXPORT.export_id
+        assert row[:export_id] + row[export_id + 1 :] == (
+            original[:export_id] + original[export_id + 1 :]
+        )
+
+
+def test_fr27a_empty_has_only_the_header(seeded, settings):
+    actual = cells(TESTDATA / build_examples.EMPTY)
+    assert actual["Jobber"] == export_cells(settings)[:1]
+    assert actual["Jobber"][0] == HEADERS
+
+
+def test_fr27a_readme_documents_every_example_file():
+    readme = (TESTDATA / "README.md").read_text(encoding="utf-8")
+    for name in build_examples.EXAMPLES:
+        assert f"## `{name}`" in readme, name
+        assert (TESTDATA / name).is_file(), name

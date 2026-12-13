@@ -36,7 +36,7 @@ uv run ruff check
 
 Innstillinger er valgfrie: kopier `pts.example.toml` til `pts.toml` og endre den. En annen fil kan velges med miljøvariabelen `PTS_CONFIG`. Finnes ikke fila, brukes standardverdiene. Data lagres i `data/` i mappen du kjører fra.
 
-Første gang appen starter, lages databasen `data/pts.sqlite3` med tre oppdiktede leverandører (Leverandør Alfa, Beta og Gamma), så **Ny jobb** under Jobber virker uten mer oppsett. `uv run pts-reset` sletter databasen og leverandørfilene og laster demodata: de tre leverandørene, elleve oppdiktede jobber (`PTS-0001`–`PTS-0011`) og tre leverandørfiler (to for Alfa, én for Beta); eksempelfila `testdata/valid.xlsx` er laget fra Alfas siste fil (se `testdata/README.md`). Stopp appen før du kjører den.
+Første gang appen starter, lages databasen `data/pts.sqlite3` med tre oppdiktede leverandører (Leverandør Alfa, Beta og Gamma), så **Ny jobb** under Jobber virker uten mer oppsett. `uv run pts-reset` sletter databasen, leverandørfilene og de opplastede filene og laster demodata: de tre leverandørene, elleve oppdiktede jobber (`PTS-0001`–`PTS-0011`) og tre leverandørfiler (to for Alfa, én for Beta); eksempelfilene i `testdata/` er laget fra Alfas siste fil (se `testdata/README.md`). Stopp appen før du kjører den.
 
 ## Medlemmer
 

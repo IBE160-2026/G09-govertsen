@@ -15,6 +15,21 @@ from pts.domain.fields import (
     TOO_LONG,
     Field,
 )
+from pts.domain.file_checks import (
+    DIFFERING_EXPORT_IDS,
+    MACRO,
+    MISSING_COLUMN,
+    MISSING_EXPORT_ID,
+    MISSING_SHEET,
+    NO_JOB_ROWS,
+    NOT_XLSX,
+    TOO_BIG,
+    TOO_BIG_UNCOMPRESSED,
+    TOO_MANY_ROWS,
+    UNKNOWN_EXPORT_ID,
+    UNREADABLE,
+    FileProblem,
+)
 from pts.domain.history import CLOSE, DELIVERY, IMPORT, MANUAL_UPDATE, REOPEN
 from pts.domain.jobs import INVALID_DATE, INVALID_VALUE, REQUIRED, UNKNOWN_SUPPLIER
 from pts.domain.stages import PREPARATION_AND_SHIPPING
@@ -103,6 +118,52 @@ def job_count(count: int) -> str:
     return "1 jobb" if count == 1 else f"{count} jobber"
 
 
+# Importer (FR-11, FR-12). One text per file-check code; the rule ID is put in front.
+IMPORT_TITLE = "Importer"
+UPLOAD_LABEL = "Fil fra leverandør (.xlsx)"
+UPLOAD_BUTTON = "Last opp fil"
+NO_FILE_MESSAGE = "Velg en fil å laste opp."
+FILE_REJECTED_MESSAGE = "Fila «{file_name}» ble avvist:"
+FILE_REJECTED_UNNAMED = "Fila ble avvist:"
+NOTHING_STORED = "Ingenting er lagret."
+UPLOAD_FAILED_MESSAGE = "Fila «{file_name}» kunne ikke lagres. Ingenting er lagret. Prøv igjen."
+FILE_ACCEPTED = (
+    "Fila «{file_name}» besto filkontrollene: {rows} fra eksport {export_id} ({supplier})."
+)
+FILE_PROBLEMS = {
+    NOT_XLSX: "Fila er ikke en Excel-fil (.xlsx).",
+    UNREADABLE: "Fila kan ikke leses som en Excel-fil.",
+    TOO_BIG: "Fila er større enn {limit_mb} MB.",
+    TOO_BIG_UNCOMPRESSED: "Fila er større enn {limit_mb} MB når den pakkes ut.",
+    MACRO: "Fila inneholder makroer.",
+    TOO_MANY_ROWS: "Fila har mer enn {limit} jobbrader.",
+    MISSING_SHEET: "Arket «{sheet}» mangler.",
+    MISSING_COLUMN: "Kolonnen «{column}» mangler.",
+    NO_JOB_ROWS: "Fila har ingen jobbrader.",
+    MISSING_EXPORT_ID: "Eksport-ID mangler.",
+    DIFFERING_EXPORT_IDS: "Fila har flere eksport-ID-er: {export_ids}.",
+    UNKNOWN_EXPORT_ID: "Eksport-ID «{export_id}» er ikke laget av PTS.",
+}
+
+
+def job_row_count(count: int) -> str:
+    return "1 jobbrad" if count == 1 else f"{count} jobbrader"
+
+
+def file_problem(problem: FileProblem) -> str:
+    """«F2: Kolonnen «Sveiset» mangler.»: the rule ID, then the text with its values."""
+    values = dict(problem.values)
+    if "export_ids" in values:
+        values["export_ids"] = _listed(values["export_ids"])
+    return f"{problem.rule}: " + FILE_PROBLEMS[problem.code].format(**values)
+
+
+def _listed(values) -> str:
+    """«a», «b» og «c»."""
+    quoted = [f"«{value}»" for value in values]
+    return quoted[0] if len(quoted) == 1 else ", ".join(quoted[:-1]) + " og " + quoted[-1]
+
+
 _RESET_HINT = (
     "Ingenting ble endret. Kjør «uv run pts-reset» for å lage den på nytt med demodata; "
     "da slettes alle data i den."
@@ -113,7 +174,8 @@ OLD_SCHEMA_MESSAGE = (
 NOT_A_DATABASE_MESSAGE = "Filen {path} er ikke en PTS-database. " + _RESET_HINT
 RESET_FAILED_MESSAGE = (
     "Kunne ikke lage databasen {path} på nytt med demodata. "
-    "Databasen og leverandørfilene er slettet, så ingen brukbar database ble laget. "
+    "Databasen, leverandørfilene og de opplastede filene er slettet, så ingen brukbar database "
+    "ble laget. "
     "Stopp appen og kjør «uv run pts-reset» på nytt."
 )
 
