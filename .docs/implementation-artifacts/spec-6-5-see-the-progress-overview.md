@@ -2,7 +2,7 @@
 title: 'Story 6.5: See the progress overview'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: ['{project-root}/.docs/implementation-artifacts/epic-6-context.md']
 ---
@@ -30,6 +30,8 @@ The success link after a decision goes to Oversikt (Story 4.2 acceptance).
 - [x] Domain figures, page, start page, tests
 
 ## Review Triage Log
+
+One reviewer with screenshots from headless Edge: layout holds at 1920 px and 200 %. Fixed: bars collapsing in narrow windows, room figures that read as jobs, the empty text when every job is closed by hand, test gaps.
 
 ## Verification
 

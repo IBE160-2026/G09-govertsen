@@ -18,11 +18,12 @@ def test_fr33_open_and_delivered_jobs_count_and_room_progress_is_dates_of_six():
         {"room": "1", "material": D, "welded": D},
         {"room": "2", "delivered_date": D},
         {"room": "3", "welded": D, "closed_by_hand": True},
+        {"room": "4", "painted": D, "delivered_date": D, "closed_by_hand": True},
     )
     figures = progress(jobs)
-    assert figures.total == 3
-    assert figures.welded == Share(2, 3)
-    assert figures.surface_treated == Share(1, 3)
-    assert figures.delivered == Share(1, 3)
-    assert dict(figures.stages)["material"] == Share(2, 3)
-    assert figures.rooms == (("1", Share(6, 12)), ("2", Share(0, 6)))
+    assert figures.total == 4
+    assert figures.welded == Share(2, 4)
+    assert figures.surface_treated == Share(1, 4)  # painted alone is not enough
+    assert figures.delivered == Share(2, 4)
+    assert dict(figures.stages)["material"] == Share(2, 4)
+    assert figures.rooms == (("1", Share(6, 12)), ("2", Share(0, 6)), ("4", Share(1, 6)))

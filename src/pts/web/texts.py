@@ -436,3 +436,4 @@ CARD_NEXT = {
     "pending": "Gå til Importer",
 }
 BACK_TO_OVERVIEW = "Til Oversikt"
+DATES_OF_TOTAL = "{count} av {total} datoer"

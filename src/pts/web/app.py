@@ -116,6 +116,7 @@ from pts.web.texts import (
     CLOSED_TITLE,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
+    DATES_OF_TOTAL,
     DECIDED_AT_LABEL,
     DELIVER_BUTTON,
     DELIVER_CONFIRM,
@@ -537,13 +538,13 @@ def _jobs_page(
 CARD_ORDER = ("ready", "stopped", "delayed", "revision")
 
 
-def _shown_share(label: str, share: Share) -> dict:
+def _shown_share(label: str, share: Share, text: str = "") -> dict:
     return {
         "label": label,
         "percent": share.percent,
         "count": share.count,
         "total": share.total,
-        "text": OF_TOTAL.format(count=share.count, total=share.total),
+        "text": (text or OF_TOTAL).format(count=share.count, total=share.total),
     }
 
 
@@ -564,7 +565,7 @@ def _overview_page(request: Request) -> HTMLResponse:
         request,
         "overview.html",
         title=OVERVIEW_TITLE,
-        has_jobs=figures.total > 0,
+        has_jobs=bool(jobs),
         no_jobs=NO_JOBS,
         new_job=NEW_JOB,
         rings=[_shown_share(label, share) for label, share in zip(RING_LABELS, rings, strict=True)],
@@ -573,7 +574,10 @@ def _overview_page(request: Request) -> HTMLResponse:
         stage_title=STAGE_PROGRESS_TITLE,
         stages=[_shown_share(field_label(key), share) for key, share in figures.stages],
         room_title=ROOM_PROGRESS_TITLE,
-        rooms=[_shown_share(ROOM_NAME.format(room=room), share) for room, share in figures.rooms],
+        rooms=[
+            _shown_share(ROOM_NAME.format(room=room), share, DATES_OF_TOTAL)
+            for room, share in figures.rooms
+        ],
     )
 
 
