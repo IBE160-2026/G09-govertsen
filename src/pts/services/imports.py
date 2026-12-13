@@ -6,9 +6,10 @@ passes them becomes a pending import: the file in the upload folder and its type
 cells in the database, stored in one transaction (AD-2). Job data and exports are only
 read. `evaluate_pending_import` compares an import's rows with its export and the current
 jobs (Story 3.3), and `get_change_view` turns that into the change view (Story 3.4); both
-only read. Approving and rejecting come with Epic 4.
+only read. `approve_import` applies a pending import (Story 4.1); rejection comes in 4.3.
 """
 
+import json
 import logging
 import os
 import uuid
@@ -16,7 +17,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 
-from sqlalchemy import distinct, func, select
+from sqlalchemy import distinct, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -27,19 +28,25 @@ from pts.db.tables import (
     Export,
     ExportRow,
     ImportCell,
+    ImportLog,
     Job,
     PendingImport,
     Supplier,
 )
+from pts.domain.approval import fingerprint, snapshot
 from pts.domain.cells import raw_from_text, raw_to_text
 from pts.domain.change_view import ChangeView, build_change_view
 from pts.domain.comparison import ImportEvaluation, evaluate_import, row_job_id
 from pts.domain.exports import export_row
 from pts.domain.fields import FILE_FIELDS, canonical_from_text
 from pts.domain.file_checks import F3, UNKNOWN_EXPORT_ID, FileProblem, check_export
+from pts.domain.history import IMPORT
+from pts.domain.jobs import is_open
+from pts.domain.revisions import apply_flag_decision, approved_row_flag_decision
 from pts.excel.reader import FileRow, read_supplier_file
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import job_values
+from pts.services.jobs import change_job
 from pts.settings import Settings
 
 logger = logging.getLogger("pts")
@@ -48,6 +55,10 @@ logger = logging.getLogger("pts")
 UPLOAD_FAILED = "upload_failed"
 # No import has the id.
 UNKNOWN_IMPORT = "unknown_import"
+# The import is already approved or rejected (FR-18).
+IMPORT_DECIDED = "import_decided"
+# What the planner was shown is no longer what approval would do (AD-4).
+IMPORT_CHANGED = "import_changed"
 
 STORED_SUFFIX = ".xlsx"
 
@@ -293,13 +304,13 @@ def evaluate_pending_import(session: Session, import_id: int) -> ImportEvaluatio
         raise AppError(UNKNOWN_IMPORT)
     export_id, supplier_name, export_date = found
     rows = get_import_rows(session, import_id)
+    job_ids = {row_job_id(row) for row in rows} - {None}
     return evaluate_import(
         rows,
         _export_values(session, export_id),
-        _current_values(
-            session, {row_job_id(row) for row in rows} - {None}, export_id, export_date
-        ),
+        _current_values(session, job_ids, export_id, export_date),
         supplier_name,
+        _closed_jobs(session, job_ids),
     )
 
 
@@ -314,6 +325,7 @@ class ImportChangeView:
     uploaded_at: datetime
     row_count: int  # job rows in the file
     view: ChangeView
+    fingerprint: str  # sent back on approval (AD-4)
 
 
 def get_change_view(session: Session, import_id: int) -> ImportChangeView:
@@ -349,7 +361,97 @@ def get_change_view(session: Session, import_id: int) -> ImportChangeView:
         uploaded_at=uploaded_at,
         row_count=len(evaluation.rows),
         view=build_change_view(evaluation),
+        fingerprint=fingerprint(evaluation),
     )
+
+
+def approve_import(
+    session: Session, import_id: int, seen_fingerprint: str, clock: Clock, user: str
+) -> None:
+    """Apply a pending import in one transaction, or nothing at all (FR-18, AD-4).
+
+    In order: the import is still pending, it is evaluated again, F5 is checked, the
+    result must match `seen_fingerprint` (what the planner was shown), the snapshot is
+    built, then the write list, the mismatch flags, the history, the log entry and the
+    state are written. Raises AppError(UNKNOWN_IMPORT), AppError(IMPORT_DECIDED),
+    FileRejected (F5) or AppError(IMPORT_CHANGED); any other error also rolls back.
+    """
+    if not 0 < import_id <= MAX_ID:
+        raise AppError(UNKNOWN_IMPORT)
+    with session.begin():
+        # The UPDATE comes first, so the write lock is held before anything is read and a
+        # second decision waits, then finds the import decided.
+        claimed = session.execute(
+            update(PendingImport)
+            .where(PendingImport.id == import_id, PendingImport.state == PENDING)
+            .values(state=PENDING)
+        ).rowcount
+        if not claimed:
+            known = session.get(PendingImport, import_id) is not None
+            raise AppError(IMPORT_DECIDED if known else UNKNOWN_IMPORT)
+        pending = session.get(PendingImport, import_id)
+        supplier_name = session.get(Supplier, pending.supplier_id).name
+        evaluation = evaluate_pending_import(session, import_id)
+        problems = check_export(
+            pending.export_id,
+            _latest_export_id(session, pending.supplier_id),
+            supplier_name,
+            _has_approved_import(session, pending.export_id),
+        )
+        if problems:
+            raise FileRejected(problems)
+        if fingerprint(evaluation) != seen_fingerprint:
+            raise AppError(IMPORT_CHANGED)
+
+        view = build_change_view(evaluation)
+        matched = [row for row in evaluation.rows if row.matched]
+        jobs = {
+            job.job_id: job
+            for job in session.scalars(
+                select(Job).where(Job.job_id.in_({row.job_id for row in matched}))
+            )
+        }
+        # Every row that names an existing job is labelled, also a rejected one.
+        labels = {
+            job_id: {"drawing_number": drawing_number, "revision": revision}
+            for job_id, drawing_number, revision in session.execute(
+                select(Job.job_id, Job.drawing_number, Job.revision).where(
+                    Job.job_id.in_({row.job_id for row in evaluation.rows} - {None})
+                )
+            )
+        }
+        counts = {
+            "changed": view.changed_count,
+            "unchanged": view.unchanged_count,
+            "rejected": view.rejected_count,
+            "warnings": view.warning_count,
+        }
+        now = clock.now()
+        kept = json.dumps(snapshot(evaluation, labels, counts), ensure_ascii=False)
+        for row in matched:
+            job = jobs[row.job_id]
+            decision = approved_row_flag_decision(
+                job.revision, row.reported_revision, row.rejected, row.closed
+            )
+            job.revision_mismatch_flag = apply_flag_decision(decision, job.revision_mismatch_flag)
+            change_job(session, row.job_id, row.writes, IMPORT, import_id, user, now)
+        session.add(
+            ImportLog(
+                import_id=import_id,
+                decided_at=now,
+                user=user,
+                result=APPROVED,
+                file_name=pending.file_name,
+                export_id=pending.export_id,
+                supplier_name=supplier_name,
+                uploaded_at=pending.uploaded_at,
+                changed_count=view.changed_count,
+                rejected_count=view.rejected_count,
+                warning_count=view.warning_count,
+                snapshot=kept,
+            )
+        )
+        pending.state = APPROVED
 
 
 _FILE_TYPES = {spec.key: spec.type for spec in FILE_FIELDS}
@@ -366,6 +468,16 @@ def _export_values(session: Session, export_id: str) -> dict[str, dict[str, obje
         if field in _FILE_TYPES:
             values.setdefault(job_id, {})[field] = canonical_from_text(_FILE_TYPES[field], value)
     return values
+
+
+def _closed_jobs(session: Session, job_ids: set[str]) -> set[str]:
+    """The Job IDs among `job_ids` whose job is closed."""
+    if not job_ids:
+        return set()
+    found = session.execute(
+        select(Job.job_id, Job.delivered_date, Job.closed_by_hand).where(Job.job_id.in_(job_ids))
+    )
+    return {job_id for job_id, delivered, closed in found if not is_open(delivered, closed)}
 
 
 def _current_values(

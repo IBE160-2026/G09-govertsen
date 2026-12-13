@@ -47,3 +47,12 @@
 - source_spec: `.docs/implementation-artifacts/spec-3-6-warn-about-revision-locked-columns-and-delay.md`
   summary: When conflict fields are built, decide the FR-15a case of the stop reason when FR-30 clears it, so the planner is not offered a choice on a value that is cleared anyway.
   evidence: maybe-false, would be medium. `_clear_stop_reason` adds the write while the field's case can be CONFLICT; this needs a change after the export, which Core cannot make.
+- source_spec: `.docs/implementation-artifacts/spec-4-1-apply-an-approved-import-safely.md`
+  summary: Story 4.2: any failure while approving, a locked database included, must show one alert saying nothing was applied, and be logged.
+  evidence: low. `approve_import` rolls back but lets the raw error through; there is no screen yet.
+- source_spec: `.docs/implementation-artifacts/spec-4-1-apply-an-approved-import-safely.md`
+  summary: Story 4.4: rebuild the change view from the stored snapshot and test the round trip against `build_change_view`.
+  evidence: low. The snapshot stores evaluation rows and has no reader yet.
+- source_spec: `.docs/implementation-artifacts/spec-4-1-apply-an-approved-import-safely.md`
+  summary: Story 6.2: show closed jobs' rows with their own note, not as «Ingen endring».
+  evidence: low. `build_change_view` ignores `row.closed`; no job can be closed before delivery exists.

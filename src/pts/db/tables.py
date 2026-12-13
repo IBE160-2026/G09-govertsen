@@ -21,7 +21,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 JOB_SEQUENCE = "job"
 EXPORT_SEQUENCE = "export"  # the `nnnn` of every Export ID, across suppliers and days
 
-# The states of an import. Only PENDING is written before approval exists (Epic 4).
+# The states of an import. REJECTED is first written by rejection (Story 4.3).
 PENDING, APPROVED, REJECTED = "pending", "approved", "rejected"
 IMPORT_STATES = (PENDING, APPROVED, REJECTED)
 
@@ -176,6 +176,29 @@ class PendingImport(Base):
     stored_name: Mapped[str] = mapped_column(unique=True)
     uploaded_at: Mapped[datetime]
     user: Mapped[str]
+
+
+class ImportLog(Base):
+    """One decided import (FR-21): who, when, what was decided and the view as it was.
+
+    Self-contained and append-only: names are stored as they were, and `snapshot` is the
+    JSON of `pts.domain.approval.snapshot`. Never updated or deleted.
+    """
+
+    __tablename__ = "import_log"
+
+    import_id: Mapped[int] = mapped_column(ForeignKey("pending_import.id"), primary_key=True)
+    decided_at: Mapped[datetime]
+    user: Mapped[str]
+    result: Mapped[str]  # APPROVED or REJECTED
+    file_name: Mapped[str]
+    export_id: Mapped[str]
+    supplier_name: Mapped[str]
+    uploaded_at: Mapped[datetime]
+    changed_count: Mapped[int]
+    rejected_count: Mapped[int]
+    warning_count: Mapped[int]
+    snapshot: Mapped[str]
 
 
 class ImportCell(Base):

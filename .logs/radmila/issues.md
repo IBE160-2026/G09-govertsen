@@ -42,3 +42,4 @@
 - [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke endringsvisningen (Story 3.4) i nettleseren med valid.xlsx etter pts-reset (løst 2026-12-13, ser ok ut)
 - [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke avviste rader (Story 3.5) i nettleseren med de nye eksempelfilene og si merge (løst 2026-12-13)
 - [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke advarslene (Story 3.6) i nettleseren og si merge (løst 2026-12-13)
+- [ ] 2026-12-13 [epic-4](991-2026-12-13-23-06-18-epic-4-godkjenn-og-avvis.md) — Godkjenning (Story 4.1) må prøves i nettleser når knappene kommer i Story 4.2

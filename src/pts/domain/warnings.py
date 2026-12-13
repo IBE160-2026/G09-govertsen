@@ -7,7 +7,7 @@ a rule ID, a code and named values; the Norwegian messages live in the web layer
 from collections.abc import Mapping
 from datetime import date, datetime, time
 
-from pts.domain.cells import CellKind, RawCell
+from pts.domain.cells import CellKind, RawCell, raw_to_text
 from pts.domain.fields import (
     EXPORT_ID_FIELD,
     FILE_FIELDS,
@@ -36,6 +36,17 @@ _COMPARED: tuple[Field, ...] = tuple(
 )
 
 
+def reported_revision(cells: Mapping[str, RawCell]) -> str | None:
+    """The revision a row reported (FR-16), or None when its cell is empty.
+
+    A cell that is no text, for example one Excel turned into a date, still reports a value:
+    the cell's own text, which differs from any revision.
+    """
+    cell = cells.get("revision")
+    value = None if cell is None else locked_value(FieldType.TEXT, cell)
+    return raw_to_text(cell) if value is INVALID else value
+
+
 def row_warnings(
     cells: Mapping[str, RawCell],
     exported: Mapping[str, object],
@@ -51,13 +62,13 @@ def row_warnings(
     found: list[RuleResult] = []
     revision = cells.get("revision")
     if revision is not None:
-        value = _locked_value(FieldType.TEXT, revision)
+        value = locked_value(FieldType.TEXT, revision)
         if not isinstance(value, str) or not same_revision(str(current["revision"]), value):
             values = {"value": revision, "current": current["revision"]}
             found.append(RuleResult(W8, REVISION_MISMATCH, values))
     for spec in _COMPARED:
         cell = cells.get(spec.key)
-        if cell is None or _locked_value(spec.type, cell) == exported.get(spec.key):
+        if cell is None or locked_value(spec.type, cell) == exported.get(spec.key):
             continue
         values = {"field": spec.key, "exported": exported.get(spec.key), "value": cell}
         found.append(RuleResult(W10, LOCKED_CHANGED, values))
@@ -67,7 +78,7 @@ def row_warnings(
     return found
 
 
-def _locked_value(field_type: FieldType, cell: RawCell) -> object:
+def locked_value(field_type: FieldType, cell: RawCell) -> object:
     """The canonical value of a locked cell, to compare with the export; INVALID when it
     has none. No input rules apply: an unchanged cell must never warn."""
     if cell.kind is CellKind.EMPTY:

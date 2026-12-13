@@ -18,7 +18,8 @@ FILE_REJECTED = "file_rejected"
 
 
 class FileRejected(AppError):
-    """A returned supplier file was rejected as a whole (F1–F5). Nothing was stored.
+    """A file check (F1–F5) refused. At upload the file is rejected and nothing is stored;
+    at approval (F5) nothing is applied and the import stays pending.
 
     `problems` holds every file-check result, in the order they were found.
     """

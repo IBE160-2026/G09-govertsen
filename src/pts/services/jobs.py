@@ -1,6 +1,7 @@
-"""Job use cases. Each is one function and one transaction (AD-2)."""
+"""Job use cases. Each is one function and one transaction (AD-2); `change_job` is the
+shared write inside the transaction of a use case."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -8,7 +9,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from pts.db.tables import JOB_SEQUENCE, Export, ExportRow, HistoryEntry, Job, Supplier
-from pts.domain.fields import FIELDS, STAGE_KEYS
+from pts.domain.comparison import Write
+from pts.domain.fields import FIELDS, STAGE_KEYS, canonical_to_text
 from pts.domain.jobs import format_job_id, validate_new_job
 from pts.domain.revisions import apply_flag_decision, register_revision
 from pts.domain.stages import active_stage
@@ -82,6 +84,37 @@ def register_new_revision(session: Session, job_id: str, raw: object, user: str)
             )
         )
     return True
+
+
+def change_job(
+    session: Session,
+    job_id: str,
+    writes: Sequence[Write],
+    source: str,
+    import_id: int | None,
+    user: str,
+    time: datetime,
+) -> None:
+    """The one write of supplier-reported values: the job and one history entry per field,
+    inside the caller's transaction (AD-2, AD-15)."""
+    if not writes:
+        return
+    session.execute(
+        update(Job).where(Job.job_id == job_id).values({write.field: write.new for write in writes})
+    )
+    session.add_all(
+        HistoryEntry(
+            job_id=job_id,
+            source=source,
+            import_id=import_id,
+            user=user,
+            time=time,
+            field=write.field,
+            old_value=canonical_to_text(write.old),
+            new_value=canonical_to_text(write.new),
+        )
+        for write in writes
+    )
 
 
 @dataclass(frozen=True)
