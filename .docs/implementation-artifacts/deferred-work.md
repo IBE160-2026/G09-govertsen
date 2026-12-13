@@ -41,3 +41,6 @@
 - source_spec: `.docs/implementation-artifacts/spec-3-1-read-a-file-safely-and-run-f1-to-f4.md`
   summary: Bound the rows the reader walks, so a sheet with very many styled blank rows (within 50 MB unpacked) cannot keep an upload busy far beyond NFR-5.
   evidence: medium, unverified. `_read_rows` skips blank rows without counting them after `reset_dimensions()`. Time a file with about a million styled empty rows to settle it; settle with the NFR-5 timing in Story 3.4.
+- source_spec: `.docs/implementation-artifacts/spec-3-2-check-the-export-f5-and-keep-a-pending-import.md`
+  summary: Test the Importer upload button script (`static/importer.js`) in a browser or DOM harness: disabled until a file is chosen, progress on submit, reset on `pageshow`.
+  evidence: medium. Only source-text assertions exist; flipping the disabled condition passes all tests. Checked manually in the browser for now.

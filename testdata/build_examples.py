@@ -2,14 +2,21 @@
 (PRD FR-27a, AD-16).
 
 The seed is loaded into a temporary data folder with `reset_database`, exactly as
-`uv run pts-reset` does. Every file starts from Alfa's latest seeded export file, written by
-the production writer:
+`uv run pts-reset` does. Every file starts from a seeded export file, written by the
+production writer. These start from Alfa's latest export:
 
 - `valid.xlsx`: the supplier updates in `UPDATES`, as a supplier would fill them in.
 - `not-xlsx.csv`: the export's header and rows as semicolon-separated text (F1).
 - `wrong-template.xlsx`: column «Sveiset» renamed to `RENAMED_LABEL`, every Export ID
   cell cleared (F2 and F3).
 - `empty.xlsx`: every job row deleted, only the header left (F4).
+
+These start from another seeded export, each with one supplier update:
+
+- `older-export.xlsx`: Alfa's first export, which is not her latest (F5), with
+  `OLDER_UPDATES`.
+- `reused-export.xlsx`: Beta's export, with `REUSED_UPDATES`. It is accepted after a plain
+  reset; F5 only when an approved import of that export exists (set up in the tests).
 
 Run from the repository root:
 
@@ -33,7 +40,15 @@ from openpyxl.writer.excel import ExcelWriter
 from pts.domain.fields import EXPORT_ID_FIELD, FILE_FIELDS, FileColumn
 from pts.excel import texts
 from pts.excel.writer import set_cell
-from pts.services.seed import ALFA_LATEST_EXPORT, DEMO_TODAY, EXPORT_TIME, reset_database
+from pts.services.seed import (
+    ALFA_FIRST_EXPORT,
+    ALFA_LATEST_EXPORT,
+    BETA_EXPORT,
+    DEMO_TODAY,
+    EXPORT_TIME,
+    DemoExport,
+    reset_database,
+)
 from pts.settings import Settings
 
 TESTDATA = Path(__file__).parent
@@ -41,7 +56,9 @@ VALID = "valid.xlsx"
 NOT_XLSX = "not-xlsx.csv"
 WRONG_TEMPLATE = "wrong-template.xlsx"
 EMPTY = "empty.xlsx"
-EXAMPLES = (VALID, NOT_XLSX, WRONG_TEMPLATE, EMPTY)
+OLDER_EXPORT = "older-export.xlsx"
+REUSED_EXPORT = "reused-export.xlsx"
+EXAMPLES = (VALID, NOT_XLSX, WRONG_TEMPLATE, EMPTY, OLDER_EXPORT, REUSED_EXPORT)
 
 # Correct supplier updates by Job ID and registry key, as the cells the supplier types.
 # Stage dates follow the stage order and lie after the export and not after DEMO_TODAY
@@ -59,11 +76,27 @@ UPDATES: dict[str, dict[str, object]] = {
     },
 }
 
+# `older-export.xlsx` and `reused-export.xlsx`: one correct supplier update each, after the
+# export date and not after DEMO_TODAY, so only F5 can reject the file.
+OLDER_UPDATES: dict[str, dict[str, object]] = {"PTS-0002": {"welded": date(2026, 11, 10)}}
+REUSED_UPDATES: dict[str, dict[str, object]] = {"PTS-0007": {"inspected": date(2026, 11, 18)}}
+
+# The seeded export each file is made from.
+SOURCES: dict[str, DemoExport] = {
+    VALID: ALFA_LATEST_EXPORT,
+    NOT_XLSX: ALFA_LATEST_EXPORT,
+    WRONG_TEMPLATE: ALFA_LATEST_EXPORT,
+    EMPTY: ALFA_LATEST_EXPORT,
+    OLDER_EXPORT: ALFA_FIRST_EXPORT,
+    REUSED_EXPORT: BETA_EXPORT,
+}
+
 # `wrong-template.xlsx`: the column renamed, as a supplier might retype its header.
 RENAMED_KEY = "welded"
 RENAMED_LABEL = "Sveist"
 
-# The time stored in every example `.xlsx`: when the export it is made from was made.
+# The time stored in every example `.xlsx`: when Alfa's latest export was made. One fixed
+# time for all files, so rebuilding them changes no byte.
 FILE_TIME = datetime.combine(ALFA_LATEST_EXPORT.export_date, EXPORT_TIME)
 CSV_DELIMITER = ";"
 
@@ -143,10 +176,9 @@ def build_examples(folder: Path) -> None:
     with tempfile.TemporaryDirectory() as work:
         settings = Settings(data_dir=Path(work) / "data", demo_today=DEMO_TODAY)
         reset_database(settings)
-        source = settings.export_dir / f"{ALFA_LATEST_EXPORT.export_id}.xlsx"
 
-        def export_file() -> Workbook:
-            return load_workbook(source)
+        def export_file(demo: DemoExport = ALFA_LATEST_EXPORT) -> Workbook:
+            return load_workbook(settings.export_dir / f"{demo.export_id}.xlsx")
 
         valid = export_file()
         apply_updates(valid[texts.JOBS_SHEET], UPDATES)
@@ -163,6 +195,11 @@ def build_examples(folder: Path) -> None:
         empty = export_file()
         delete_job_rows(empty[texts.JOBS_SHEET])
         save_fixed(empty, folder / EMPTY)
+
+        for name, updates in ((OLDER_EXPORT, OLDER_UPDATES), (REUSED_EXPORT, REUSED_UPDATES)):
+            workbook = export_file(SOURCES[name])
+            apply_updates(workbook[texts.JOBS_SHEET], updates)
+            save_fixed(workbook, folder / name)
 
 
 if __name__ == "__main__":

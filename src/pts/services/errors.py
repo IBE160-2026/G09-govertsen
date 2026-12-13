@@ -18,7 +18,7 @@ FILE_REJECTED = "file_rejected"
 
 
 class FileRejected(AppError):
-    """A returned supplier file was rejected as a whole (F1–F4). Nothing was stored.
+    """A returned supplier file was rejected as a whole (F1–F5). Nothing was stored.
 
     `problems` holds every file-check result, in the order they were found.
     """
@@ -26,3 +26,18 @@ class FileRejected(AppError):
     def __init__(self, problems: Sequence[FileProblem]) -> None:
         super().__init__(FILE_REJECTED)
         self.problems = tuple(problems)
+
+
+SUPPLIER_HAS_PENDING_IMPORT = "supplier_has_pending_import"
+
+
+class SupplierHasPendingImport(AppError):
+    """The file passed F1–F5, but its supplier already has a pending import (FR-11, Core).
+
+    Nothing was stored. `import_id` is the pending import, so the refusal can link to it.
+    """
+
+    def __init__(self, supplier_name: str, import_id: int) -> None:
+        super().__init__(SUPPLIER_HAS_PENDING_IMPORT)
+        self.supplier_name = supplier_name
+        self.import_id = import_id

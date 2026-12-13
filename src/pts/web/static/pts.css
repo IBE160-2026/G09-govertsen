@@ -84,3 +84,10 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 .table th, .table td { padding: 0.5rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 .table th { font-weight: 600; }
 .nowrap { white-space: nowrap; }
+.button:disabled { opacity: 0.55; cursor: not-allowed; }
+.upload-progress:empty { display: none; }
+.upload-progress-active { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; color: var(--text); }
+.upload-progress progress { width: 10rem; accent-color: var(--progress); }
+.pending-imports { margin-top: 1.5rem; }
+.pending-imports tr:target { background: var(--surface-muted); outline: 2px solid var(--focus-on-light); }
+.empty-text { color: var(--text-muted); margin: 0; }

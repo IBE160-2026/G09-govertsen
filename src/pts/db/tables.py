@@ -8,16 +8,22 @@ from sqlalchemy import (
     URL,
     Engine,
     ForeignKey,
+    Index,
     String,
     TypeDecorator,
     UniqueConstraint,
     create_engine,
     event,
+    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 JOB_SEQUENCE = "job"
 EXPORT_SEQUENCE = "export"  # the `nnnn` of every Export ID, across suppliers and days
+
+# The states of an import. Only PENDING is written before approval exists (Epic 4).
+PENDING, APPROVED, REJECTED = "pending", "approved", "rejected"
+IMPORT_STATES = (PENDING, APPROVED, REJECTED)
 
 
 class DecimalText(TypeDecorator[Decimal]):
@@ -140,6 +146,51 @@ class ExportRow(Base):
     export_id: Mapped[str] = mapped_column(ForeignKey("export.export_id"), primary_key=True)
     job_id: Mapped[str] = mapped_column(ForeignKey("job.job_id"), primary_key=True, index=True)
     field: Mapped[str] = mapped_column(primary_key=True)
+    value: Mapped[str | None]
+
+
+class PendingImport(Base):
+    """One uploaded supplier file that passed F1–F5 (FR-11, AD-3).
+
+    The file is kept in `Settings.upload_dir` as `stored_name`; `file_name` is the name the
+    planner uploaded, shown only. Its cells are in `import_cell`. In Core a supplier has at
+    most one import in state PENDING: the partial unique index holds that even for two
+    uploads that commit at the same time.
+    """
+
+    __tablename__ = "pending_import"
+    __table_args__ = (
+        Index(
+            "one_pending_import_per_supplier",
+            "supplier_id",
+            unique=True,
+            sqlite_where=text(f"state = '{PENDING}'"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    export_id: Mapped[str] = mapped_column(ForeignKey("export.export_id"), index=True)
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("supplier.id"))
+    state: Mapped[str]  # one of IMPORT_STATES
+    file_name: Mapped[str]
+    stored_name: Mapped[str] = mapped_column(unique=True)
+    uploaded_at: Mapped[datetime]
+    user: Mapped[str]
+
+
+class ImportCell(Base):
+    """One raw cell of an import's file (AD-3, AD-13): a job row's value for one file column.
+
+    `row_number` is the Excel row; `field` is a key of `FILE_FIELDS`. `kind` and `value` are
+    the raw cell's text form (`pts.domain.cells.raw_to_text`). Never updated.
+    """
+
+    __tablename__ = "import_cell"
+
+    import_id: Mapped[int] = mapped_column(ForeignKey("pending_import.id"), primary_key=True)
+    row_number: Mapped[int] = mapped_column(primary_key=True)
+    field: Mapped[str] = mapped_column(primary_key=True)
+    kind: Mapped[str]  # a `pts.domain.cells.CellKind` value
     value: Mapped[str | None]
 
 

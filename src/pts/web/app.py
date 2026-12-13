@@ -6,7 +6,7 @@ from pathlib import Path, PureWindowsPath
 from typing import Annotated
 from urllib.parse import urlencode
 
-from fastapi import FastAPI, Form, Request
+from fastapi import FastAPI, Form, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -19,7 +19,7 @@ from pts.clock import Clock
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
 from pts.domain.jobs import NEW_JOB_FIELDS
-from pts.services.errors import AppError, FileRejected
+from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
     EXPORT_FAILED,
     NO_OPEN_JOBS,
@@ -29,7 +29,7 @@ from pts.services.exports import (
     get_export,
     list_suppliers_with_last_export,
 )
-from pts.services.imports import UPLOAD_FAILED, receive_upload
+from pts.services.imports import UPLOAD_FAILED, list_pending_imports, receive_upload
 from pts.services.jobs import (
     INVALID_JOB,
     INVALID_REVISION,
@@ -49,6 +49,7 @@ from pts.web.texts import (
     ACTIVE_STAGES,
     BACK_TO_SUPPLIERS,
     CANCEL,
+    CHOOSE_FILE_FIRST,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
     DOWNLOAD_FILE,
@@ -62,6 +63,7 @@ from pts.web.texts import (
     EXPORT_ID_LABEL,
     EXPORT_NOT_CREATED,
     FILE_ACCEPTED,
+    FILE_NAME_LABEL,
     FILE_REJECTED_MESSAGE,
     FILE_REJECTED_UNNAMED,
     HISTORY_SOURCES,
@@ -76,17 +78,23 @@ from pts.web.texts import (
     NO_FILE_MESSAGE,
     NO_HISTORY,
     NO_OPEN_JOBS_MESSAGE,
+    NO_PENDING_IMPORTS,
     NOTHING_STORED,
+    PENDING_IMPORTS_TITLE,
+    READING_FILE,
     REVISION_NOT_SAVED,
     REVISION_REGISTERED,
     REVISION_UNCHANGED,
     SAVE_REVISION,
+    SEE_PENDING_IMPORT,
     SUPPLIER_COLUMN,
     SUPPLIER_FILE_COLUMN,
+    SUPPLIER_HAS_PENDING_IMPORT_MESSAGE,
     SUPPLIERS_TITLE,
     UPLOAD_BUTTON,
     UPLOAD_FAILED_MESSAGE,
     UPLOAD_LABEL,
+    UPLOADED_AT_LABEL,
     field_error,
     file_problem,
     job_count,
@@ -107,8 +115,13 @@ PAGES = [
 ]
 
 
-# Changes whenever the stylesheet changes, so a browser never keeps an old copy.
-CSS_VERSION = hashlib.sha256((WEB_DIR / "static" / "pts.css").read_bytes()).hexdigest()[:12]
+def _static_version(name: str) -> str:
+    """Changes whenever the static file changes, so a browser never keeps an old copy."""
+    return hashlib.sha256((WEB_DIR / "static" / name).read_bytes()).hexdigest()[:12]
+
+
+CSS_VERSION = _static_version("pts.css")
+IMPORTER_JS_VERSION = _static_version("importer.js")
 
 
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:
@@ -291,24 +304,75 @@ def _suppliers_page(
     )
 
 
+# Importer shows the upload status when the query has `lastet=<import id>` and that import
+# is still pending, so a stale reload or bookmark shows nothing.
+UPLOADED_PARAMETER = "lastet"
+
+
+def _pending_import_anchor(import_id: int) -> str:
+    return f"import-{import_id}"
+
+
 def _importer_page(
     request: Request,
-    status: str | None = None,
+    uploaded: str = "",
     alert: str | None = None,
     problems: list[str] | None = None,
+    pending_link: int | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
+    """Importer. `uploaded` is the `lastet` query value; `pending_link` is the pending
+    import a refused upload links to."""
+    with request.app.state.sessions() as session:
+        pending = list_pending_imports(session)
+    status = next(
+        (
+            FILE_ACCEPTED.format(
+                file_name=item.file_name,
+                rows=job_row_count(item.row_count),
+                export_id=item.export_id,
+                supplier=item.supplier_name,
+            )
+            for item in pending
+            if str(item.id) == uploaded
+        ),
+        None,
+    )
     return render(
         request,
         "importer.html",
         status_code,
         title=IMPORT_TITLE,
+        importer_js_version=IMPORTER_JS_VERSION,
         status=status,
         alert=alert,
         problems=problems or [],
+        alert_link=(
+            {
+                "href": f"/importer#{_pending_import_anchor(pending_link)}",
+                "label": SEE_PENDING_IMPORT,
+            }
+            if pending_link is not None
+            else None
+        ),
         nothing_stored=NOTHING_STORED,
         upload_label=UPLOAD_LABEL,
         upload_button=UPLOAD_BUTTON,
+        reading_file=READING_FILE,
+        choose_file_first=CHOOSE_FILE_FIRST,
+        pending_title=PENDING_IMPORTS_TITLE,
+        no_pending=NO_PENDING_IMPORTS,
+        columns=(SUPPLIER_COLUMN, EXPORT_ID_LABEL, FILE_NAME_LABEL, UPLOADED_AT_LABEL),
+        pending=[
+            {
+                "anchor": _pending_import_anchor(item.id),
+                "supplier": item.supplier_name,
+                "export_id": item.export_id,
+                "file_name": item.file_name,
+                "uploaded_at": show_time(item.uploaded_at),
+            }
+            for item in pending
+        ],
     )
 
 
@@ -425,11 +489,13 @@ def create_app(settings: Settings) -> FastAPI:
         return RedirectResponse(f"/jobber/{job_id}?{query}", status_code=303)
 
     @app.get("/importer")
-    def importer(request: Request) -> HTMLResponse:
-        return _importer_page(request)
+    def importer(
+        request: Request, uploaded: Annotated[str, Query(alias=UPLOADED_PARAMETER)] = ""
+    ) -> HTMLResponse:
+        return _importer_page(request, uploaded=uploaded)
 
-    @app.post("/importer")
-    async def upload(request: Request) -> HTMLResponse:
+    @app.post("/importer", response_model=None)
+    async def upload(request: Request) -> HTMLResponse | RedirectResponse:
         # F1 before parsing: a body over the cap is refused before it is received.
         if _content_length(request) > MAX_FILE_BYTES + MULTIPART_MARGIN:
             return _importer_page(
@@ -446,11 +512,11 @@ def create_app(settings: Settings) -> FastAPI:
             data = await fil.read(MAX_FILE_BYTES + 1)
         return await run_in_threadpool(_receive, request, file_name, data)
 
-    def _receive(request: Request, file_name: str, data: bytes) -> HTMLResponse:
+    def _receive(request: Request, file_name: str, data: bytes) -> HTMLResponse | RedirectResponse:
         try:
             with request.app.state.sessions() as session:
                 accepted = receive_upload(
-                    session, settings, request.app.state.clock, file_name, data
+                    session, settings, request.app.state.clock, file_name, data, settings.user_name
                 )
         except FileRejected as rejection:
             return _importer_page(
@@ -458,22 +524,33 @@ def create_app(settings: Settings) -> FastAPI:
                 alert=FILE_REJECTED_MESSAGE.format(file_name=file_name),
                 problems=[file_problem(problem) for problem in rejection.problems],
             )
+        except SupplierHasPendingImport as refusal:
+            return _importer_page(
+                request,
+                alert=SUPPLIER_HAS_PENDING_IMPORT_MESSAGE.format(supplier=refusal.supplier_name),
+                pending_link=refusal.import_id,
+            )
         except AppError as error:
             if error.code != UPLOAD_FAILED:
                 raise
             logger.error("Upload could not be saved", exc_info=error.__cause__)
-            return _importer_page(
-                request, alert=UPLOAD_FAILED_MESSAGE.format(file_name=file_name), status_code=500
-            )
-        return _importer_page(
-            request,
-            status=FILE_ACCEPTED.format(
-                file_name=file_name,
-                rows=job_row_count(accepted.row_count),
-                export_id=accepted.export_id,
-                supplier=accepted.supplier_name,
-            ),
-        )
+            try:
+                return _importer_page(
+                    request,
+                    alert=UPLOAD_FAILED_MESSAGE.format(file_name=file_name),
+                    status_code=500,
+                )
+            except Exception:  # e.g. the database itself failed; say so without the list
+                logger.exception("Importer could not be shown after the failure")
+                return render(
+                    request,
+                    "error.html",
+                    500,
+                    title=ERROR_TITLE,
+                    message=UPLOAD_FAILED_MESSAGE.format(file_name=file_name),
+                )
+        query = urlencode({UPLOADED_PARAMETER: accepted.import_id})
+        return RedirectResponse(f"/importer?{query}", status_code=303)
 
     @app.get("/leverandorer")
     def suppliers(request: Request) -> HTMLResponse:

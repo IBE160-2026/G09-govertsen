@@ -15,7 +15,10 @@ from pts.domain.fields import FILE_FIELDS, STAGE_KEYS, canonical_from_text
 from pts.excel.supplier_file import cell_value
 from pts.services.seed import (
     ALFA,
+    ALFA_FIRST_EXPORT,
     ALFA_LATEST_EXPORT,
+    BETA,
+    BETA_EXPORT,
     DEMO_JOBS,
     DEMO_TODAY,
     init_database,
@@ -143,9 +146,16 @@ def rebuilt(tmp_path_factory) -> Path:
     return folder
 
 
-@pytest.mark.parametrize(
-    "name", [build_examples.VALID, build_examples.WRONG_TEMPLATE, build_examples.EMPTY]
-)
+XLSX_EXAMPLES = [
+    build_examples.VALID,
+    build_examples.WRONG_TEMPLATE,
+    build_examples.EMPTY,
+    build_examples.OLDER_EXPORT,
+    build_examples.REUSED_EXPORT,
+]
+
+
+@pytest.mark.parametrize("name", XLSX_EXAMPLES)
 def test_ad16_rebuilt_xlsx_has_the_same_cells_as_the_committed_file(rebuilt, name):
     assert cells(rebuilt / name) == cells(TESTDATA / name)
 
@@ -155,9 +165,7 @@ def members(path) -> list[tuple[str, tuple, bytes]]:
         return [(m.filename, m.date_time, archive.read(m)) for m in archive.infolist()]
 
 
-@pytest.mark.parametrize(
-    "name", [build_examples.VALID, build_examples.WRONG_TEMPLATE, build_examples.EMPTY]
-)
+@pytest.mark.parametrize("name", XLSX_EXAMPLES)
 def test_ad16_rebuilt_xlsx_has_the_same_content_and_times(rebuilt, name):
     """Fixed timestamps: building again leaves `git status testdata` clean."""
     assert members(rebuilt / name) == members(TESTDATA / name)
@@ -249,3 +257,55 @@ def test_fr27a_readme_documents_every_example_file():
     for name in build_examples.EXAMPLES:
         assert f"## `{name}`" in readme, name
         assert (TESTDATA / name).is_file(), name
+
+
+# `older-export.xlsx` and `reused-export.xlsx` (Story 3.2): each is a seeded export with one
+# supplier update. The export must be the one F5 needs: Alfa's older one, Beta's latest.
+@pytest.mark.parametrize(
+    ("name", "updates", "demo", "supplier", "is_latest"),
+    [
+        (build_examples.OLDER_EXPORT, build_examples.OLDER_UPDATES, ALFA_FIRST_EXPORT, ALFA, False),
+        (build_examples.REUSED_EXPORT, build_examples.REUSED_UPDATES, BETA_EXPORT, BETA, True),
+    ],
+)
+def test_fr27a_f5_example_is_its_export_with_one_update(
+    seeded, settings, name, updates, demo, supplier, is_latest
+):
+    assert build_examples.SOURCES[name] == demo
+    with seeded() as session:
+        latest = session.scalar(
+            select(Export.export_id)
+            .where(Export.supplier_id == supplier)
+            .order_by(Export.number.desc())
+            .limit(1)
+        )
+    assert (latest == demo.export_id) is is_latest
+    exported = cells(settings.export_dir / f"{demo.export_id}.xlsx")
+    actual = cells(TESTDATA / name)
+    assert actual.keys() == exported.keys()
+    assert actual["Lister"] == exported["Lister"]
+    header, *rows = exported["Jobber"]
+    assert actual["Jobber"][0] == header == HEADERS
+    assert len(actual["Jobber"]) == len(exported["Jobber"])
+    assert sum(len(values) for values in updates.values()) == 1  # exactly one update
+    changed = []
+    for row, original in zip(actual["Jobber"][1:], rows, strict=True):
+        job_id = original[HEADERS.index("Jobb-ID")]
+        assert row[HEADERS.index("Eksport-ID")] == demo.export_id
+        for index, spec in enumerate(FILE_FIELDS):
+            if spec.key in updates.get(job_id, {}):
+                assert original[index] is None, (job_id, spec.key)
+                assert _plain(row[index]) == updates[job_id][spec.key], (job_id, spec.key)
+                assert demo.export_date < updates[job_id][spec.key] <= DEMO_TODAY
+                changed.append((job_id, spec.key))
+            else:
+                assert row[index] == original[index], (job_id, spec.key)
+    assert changed == [(job_id, key) for job_id, values in updates.items() for key in values]
+    assert structure(TESTDATA / name) == structure(settings.export_dir / f"{demo.export_id}.xlsx")
+
+
+def test_fr27a_readme_states_the_f5_results():
+    readme = (TESTDATA / "README.md").read_text(encoding="utf-8")
+    assert ALFA_FIRST_EXPORT.export_id in readme
+    assert BETA_EXPORT.export_id in readme
+    assert "pts-reset" in readme and "Epic 4" in readme  # no undo before Epic 4

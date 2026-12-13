@@ -1,4 +1,5 @@
-"""FR-11, FR-12, AD-8, AD-10, AD-11: the Importer screen, one test per file check."""
+"""FR-11, FR-12, AD-8, AD-10, AD-11: the Importer screen, one test per file check, the
+pending imports and the one-pending refusal."""
 
 import html as html_module
 import re
@@ -19,18 +20,28 @@ from pts.domain.file_checks import (
     NOT_XLSX,
     UNREADABLE,
 )
-from pts.services.seed import reset_database
+from pts.services.seed import BETA_EXPORT, reset_database
 from pts.web.app import create_app
-from pts.web.texts import FILE_PROBLEMS
+from pts.web.texts import FILE_PROBLEMS, NO_PENDING_IMPORTS
 
 BASE = "http://127.0.0.1:8000"
 ORIGIN = {"origin": BASE}
 TESTDATA = Path(__file__).resolve().parents[2] / "testdata"
 NOTHING_STORED = "Ingenting er lagret."
 ACCEPTED = (
-    "Fila «valid.xlsx» besto filkontrollene: 6 jobbrader fra eksport EXP-20261120-0003 "
-    "(Leverandør Alfa)."
+    "Fila «valid.xlsx» er lastet opp og venter på gjennomgang: 6 jobbrader fra eksport "
+    "EXP-20261120-0003 (Leverandør Alfa)."
 )
+REUSED_ACCEPTED = (
+    "Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport "
+    "EXP-20261113-0002 (Leverandør Beta)."
+)
+OLDER = (
+    "F5: Fila er fra eksport EXP-20261106-0001, men siste eksport til Leverandør Alfa er "
+    "EXP-20261120-0003."
+)
+ALREADY_APPROVED = "F5: Eksport EXP-20261113-0002 har allerede en godkjent import."
+REFUSED = "Leverandør Alfa har allerede en import som venter. Godkjenn eller avvis den først."
 
 # What the screen shows for each example file, as documented in testdata/README.md.
 DOCUMENTED = {
@@ -42,7 +53,10 @@ DOCUMENTED = {
         NOTHING_STORED,
     ],
     "empty.xlsx": ["F4: Fila har ingen jobbrader.", NOTHING_STORED],
+    "older-export.xlsx": [OLDER, NOTHING_STORED],
+    "reused-export.xlsx": [REUSED_ACCEPTED],  # after a plain reset: no approved import
 }
+ACCEPTED_EXAMPLES = {"valid.xlsx", "reused-export.xlsx"}
 
 
 @pytest.fixture
@@ -85,6 +99,23 @@ def assert_rejected(response, settings, expected: list[str]) -> None:
     assert stored(settings) == []
 
 
+def status(html: str) -> str | None:
+    match = re.search(r'<p class="status" role="status">([^<]*)</p>', html)
+    return html_module.unescape(match.group(1)) if match else None
+
+
+def pending_rows(html: str) -> list[tuple[str, list[str]]]:
+    """(row id, cell texts) of every row in the list of pending imports."""
+    rows = re.findall(r'<tr id="([^"]+)">(.*?)</tr>', html, re.S)
+    return [
+        (
+            row_id,
+            [html_module.unescape(cell.strip()) for cell in re.findall(r">([^<]*)</t[hd]>", cells)],
+        )
+        for row_id, cells in rows
+    ]
+
+
 def test_fr11_importer_has_an_xlsx_upload_field(client):
     response = client.get("/importer")
     assert response.status_code == 200
@@ -96,6 +127,15 @@ def test_fr11_importer_has_an_xlsx_upload_field(client):
     assert "ikke bygget" not in html
 
 
+def test_fr11_no_pending_imports_shows_a_short_text_and_the_upload_field(client):
+    """LIST_EMPTY."""
+    html = html_module.unescape(client.get("/importer").text)
+    assert "<h2" in html and "Importer som venter</h2>" in html
+    assert NO_PENDING_IMPORTS in html
+    assert 'name="fil" type="file"' in html
+    assert pending_rows(html) == []
+
+
 @pytest.mark.parametrize("name", sorted(DOCUMENTED))
 def test_fr27a_each_example_file_shows_the_result_in_the_readme(client, settings, name):
     readme = (TESTDATA / "README.md").read_text(encoding="utf-8")
@@ -104,7 +144,7 @@ def test_fr27a_each_example_file_shows_the_result_in_the_readme(client, settings
     for message in DOCUMENTED[name]:
         assert f"«{message}»" in readme, message
         assert message in html_module.unescape(response.text), message
-    if name == "valid.xlsx":
+    if name in ACCEPTED_EXAMPLES:
         assert '<p class="status" role="status">' in response.text
         assert 'role="alert"' not in response.text
         assert len(stored(settings)) == 1
@@ -116,11 +156,151 @@ def test_fr27a_each_example_file_shows_the_result_in_the_readme(client, settings
 
 def test_accepted_upload_status(client, settings):
     response = upload(client, "valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
-    match = re.search(r'<p class="status" role="status">([^<]*)</p>', response.text)
-    assert html_module.unescape(match.group(1)) == ACCEPTED
+    assert status(response.text) == ACCEPTED
     assert [path.read_bytes() for path in stored(settings)] == [
         (TESTDATA / "valid.xlsx").read_bytes()
     ]
+
+
+def test_ad11_accepted_upload_redirects_and_lists_the_pending_import(client, settings):
+    """ACCEPTED: POST, then 303 to Importer with the import's id; the page lists it."""
+    response = client.post(
+        "/importer",
+        files={"fil": ("valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())},
+        headers=ORIGIN,
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    location = response.headers["location"]
+    match = re.fullmatch(r"/importer\?lastet=([0-9]+)", location)
+    assert match, location
+    page = client.get(location).text
+    assert status(page) == ACCEPTED
+    rows = pending_rows(page)
+    assert len(rows) == 1
+    row_id, cells = rows[0]
+    assert row_id == f"import-{match.group(1)}"
+    assert cells[:3] == ["Leverandør Alfa", "EXP-20261120-0003", "valid.xlsx"]
+    assert re.fullmatch(r"[0-9]{2}\.[0-9]{2}\.[0-9]{4} [0-9]{2}:[0-9]{2}", cells[3]), cells[3]
+    assert NO_PENDING_IMPORTS not in html_module.unescape(page)
+
+
+def test_fr11_reload_lists_exactly_one_pending_import_without_the_status(client, settings):
+    """Acceptance: valid.xlsx uploaded, page reloaded: one pending import for Alfa."""
+    upload(client, "valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
+    page = client.get("/importer").text
+    assert status(page) is None
+    assert [cells[:3] for _, cells in pending_rows(page)] == [
+        ["Leverandør Alfa", "EXP-20261120-0003", "valid.xlsx"]
+    ]
+
+
+@pytest.mark.parametrize("value", ["999", "abc", "", "1 OR 1=1"])
+def test_status_only_while_the_named_import_is_pending(client, settings, value):
+    upload(client, "valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
+    response = client.get("/importer", params={"lastet": value})
+    assert response.status_code == 200
+    assert status(response.text) is None
+    assert len(pending_rows(response.text)) == 1
+
+
+def test_f5_older_export_on_the_screen(client, settings):
+    """OLDER."""
+    response = upload(client, "older-export.xlsx", (TESTDATA / "older-export.xlsx").read_bytes())
+    assert_rejected(response, settings, [OLDER])
+    assert pending_rows(response.text) == []
+
+
+def test_f5_reused_export_with_an_approved_import_on_the_screen(
+    app, client, settings, approved_import
+):
+    """REUSED: the approved import is set up in test data."""
+    approved_import(app.state.sessions, BETA_EXPORT.export_id)
+    data = (TESTDATA / "reused-export.xlsx").read_bytes()
+    response = upload(client, "reused-export.xlsx", data)
+    assert_rejected(response, settings, [ALREADY_APPROVED])
+    assert pending_rows(response.text) == []
+
+
+def test_fr11_second_upload_is_refused_with_a_link_to_the_pending_import(client, settings):
+    """SECOND: the alert links to the pending import's row in the Importer list."""
+    data = (TESTDATA / "valid.xlsx").read_bytes()
+    upload(client, "valid.xlsx", data)
+    files_before = stored(settings)
+    response = upload(client, "valid.xlsx", data)
+    assert response.status_code == 200
+    assert 'role="status"' not in response.text
+    text = alert(response.text)
+    assert REFUSED in html_module.unescape(text)
+    assert NOTHING_STORED in text
+    link = re.search(r'<a href="/importer#(import-[0-9]+)">([^<]*)</a>', text)
+    assert link and link.group(2) == "Se importen som venter"
+    rows = pending_rows(response.text)
+    assert [row_id for row_id, _ in rows] == [link.group(1)]  # the link's target is listed
+    assert stored(settings) == files_before
+
+
+def test_fr12_file_rule_is_shown_before_the_pending_refusal(client, settings):
+    """ORDER."""
+    upload(client, "valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
+    response = upload(client, "older-export.xlsx", (TESTDATA / "older-export.xlsx").read_bytes())
+    assert messages(response.text) == [OLDER]
+    assert REFUSED not in html_module.unescape(response.text)
+
+
+def test_failed_commit_says_nothing_is_stored(app, client, settings):
+    """SAVE_FAILS: the commit fails after the file is written."""
+    from sqlalchemy import event
+
+    def fail_commit(session):
+        raise OSError("disk I/O error")
+
+    event.listen(app.state.sessions, "before_commit", fail_commit)
+    try:
+        response = upload(client, "valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
+    finally:
+        event.remove(app.state.sessions, "before_commit", fail_commit)
+    assert response.status_code == 500
+    assert "kunne ikke lagres. Ingenting er lagret." in alert(response.text)
+    assert stored(settings) == []
+    assert pending_rows(response.text) == []
+
+
+def test_button_script_and_progress_region(client):
+    """BUTTON: the script is a static file (CSP); without it the form still posts."""
+    html = client.get("/importer").text
+    script = re.search(
+        r'<script src="(/static/importer\.js\?v=[0-9a-f]{12})" defer></script>', html
+    )
+    assert script, "no importer script"
+    assert "<script>" not in html  # no inline script: the CSP would block it
+    assert re.search(
+        r'<button class="button button-primary" id="upload-button" type="submit" '
+        r'aria-describedby="upload-hint">',
+        html,
+    )
+    hint = re.search(r'<span class="hint" id="upload-hint">([^<]*)</span>', html)
+    assert hint and html_module.unescape(hint.group(1)) == "Velg en .xlsx-fil først."
+    assert "disabled" not in html  # disabled only by the script, so the form works without it
+    region = re.search(
+        r'<div class="upload-progress" id="upload-progress" aria-live="polite" '
+        r'data-message="([^"]*)"></div>',
+        html,
+    )
+    assert region and html_module.unescape(region.group(1)) == "Leser fila …"
+    response = client.get(script.group(1))
+    assert response.status_code == 200
+    assert "javascript" in response.headers["content-type"]
+    js = response.text
+    for needed in (
+        "upload-button",
+        "field-file",
+        "upload-progress",
+        "disabled",
+        "progress",
+        "pageshow",
+    ):
+        assert needed in js, needed
 
 
 def test_f1_not_xlsx_name(client, settings):
@@ -205,7 +385,7 @@ def test_rejection_names_the_file_escaped(client, settings):
 
 def test_folder_in_the_uploaded_name_is_dropped(client, settings):
     response = upload(client, "C:\\fakepath\\valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
-    assert "Fila «valid.xlsx» besto" in html_module.unescape(response.text)
+    assert "Fila «valid.xlsx» er lastet opp" in html_module.unescape(response.text)
 
 
 @pytest.mark.parametrize("files", [{"fil": ("", b"")}, None])
@@ -249,3 +429,30 @@ def test_f1_body_over_the_cap_is_refused_before_the_form_is_parsed(client, setti
     assert int(response.request.headers["content-length"]) > MAX_FILE_BYTES + 64 * 1024
     assert_rejected(response, settings, ["F1: Fila er større enn 5 MB."])
     assert "<p>Fila ble avvist:</p>" in alert(response.text)  # no name: the form was not read
+
+
+def test_failed_commit_and_failed_list_show_the_plain_error_page(
+    app, client, settings, monkeypatch
+):
+    """After UPLOAD_FAILED the Importer list cannot be read either: the error page says it."""
+    from sqlalchemy import event
+
+    import pts.web.app as app_module
+
+    def fail_commit(session):
+        raise OSError("disk I/O error")
+
+    def fail_list(session):
+        raise OSError("database is unreadable")
+
+    monkeypatch.setattr(app_module, "list_pending_imports", fail_list)
+    event.listen(app.state.sessions, "before_commit", fail_commit)
+    try:
+        response = upload(client, "valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
+    finally:
+        event.remove(app.state.sessions, "before_commit", fail_commit)
+    assert response.status_code == 500
+    text = html_module.unescape(response.text)
+    assert "«valid.xlsx» kunne ikke lagres. Ingenting er lagret." in text
+    assert 'id="upload-form"' not in response.text  # the plain error page, not Importer
+    assert stored(settings) == []

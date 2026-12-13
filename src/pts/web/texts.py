@@ -17,12 +17,14 @@ from pts.domain.fields import (
 )
 from pts.domain.file_checks import (
     DIFFERING_EXPORT_IDS,
+    EXPORT_ALREADY_APPROVED,
     MACRO,
     MISSING_COLUMN,
     MISSING_EXPORT_ID,
     MISSING_SHEET,
     NO_JOB_ROWS,
     NOT_XLSX,
+    OLDER_EXPORT,
     TOO_BIG,
     TOO_BIG_UNCOMPRESSED,
     TOO_MANY_ROWS,
@@ -122,14 +124,25 @@ def job_count(count: int) -> str:
 IMPORT_TITLE = "Importer"
 UPLOAD_LABEL = "Fil fra leverandør (.xlsx)"
 UPLOAD_BUTTON = "Last opp fil"
+READING_FILE = "Leser fila …"
+CHOOSE_FILE_FIRST = "Velg en .xlsx-fil først."
+PENDING_IMPORTS_TITLE = "Importer som venter"
+NO_PENDING_IMPORTS = "Ingen importer venter. Last opp en fil fra en leverandør for å starte."
+UPLOADED_AT_LABEL = "Lastet opp"
+FILE_NAME_LABEL = "Fil"
 NO_FILE_MESSAGE = "Velg en fil å laste opp."
 FILE_REJECTED_MESSAGE = "Fila «{file_name}» ble avvist:"
 FILE_REJECTED_UNNAMED = "Fila ble avvist:"
 NOTHING_STORED = "Ingenting er lagret."
 UPLOAD_FAILED_MESSAGE = "Fila «{file_name}» kunne ikke lagres. Ingenting er lagret. Prøv igjen."
 FILE_ACCEPTED = (
-    "Fila «{file_name}» besto filkontrollene: {rows} fra eksport {export_id} ({supplier})."
+    "Fila «{file_name}» er lastet opp og venter på gjennomgang: {rows} fra eksport "
+    "{export_id} ({supplier})."
 )
+SUPPLIER_HAS_PENDING_IMPORT_MESSAGE = (
+    "{supplier} har allerede en import som venter. Godkjenn eller avvis den først."
+)
+SEE_PENDING_IMPORT = "Se importen som venter"
 FILE_PROBLEMS = {
     NOT_XLSX: "Fila er ikke en Excel-fil (.xlsx).",
     UNREADABLE: "Fila kan ikke leses som en Excel-fil.",
@@ -143,6 +156,10 @@ FILE_PROBLEMS = {
     MISSING_EXPORT_ID: "Eksport-ID mangler.",
     DIFFERING_EXPORT_IDS: "Fila har flere eksport-ID-er: {export_ids}.",
     UNKNOWN_EXPORT_ID: "Eksport-ID «{export_id}» er ikke laget av PTS.",
+    OLDER_EXPORT: (
+        "Fila er fra eksport {export_id}, men siste eksport til {supplier} er {latest_export_id}."
+    ),
+    EXPORT_ALREADY_APPROVED: "Eksport {export_id} har allerede en godkjent import.",
 }
 
 
