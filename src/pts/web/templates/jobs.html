@@ -39,6 +39,8 @@
         <th scope="row" class="nowrap"><a href="{{ job.href }}">{{ job.job_id }}</a></th>
         <td class="nowrap">{{ job.drawing }}</td>
         <td>{{ job.revision }}</td>
+        {% for cell in job.before_flags %}<td>{{ cell }}</td>{% endfor %}
+        <td class="flags-cell">{% for name, label in job.flags %}<span class="flag flag-{{ name }}">{{ label }}</span> {% endfor %}</td>
         {% for cell in job.cells %}<td>{{ cell }}</td>{% endfor %}
       </tr>
       {% endfor %}

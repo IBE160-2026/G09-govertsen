@@ -365,3 +365,14 @@ AREA_FILTER = "Område"
 ROOM_FILTER = "Rom"
 SUPPLIER_FILTER = "Leverandør"
 GROUP_HEADING = "{area} · Rom {room} ({jobs})"
+
+# Flags (FR-24)
+FLAGS_LABEL = "Flagg"
+FLAG_LABELS = {
+    "stopped": "Stoppet",
+    "ready_for_inspection": "Klar for kontroll",
+    "delayed": "Forsinket",
+    "new_revision": "Ny revisjon – send oppdatert fil til leverandøren",
+    "revision_mismatch": "Revisjonsavvik",
+}
+STOPPED_WITH_REASON = "Stoppet: {reason}"

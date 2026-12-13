@@ -3,6 +3,11 @@
 {% if status %}
 <p class="status" role="status">{{ status }}</p>
 {% endif %}
+{% if flags %}
+<ul class="flags" aria-label="{{ flags_label }}">
+  {% for name, label in flags %}<li class="flag flag-{{ name }}">{{ label }}</li>{% endfor %}
+</ul>
+{% endif %}
 <p class="actions"><a class="button" href="/jobber/{{ job_id }}/ny-revisjon">{{ new_revision_label }}</a></p>
 <section class="card section" aria-labelledby="steps-heading">
   <h2 id="steps-heading">Fremdrift</h2>

@@ -66,7 +66,7 @@ development_status:
 
   epic-5: in-progress
   5-1-list-jobs-grouped-by-area-and-room: done
-  5-2-show-flags: backlog
+  5-2-show-flags: in-progress
   5-3-load-and-reset-seed-data: backlog
   epic-5-retrospective: optional
 
