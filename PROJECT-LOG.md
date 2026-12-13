@@ -37,7 +37,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - Every planning step was drafted with AI and approved or corrected by the project owner.
 - Inferences are marked `[ASSUMPTION]` until confirmed.
 - Requirement changes go to the PRD first, then architecture, stories and code.
-- Agents follow the rules in `AGENTS.md`. Each story gets its own branch and pull request, which only the project owner merges.
+- Agents follow the rules in `AGENTS.md`. Each story gets its own branch and pull request, merged only after the project owner has checked it and says merge.
 
 ## Overview
 
@@ -166,7 +166,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 ## 11. Agent instructions
 
 - `bmad-project-context` turned the old `CLAUDE.md` into `AGENTS.md`: policy, where things are, how to run and verify, the architecture rules that must hold in code, and the session-log rule. Nothing was removed; outdated paths were corrected. `CLAUDE.md` now only imports `AGENTS.md` (`d5718cf`).
-- New rules decided by the project owner: one branch and one pull request per story, merged only by the project owner.
+- New rules decided by the project owner: one branch and one pull request per story, merged only by the project owner. After Story 1.2 she changed it: an agent may merge once she has checked the story and says merge (`b58dcf3`).
 - Added the section *How AI was used* to this log.
 
 ## 12. Build: Story 1.2 — create a job
@@ -234,4 +234,5 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
+- Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
 - Next: Story 2.3, mark new revisions in the file.
