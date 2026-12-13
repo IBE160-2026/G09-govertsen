@@ -8,10 +8,18 @@ from datetime import date, datetime
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from pts.clock import Clock
 from pts.db.tables import JOB_SEQUENCE, Export, ExportRow, HistoryEntry, Job, Supplier
 from pts.domain.comparison import Write
 from pts.domain.fields import FIELDS, STAGE_KEYS, canonical_to_text
-from pts.domain.jobs import format_job_id, validate_job_edit, validate_new_job
+from pts.domain.history import DELIVERY
+from pts.domain.jobs import (
+    format_job_id,
+    is_open,
+    validate_delivery_date,
+    validate_job_edit,
+    validate_new_job,
+)
 from pts.domain.revisions import apply_flag_decision, register_revision
 from pts.domain.stages import active_stage
 from pts.services.errors import AppError
@@ -23,6 +31,8 @@ FLAG_INPUTS = ("delivered_date", "closed_by_hand", "new_revision_mark", "revisio
 
 INVALID_JOB = "invalid_job"
 UNKNOWN_JOB = "unknown_job"
+JOB_CLOSED = "job_closed"
+INVALID_DELIVERY = "invalid_delivery"
 INVALID_REVISION = "invalid_revision"
 
 
@@ -71,6 +81,45 @@ def edit_job(session: Session, job_id: str, data: Mapping[str, object]) -> None:
         session.execute(update(Job).where(Job.job_id == job_id).values(values))
 
 
+def register_delivery(session: Session, job_id: str, raw: object, clock: Clock, user: str) -> None:
+    """Close an open job as delivered, with its history entry (PRD FR-29a, AD-15).
+
+    Raises AppError(UNKNOWN_JOB), AppError(JOB_CLOSED), or AppError(INVALID_DELIVERY) with
+    the error code of `delivered_date`; nothing is stored then.
+    """
+    with session.begin():
+        row = session.execute(
+            select(Job.delivered_date, Job.closed_by_hand).where(Job.job_id == job_id)
+        ).first()
+        if row is None:
+            raise AppError(UNKNOWN_JOB)
+        if not is_open(*row):
+            raise AppError(JOB_CLOSED)
+        delivered, error = validate_delivery_date(raw, clock.today())
+        if error:
+            raise AppError(INVALID_DELIVERY, {"delivered_date": error})
+        # Only an open job is closed, also when two requests arrive together.
+        closed = session.execute(
+            update(Job)
+            .where(Job.job_id == job_id, Job.delivered_date.is_(None))
+            .values(delivered_date=delivered)
+        ).rowcount
+        if not closed:
+            raise AppError(JOB_CLOSED)
+        session.add(
+            HistoryEntry(
+                job_id=job_id,
+                source=DELIVERY,
+                import_id=None,
+                user=user,
+                time=clock.now(),
+                field="delivered_date",
+                old_value=None,
+                new_value=canonical_to_text(delivered),
+            )
+        )
+
+
 def register_new_revision(session: Session, job_id: str, raw: object, user: str) -> bool:
     """Save `raw` as the current revision of the job (PRD FR-3). Returns whether it changed.
 
@@ -78,17 +127,24 @@ def register_new_revision(session: Session, job_id: str, raw: object, user: str)
     revision changes nothing. Only the revision, the mark and the flag are read or
     written: no stage dates, no other field and no history entry (PRD §7.2), so `user`
     is not stored.
-    Raises AppError(UNKNOWN_JOB), or AppError(INVALID_REVISION) with field error codes.
+    A closed job gets no new revision. Raises AppError(UNKNOWN_JOB), AppError(JOB_CLOSED),
+    or AppError(INVALID_REVISION) with field error codes.
     """
     with session.begin():
         row = session.execute(
-            select(Job.revision, Job.new_revision_mark, Job.revision_mismatch_flag).where(
-                Job.job_id == job_id
-            )
+            select(
+                Job.revision,
+                Job.new_revision_mark,
+                Job.revision_mismatch_flag,
+                Job.delivered_date,
+                Job.closed_by_hand,
+            ).where(Job.job_id == job_id)
         ).first()
         if row is None:
             raise AppError(UNKNOWN_JOB)
-        current_revision, mark, mismatch_flag = row
+        current_revision, mark, mismatch_flag, delivered, closed_by_hand = row
+        if not is_open(delivered, closed_by_hand):  # no supplier file would carry the mark
+            raise AppError(JOB_CLOSED)
         result = register_revision(current_revision, raw)
         if not result.ok:
             raise AppError(INVALID_REVISION, {"revision": result.error})

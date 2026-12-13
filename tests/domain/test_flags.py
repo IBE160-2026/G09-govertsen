@@ -41,6 +41,10 @@ def test_fr24_a_closed_job_is_never_delayed(closed):
     assert Flag.DELAYED not in flags(**late, **closed)
 
 
+def test_fr24_a_delivered_job_is_not_ready_for_inspection():
+    assert flags(material=D, welded=D, delivered_date=D) == ()
+
+
 def test_fr24_ready_for_inspection_at_the_inspection_stages():
     assert flags(material=D, welded=D) == (Flag.READY_FOR_INSPECTION,)
     final = {"material": D, "welded": D, "inspected": D, "blasted": D, "painted": D}

@@ -35,7 +35,8 @@ def job_flags(job: Mapping[str, object], today: date) -> tuple[Flag, ...]:
     delayed = is_job_open and (due < today or (expected is not None and expected > due))
     applies = {
         Flag.STOPPED: stopped,
-        Flag.READY_FOR_INSPECTION: stage in _INSPECTION_STAGES and not stopped,
+        # A closed job has no active stage (PRD glossary).
+        Flag.READY_FOR_INSPECTION: is_job_open and stage in _INSPECTION_STAGES and not stopped,
         Flag.DELAYED: delayed,
         Flag.NEW_REVISION: bool(job.get("new_revision_mark")),
         Flag.REVISION_MISMATCH: bool(job.get("revision_mismatch_flag")),

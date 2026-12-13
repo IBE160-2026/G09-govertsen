@@ -123,6 +123,16 @@
   {% endif %}
 </section>
 {% endif %}
+{% if "closed" in sections and closed %}
+<section class="section card" id="closed" aria-labelledby="closed-title">
+  <h2 id="closed-title">{{ closed_title }}</h2>
+  <ul class="rejected-rows">
+    {% for job_id in closed %}
+    <li><strong><a href="/jobber/{{ job_id }}">{{ job_id }}</a></strong> {{ closed_note }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% if "unchanged" in sections %}
 <section class="section card" id="unchanged" aria-labelledby="unchanged-title">
   <h2 id="unchanged-title">{{ unchanged_title }}</h2>

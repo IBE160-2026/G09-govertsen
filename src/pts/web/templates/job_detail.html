@@ -1,5 +1,11 @@
 {% extends "base.html" %}
+{% block head %}
+<script src="/static/decision.js?v={{ decision_js_version }}" defer></script>
+{% endblock %}
 {% block content %}
+{% if alert %}
+<div class="alert" role="alert" tabindex="-1" autofocus><p>{{ alert }}</p></div>
+{% endif %}
 {% if status %}
 <p class="status" role="status">{{ status }}</p>
 {% endif %}
@@ -8,8 +14,31 @@
   {% for name, label in flags %}<li class="flag flag-{{ name }}">{{ label }}</li>{% endfor %}
 </ul>
 {% endif %}
+{% if is_open %}
 <p class="actions"><a class="button" href="/jobber/{{ job_id }}/ny-revisjon">{{ new_revision_label }}</a></p>
+{% endif %}
 <p class="actions"><a class="button" href="/jobber/{{ job_id }}/rediger">{{ edit_label }}</a></p>
+{% if delivery %}
+<p class="actions">
+  <button class="button button-primary" type="button" data-opens="deliver-dialog" disabled>{{ delivery.button }}</button>
+  <noscript><span class="hint">{{ delivery.needs_script }}</span></noscript>
+</p>
+<dialog class="card dialog" id="deliver-dialog" aria-labelledby="deliver-question"{% if delivery.missing %} aria-describedby="deliver-missing"{% endif %}>
+  <h2 id="deliver-question">{{ delivery.question }}</h2>
+  {% if delivery.missing %}<p id="deliver-missing">{{ delivery.missing }}</p>{% endif %}
+  <form method="post" action="{{ delivery.action }}">
+    <div class="field">
+      <label for="field-delivered">{{ delivery.label }}</label>
+      <span class="hint" id="delivered-hint">{{ delivery.hint }}</span>
+      <input id="field-delivered" name="delivered_date" type="text" value="{{ delivery.value }}" aria-describedby="delivered-hint">
+    </div>
+    <div class="form-actions">
+      <button class="button" type="button" data-closes autofocus>{{ delivery.cancel }}</button>
+      <button class="button button-primary" type="submit">{{ delivery.confirm }}</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
 <section class="card section" aria-labelledby="steps-heading">
   <h2 id="steps-heading">Fremdrift</h2>
   <ol class="steps">

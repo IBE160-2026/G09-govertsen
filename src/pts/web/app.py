@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+from dataclasses import replace
 from datetime import date
 from pathlib import Path, PureWindowsPath
 from typing import Annotated
@@ -24,7 +25,7 @@ from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
 from pts.domain.flags import Flag, job_flags
 from pts.domain.imports import APPROVED, REJECTED
 from pts.domain.job_list import JobFilter, group_jobs, matches
-from pts.domain.jobs import EDIT_JOB_FIELDS, NEW_JOB_FIELDS
+from pts.domain.jobs import EDIT_JOB_FIELDS, NEW_JOB_FIELDS, is_open
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
     EXPORT_FAILED,
@@ -50,14 +51,17 @@ from pts.services.imports import (
     reject_import,
 )
 from pts.services.jobs import (
+    INVALID_DELIVERY,
     INVALID_JOB,
     INVALID_REVISION,
+    JOB_CLOSED,
     UNKNOWN_JOB,
     JobDetail,
     create_job,
     edit_job,
     get_job_detail,
     list_jobs,
+    register_delivery,
     register_new_revision,
 )
 from pts.services.seed import init_database
@@ -78,6 +82,7 @@ from pts.web.texts import (
     ACTIVE_STAGE_LABEL,
     ACTIVE_STAGES,
     ALL_CHOICES,
+    ALREADY_CLOSED,
     APPLY_FILTER,
     APPROVAL_CHANGED,
     APPROVAL_FAILED,
@@ -96,9 +101,18 @@ from pts.web.texts import (
     CHANGES_TITLE,
     CHOOSE_FILE_FIRST,
     CLEAR_FILTER,
+    CLOSED_NOTE,
+    CLOSED_TITLE,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
     DECIDED_AT_LABEL,
+    DELIVER_BUTTON,
+    DELIVER_CONFIRM,
+    DELIVER_DATE_LABEL,
+    DELIVER_MISSING,
+    DELIVER_QUESTION,
+    DELIVERED_SHOWN,
+    DELIVERED_STATUS,
     DOWNLOAD_FILE,
     DOWNLOAD_STARTS,
     EDIT_BUTTON,
@@ -154,6 +168,7 @@ from pts.web.texts import (
     NO_UNCHANGED_BESIDE_REJECTED,
     NO_UNCHANGED_JOBS,
     NO_WARNINGS,
+    NOT_DELIVERED,
     NOT_SAVED_FIELDS,
     NOTHING_STORED,
     PENDING_IMPORTS_TITLE,
@@ -197,7 +212,10 @@ from pts.web.texts import (
     UPLOADED_AT_LABEL,
     USER_LABEL,
     WARNINGS_TITLE,
+    and_list,
     changed_jobs,
+    closed_jobs,
+    delivery_error,
     field_error,
     file_problem,
     job_count,
@@ -363,6 +381,8 @@ def _flags(job: dict, today: date) -> list[tuple[str, str]]:
 
 def _cell(job: dict, key: str) -> str:
     if key == "active_stage":
+        if job["delivered_date"] is not None:
+            return DELIVERED_SHOWN.format(date=show_date(job["delivered_date"]))
         return ACTIVE_STAGES[job[key]]
     if key == "last_export_date":
         return show_date(job[key])
@@ -454,19 +474,47 @@ def _detail_status(detail: JobDetail, created: str, revision: str, rev: str) -> 
     return None
 
 
-def _job_detail_page(request: Request, detail: JobDetail, status: str | None) -> HTMLResponse:
+def _delivery(request: Request, detail: JobDetail, value: str | None) -> dict | None:
+    """The delivery dialog of an open job, or None when the job is closed."""
+    stored = detail.flag_inputs
+    if not is_open(stored["delivered_date"], stored["closed_by_hand"]):
+        return None
+    missing = [field_label(key) for key in STAGE_KEYS if detail.values[key] is None]
+    return {
+        "action": f"/jobber/{detail.job_id}/levert",
+        "button": DELIVER_BUTTON,
+        "question": DELIVER_QUESTION.format(job_id=detail.job_id),
+        "label": DELIVER_DATE_LABEL,
+        "value": show_date(request.app.state.clock.today()) if value is None else value,
+        "hint": DATE_HINT,
+        "missing": DELIVER_MISSING.format(stages=and_list(missing)) if missing else None,
+        "confirm": DELIVER_CONFIRM,
+        "cancel": CANCEL,
+        "needs_script": NEEDS_SCRIPT,
+    }
+
+
+def _job_detail_page(
+    request: Request,
+    detail: JobDetail,
+    status: str | None,
+    alert: str | None = None,
+    delivered_value: str | None = None,
+) -> HTMLResponse:
     values = detail.values
+    delivered = detail.flag_inputs["delivered_date"]
+    is_job_open = is_open(delivered, detail.flag_inputs["closed_by_hand"])
     steps = [
         {
             "label": field_label(key),
             "date": show_date(values[key]),
             "done": values[key] is not None,
-            "active": key == detail.active_stage,
+            "active": is_job_open and key == detail.active_stage,
         }
         for key in STAGE_KEYS
     ]
     fields = [
-        (ACTIVE_STAGE_LABEL, ACTIVE_STAGES[detail.active_stage]),
+        *([(ACTIVE_STAGE_LABEL, ACTIVE_STAGES[detail.active_stage])] if is_job_open else []),
         *(
             (spec.label, show_value(spec.key, values[spec.key]))
             for spec in FIELDS
@@ -474,6 +522,8 @@ def _job_detail_page(request: Request, detail: JobDetail, status: str | None) ->
         ),
         (LAST_EXPORT_LABEL, show_date(detail.last_export_date)),
     ]
+    if delivered is not None:
+        fields.insert(0, (field_label("delivered_date"), show_date(delivered)))
     history = [
         {
             "time": show_time(item.time),
@@ -492,6 +542,9 @@ def _job_detail_page(request: Request, detail: JobDetail, status: str | None) ->
         nav_path="/jobber",
         job_id=detail.job_id,
         status=status,
+        alert=alert,
+        delivery=_delivery(request, detail, delivered_value),
+        decision_js_version=DECISION_JS_VERSION,
         flags=_flags(values | detail.flag_inputs, request.app.state.clock.today()),
         flags_label=FLAGS_LABEL,
         steps=steps,
@@ -500,6 +553,7 @@ def _job_detail_page(request: Request, detail: JobDetail, status: str | None) ->
         no_history=NO_HISTORY,
         new_revision_label=NEW_REVISION_LABEL,
         edit_label=EDIT_BUTTON,
+        is_open=is_job_open,
     )
 
 
@@ -587,7 +641,7 @@ WARNED = "advarsler"
 # The sections each filter shows. A job's warnings are shown with its changes, and
 # «Advarsler» shows the changes of the jobs with warnings only.
 FILTER_SECTIONS = {
-    ALL: {"rejected", "warnings", "changes", "unchanged"},
+    ALL: {"rejected", "warnings", "changes", "closed", "unchanged"},
     "endret": {"changes"},
     "avvist": {"rejected"},
     WARNED: {"warnings", "changes"},
@@ -652,6 +706,8 @@ def _importer_page(
 
 def _no_unchanged_text(view: ChangeView) -> str:
     """Why «Ingen endring» is empty: rows are rejected, all jobs change, or none at all."""
+    if view.closed:  # «all have changes» would not be true
+        return NO_UNCHANGED_BESIDE_REJECTED
     if not view.changed:
         return NO_COMPARED_JOBS
     return NO_UNCHANGED_BESIDE_REJECTED if view.rejected else NO_UNCHANGED_JOBS
@@ -757,6 +813,7 @@ def _view_context(view: ChangeView, base: str, shown: str) -> dict:
             unchanged_jobs(view.unchanged_count),
             rejected_rows(view.rejected_count),
             warnings(view.warning_count),
+            *([closed_jobs(len(view.closed))] if view.closed else []),
         ],
         filter_label=FILTER_LABEL,
         filters=[
@@ -811,6 +868,9 @@ def _view_context(view: ChangeView, base: str, shown: str) -> dict:
             for job in changes
         ],
         no_changes=NO_CHANGES,
+        closed_title=CLOSED_TITLE,
+        closed_note=CLOSED_NOTE,
+        closed=list(view.closed),
         unchanged_title=UNCHANGED_TITLE,
         unchanged=list(view.unchanged),
         no_unchanged=_no_unchanged_text(view),
@@ -909,6 +969,7 @@ def create_app(settings: Settings) -> FastAPI:
         job_id: str,
         opprettet: str = "",
         redigert: str = "",
+        levert: str = "",
         revisjon: str = "",
         rev: str = "",
     ) -> HTMLResponse:
@@ -916,7 +977,33 @@ def create_app(settings: Settings) -> FastAPI:
         status = _detail_status(detail, opprettet, revisjon, rev)
         if redigert == CREATED_FLAG:
             status = JOB_UPDATED
+        if levert == CREATED_FLAG and detail.flag_inputs["delivered_date"] is not None:
+            status = DELIVERED_STATUS.format(job_id=detail.job_id)
         return _job_detail_page(request, detail, status)
+
+    @app.post("/jobber/{job_id}/levert", response_model=None)
+    def deliver(
+        request: Request, job_id: str, delivered_date: Text = ""
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            with request.app.state.sessions() as session:
+                clock = request.app.state.clock
+                register_delivery(session, job_id, delivered_date, clock, settings.user_name)
+        except AppError as error:
+            if error.code == UNKNOWN_JOB:
+                raise HTTPException(404) from None
+            if error.code == JOB_CLOSED:
+                detail = _read_detail(request, job_id)
+                return _job_detail_page(request, detail, None, ALREADY_CLOSED)
+            if error.code != INVALID_DELIVERY:
+                raise
+            spec = FIELDS_BY_KEY["due_date"]
+            code = error.field_errors["delivered_date"]
+            message = delivery_error(code, replace(spec, label=DELIVER_DATE_LABEL))
+            detail = _read_detail(request, job_id)
+            alert = NOT_DELIVERED.format(error=message)
+            return _job_detail_page(request, detail, None, alert, delivered_date)
+        return RedirectResponse(f"/jobber/{job_id}?levert={CREATED_FLAG}", status_code=303)
 
     @app.get("/jobber/{job_id}/rediger")
     def edit_job_form(request: Request, job_id: str) -> HTMLResponse:
@@ -974,6 +1061,9 @@ def create_app(settings: Settings) -> FastAPI:
         except AppError as error:
             if error.code == UNKNOWN_JOB:
                 raise HTTPException(404) from None
+            if error.code == JOB_CLOSED:
+                detail = _read_detail(request, job_id)
+                return _job_detail_page(request, detail, None, ALREADY_CLOSED)
             if error.code != INVALID_REVISION:
                 raise
             detail = _read_detail(request, job_id)

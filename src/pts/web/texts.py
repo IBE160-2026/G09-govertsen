@@ -35,7 +35,7 @@ from pts.domain.file_checks import (
     FileProblem,
 )
 from pts.domain.history import CLOSE, DELIVERY, IMPORT, MANUAL_UPDATE, REOPEN
-from pts.domain.jobs import INVALID_DATE, INVALID_VALUE, REQUIRED, UNKNOWN_SUPPLIER
+from pts.domain.jobs import FUTURE_DATE, INVALID_DATE, INVALID_VALUE, REQUIRED, UNKNOWN_SUPPLIER
 from pts.domain.stages import PREPARATION_AND_SHIPPING
 
 FIELD_ERRORS = {
@@ -225,6 +225,10 @@ def changed_jobs(count: int) -> tuple[int, str]:
     return _counted(count, "endret jobb", "endrede jobber")
 
 
+def closed_jobs(count: int) -> tuple[int, str]:
+    return _counted(count, "lukket jobb", "lukkede jobber")
+
+
 def unchanged_jobs(count: int) -> tuple[int, str]:
     return _counted(count, "uendret jobb", "uendrede jobber")
 
@@ -289,6 +293,10 @@ RESET_FAILED_MESSAGE = (
     "ble laget. "
     "Stopp appen og kjør «uv run pts-reset» på nytt."
 )
+
+
+def delivery_error(code: str, spec) -> str:
+    return FUTURE_DATE_ERROR if code == FUTURE_DATE else field_error(code, spec)
 
 
 def field_error(code: str, spec: Field) -> str:
@@ -384,3 +392,17 @@ JOB_UPDATED = "Jobben er oppdatert."
 SAVE_CHANGES = "Lagre endringer"
 SAVE_JOB = "Lagre jobb"
 NOT_SAVED_FIELDS = "Jobben ble ikke lagret. Rett feltene som er merket."
+
+# Delivery (FR-29a)
+DELIVER_BUTTON = "Registrer levert"
+DELIVER_QUESTION = "Registrere {job_id} som levert?"
+DELIVER_DATE_LABEL = "Levert dato"
+DELIVER_CONFIRM = "Ja, registrer"
+DELIVER_MISSING = "Disse stadiene mangler dato: {stages}."
+DELIVERED_STATUS = "Jobb {job_id} er registrert som levert."
+DELIVERED_SHOWN = "Levert {date}"
+NOT_DELIVERED = "Leveringen ble ikke lagret. {error}"
+ALREADY_CLOSED = "Jobben er allerede lukket. Ingenting er lagret."
+FUTURE_DATE_ERROR = "Levert dato kan ikke være frem i tid."
+CLOSED_TITLE = "Lukkede jobber"
+CLOSED_NOTE = "Jobben er lukket. Endringene i fila tas ikke inn."

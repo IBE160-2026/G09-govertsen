@@ -353,9 +353,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: one test added, one rare case deferred to the conflict story.
 - All tests pass, and Ruff reports nothing.
 
+## 32. Build: Story 6.2 — register delivery
+
+- **Built:** *Registrer levert* with a dialog, history entry and no future date; closed jobs' rows are listed for themselves in the change view and log, and delivered jobs show their date.
+- **Reviewed** by one agent: five findings, all fixed.
+- All tests pass, and Ruff reports nothing. The dialog has not been tried in a browser.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 6.2, delivery.
+- Next: Story 6.3, action filters.

@@ -50,15 +50,19 @@
 - source_spec: `.docs/implementation-artifacts/spec-4-1-apply-an-approved-import-safely.md`
   summary: Story 4.2: any failure while approving, a locked database included, must show one alert saying nothing was applied, and be logged.
   evidence: low. `approve_import` rolls back but lets the raw error through; there is no screen yet.
+  closed_by: `.docs/implementation-artifacts/spec-4-2-approve-from-the-change-view.md`
 - source_spec: `.docs/implementation-artifacts/spec-4-1-apply-an-approved-import-safely.md`
   summary: Story 4.4: rebuild the change view from the stored snapshot and test the round trip against `build_change_view`.
   evidence: low. The snapshot stores evaluation rows and has no reader yet.
+  closed_by: `.docs/implementation-artifacts/spec-4-4-read-the-import-log.md`
 - source_spec: `.docs/implementation-artifacts/spec-4-1-apply-an-approved-import-safely.md`
   summary: Story 6.2: show closed jobs' rows with their own note, not as «Ingen endring».
   evidence: low. `build_change_view` ignores `row.closed`; no job can be closed before delivery exists.
+  closed_by: `.docs/implementation-artifacts/spec-6-2-register-delivery.md`
 - source_spec: `.docs/implementation-artifacts/spec-5-3-load-and-reset-seed-data.md`
   summary: Story 6.2: show the delivered date in the job list and detail; seeded delivered jobs look open today.
   evidence: low. `delivered_date` is not a registry field, so no screen shows it.
+  closed_by: `.docs/implementation-artifacts/spec-6-2-register-delivery.md`
 - source_spec: `.docs/implementation-artifacts/spec-6-1-edit-a-job.md`
   summary: A job moved to another supplier, changed there and moved back can make the old supplier's file hit the conflict case, which Core neither writes nor shows. Settle with Story 7.3.
   evidence: low, traced not reproduced. Breaks the Core assumption that conflicts cannot occur.

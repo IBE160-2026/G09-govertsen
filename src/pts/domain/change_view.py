@@ -59,6 +59,7 @@ class ChangeView:
     rejected: tuple[RejectedRow, ...] = ()  # in file order
     warnings: tuple[JobWarning, ...] = ()  # one per warning result, in file order
     ignored_stop_reasons: tuple[str, ...] = ()  # Job IDs (FR-30), in file order
+    closed: tuple[str, ...] = ()  # Job IDs of closed jobs, never applied (FR-29a)
 
     @property
     def changed_count(self) -> int:
@@ -88,18 +89,28 @@ def build_change_view(evaluation: ImportEvaluation) -> ChangeView:
     rejected: list[RejectedRow] = []
     warnings: list[JobWarning] = []
     ignored: list[str] = []
+    closed: list[str] = []
     for row in evaluation.rows:
         repeated = any(result.rule == R7 for result in row.rejections)
         number = row.row_number if repeated else None
         warnings.extend(JobWarning(row.job_id, result, number) for result in row.warnings)
         if row.ignored_stop_reason:
             ignored.append(row.job_id)
+        if row.closed:  # also when rejected: the planner must see it is closed (FR-29a)
+            closed.append(row.job_id)
         if row.rejected:
             rejected.append(RejectedRow(row.row_number, row.job_id, row.rejections))
+        elif row.closed:
+            continue
         elif row.writes:
             changed.append(JobChanges(row.job_id, row.writes, row.warnings))
         else:
             unchanged.append(row.job_id)
     return ChangeView(
-        tuple(changed), tuple(unchanged), tuple(rejected), tuple(warnings), tuple(ignored)
+        tuple(changed),
+        tuple(unchanged),
+        tuple(rejected),
+        tuple(warnings),
+        tuple(ignored),
+        tuple(closed),
     )
