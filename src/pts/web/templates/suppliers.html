@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+{% if alert %}
+<p class="alert" role="alert">{{ alert }}</p>
+{% endif %}
+<div class="card table-scroll">
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">{{ supplier_column }}</th>
+        <th scope="col">{{ last_export_column }}</th>
+        <th scope="col">{{ file_column }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for supplier in suppliers %}
+      <tr>
+        <th scope="row">{{ supplier.name }}</th>
+        <td class="nowrap">{{ supplier.last_sent }}</td>
+        <td>
+          <form method="post" action="/leverandorer/{{ supplier.id }}/leverandorfil">
+            <button class="button" type="submit" aria-label="{{ supplier.button_name }}">{{ button_label }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

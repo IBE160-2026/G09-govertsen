@@ -7,24 +7,18 @@ from datetime import date, datetime
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from pts.db.tables import JOB_SEQUENCE, HistoryEntry, Job, Sequence, Supplier
+from pts.db.tables import JOB_SEQUENCE, Export, ExportRow, HistoryEntry, Job, Supplier
 from pts.domain.fields import FIELDS, STAGE_KEYS
 from pts.domain.jobs import format_job_id, validate_new_job
 from pts.domain.revisions import apply_flag_decision, register_revision
 from pts.domain.stages import active_stage
 from pts.services.errors import AppError
+from pts.services.exports import JOB_ROW_FIELD
+from pts.services.sequences import next_value
 
 INVALID_JOB = "invalid_job"
 UNKNOWN_JOB = "unknown_job"
 INVALID_REVISION = "invalid_revision"
-
-
-def _next_value(session: Session, name: str) -> int:
-    # The UPDATE comes first, so the write lock is held before the value is read.
-    session.execute(
-        update(Sequence).where(Sequence.name == name).values(last_value=Sequence.last_value + 1)
-    )
-    return session.scalar(select(Sequence.last_value).where(Sequence.name == name))
 
 
 def create_job(session: Session, data: Mapping[str, object], user: str) -> str:
@@ -38,7 +32,7 @@ def create_job(session: Session, data: Mapping[str, object], user: str) -> str:
         if not result.ok:
             raise AppError(INVALID_JOB, result.errors)
         new = result.job
-        job_id = format_job_id(_next_value(session, JOB_SEQUENCE))
+        job_id = format_job_id(next_value(session, JOB_SEQUENCE))
         session.add(
             Job(
                 job_id=job_id,
@@ -127,13 +121,22 @@ def get_job_detail(session: Session, job_id: str) -> JobDetail | None:
         spec.key: supplier_name if spec.key == "supplier" else getattr(job, spec.key)
         for spec in FIELDS
     }
+    # The latest export that holds the job, by the global export sequence: a job that
+    # moved to another supplier counts its exports under both.
+    last_export_date = session.scalar(
+        select(Export.export_date)
+        .join(ExportRow)
+        .where(ExportRow.job_id == job_id, ExportRow.field == JOB_ROW_FIELD)
+        .order_by(Export.sequence_number.desc())
+        .limit(1)
+    )
     entries = session.scalars(
         select(HistoryEntry).where(HistoryEntry.job_id == job_id).order_by(HistoryEntry.seq.desc())
     )
     return JobDetail(
         values=values,
         active_stage=active_stage({key: values[key] for key in STAGE_KEYS}),
-        last_export_date=None,  # exports arrive in Epic 2
+        last_export_date=last_export_date,
         history=[
             HistoryItem(e.seq, e.time, e.user, e.source, e.field, e.old_value, e.new_value)
             for e in entries

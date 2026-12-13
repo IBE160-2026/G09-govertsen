@@ -48,6 +48,11 @@ def format_job_id(number: int) -> str:
     return f"PTS-{number:04d}"
 
 
+def is_open(delivered_date: date | None, closed_by_hand: bool) -> bool:
+    """A job is open until it is delivered or closed by hand (AD-15). The one definition."""
+    return delivered_date is None and not closed_by_hand
+
+
 def _supplier_id(raw: object, supplier_ids: Collection[int]) -> int | None | Invalid:
     """The id of a known supplier, None when empty, or INVALID."""
     text = normalize_text(raw)

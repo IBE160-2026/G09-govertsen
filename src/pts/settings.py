@@ -22,6 +22,11 @@ class Settings:
     def upload_dir(self) -> Path:
         return self.data_dir / "uploads"
 
+    @property
+    def export_dir(self) -> Path:
+        """Generated supplier files."""
+        return self.data_dir / "exports"
+
 
 def load_settings(path: Path | None = None) -> Settings:
     """Read `pts.toml` (or PTS_CONFIG) if it exists; otherwise use the safe defaults."""

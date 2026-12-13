@@ -1,4 +1,8 @@
-"""Norwegian texts for result codes and stored values: the one catalogue (AD-8)."""
+"""Norwegian texts for result codes and screens: the web catalogue (AD-8).
+
+The labels of stored choice values and of yes/no (`CHOICE_LABELS`, `YES_NO_LABELS`) live
+in `pts/domain/fields.py`, because the supplier file and the screens share them.
+"""
 
 from pts.domain.fields import FIELDS_BY_KEY, STAGE_KEYS
 from pts.domain.history import CLOSE, DELIVERY, IMPORT, MANUAL_UPDATE, REOPEN
@@ -15,7 +19,6 @@ FIELD_ERRORS = {
 DATE_HINT = "dd.mm.åååå"
 
 EMPTY = "–"
-YES_NO = {True: "Ja", False: "Nei"}
 
 ACTIVE_STAGE_LABEL = "Aktivt trinn"
 LAST_EXPORT_LABEL = "Sist sendt"
@@ -24,16 +27,6 @@ LAST_EXPORT_LABEL = "Sist sendt"
 ACTIVE_STAGES = {
     **{key: FIELDS_BY_KEY[key].label for key in STAGE_KEYS},
     PREPARATION_AND_SHIPPING: "Klargjøring og forsendelse",
-}
-
-# Allowed values of CHOICE fields, per field key (PRD §3.1).
-CHOICE_LABELS = {
-    "stop_reason": {
-        "drawing_issue": "Tegningsfeil",
-        "missing_material": "Mangler materiale",
-        "check_requested": "Ønsker kontroll",
-        "other": "Annet",
-    },
 }
 
 # History sources (AD-15); Norwegian labels from PRD §3.1.
@@ -60,6 +53,36 @@ REVISION_NOT_SAVED = "Revisjonen ble ikke lagret. Rett feltet som er merket."
 REVISION_REGISTERED = "Revisjon {revision} er registrert. Jobben merkes for ny leverandørfil."
 REVISION_UNCHANGED = "Revisjonen er uendret ({revision})."
 NO_HISTORY = "Ingen historikk ennå."
+
+# Leverandører and the supplier file (FR-6).
+SUPPLIERS_TITLE = "Leverandører"
+SUPPLIER_COLUMN = "Leverandør"
+SUPPLIER_FILE_COLUMN = "Leverandørfil"
+MAKE_SUPPLIER_FILE = "Lag leverandørfil"
+MAKE_SUPPLIER_FILE_FOR = "Lag leverandørfil for {supplier}"
+NO_OPEN_JOBS_MESSAGE = "{supplier} har ingen åpne jobber. Ingen leverandørfil ble laget."
+ERROR_TITLE = "Noe gikk galt"
+EXPORT_NOT_CREATED = "Leverandørfilen ble ikke laget. Ingenting ble lagret. Prøv igjen."
+EXPORT_FAILED_MESSAGE = (
+    "Leverandørfilen for {supplier} ble ikke laget. Ingenting ble lagret. Prøv igjen."
+)
+EXPORT_DONE_TITLE = "Leverandørfil laget"
+EXPORT_DONE = "Leverandørfil {export_id} for {supplier} er laget med {jobs}."
+DOWNLOAD_STARTS = "Nedlastingen starter."
+EXPORT_FILE_MISSING = (
+    "Filen {file_name} finnes ikke lenger i datamappen, så den kan ikke lastes ned. "
+    "Eksporten er lagret."
+)
+EXPORT_ID_LABEL = "Eksport-ID"
+EXPORT_DATE_LABEL = "Eksportdato"
+JOB_COUNT_LABEL = "Antall jobber"
+DOWNLOAD_FILE = "Last ned {file_name}"
+BACK_TO_SUPPLIERS = "Tilbake til Leverandører"
+
+
+def job_count(count: int) -> str:
+    return "1 jobb" if count == 1 else f"{count} jobber"
+
 
 _RESET_HINT = (
     "Ingenting ble endret. Kjør «uv run pts-reset» for å lage den på nytt med demodata; "

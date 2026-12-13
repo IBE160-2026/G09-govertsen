@@ -65,6 +65,38 @@ FIELDS: tuple[Field, ...] = (
 
 FIELDS_BY_KEY: dict[str, Field] = {field.key: field for field in FIELDS}
 
+# Norwegian labels of stored values (PRD §3.1). One mapping for the supplier file, the
+# import and the screens (AD-8): they are part of the registry because the file shows them.
+CHOICE_LABELS: dict[str, dict[str, str]] = {
+    "stop_reason": {
+        "drawing_issue": "Tegningsfeil",
+        "missing_material": "Mangler materiale",
+        "check_requested": "Ønsker kontroll",
+        "other": "Annet",
+    },
+}
+YES_NO_LABELS = {True: "Ja", False: "Nei"}
+
+# Columns of the supplier file that are not job fields (PRD FR-7). Locked.
+EXPORT_ID_FIELD = Field("export_id", "Eksport-ID", FieldType.TEXT, True, _L)
+EXPORT_DATE_FIELD = Field("export_date", "Eksportdato", FieldType.DATE, True, _L)
+REVISION_NOTE_FIELD = Field("revision_note", "Revisjonsmerknad", FieldType.TEXT, False, _L)
+
+
+def _file_fields() -> tuple[Field, ...]:
+    columns = [EXPORT_ID_FIELD, EXPORT_DATE_FIELD]
+    for spec in FIELDS:
+        if spec.file_column is FileColumn.NONE:
+            continue
+        columns.append(spec)
+        if spec.key == "revision":
+            columns.append(REVISION_NOTE_FIELD)
+    return tuple(columns)
+
+
+# Every column of the supplier file, in FR-7 order: the locked columns, then the editable.
+FILE_FIELDS: tuple[Field, ...] = _file_fields()
+
 
 class Invalid(Enum):
     """Marker for a raw value that has no canonical form. Never applied, never empty."""
