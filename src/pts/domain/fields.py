@@ -5,6 +5,7 @@ is the order. Forms, the supplier file, the comparison and the tables are driven
 """
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -36,6 +37,9 @@ class Field:
     required: bool
     file_column: FileColumn
     choices: tuple[str, ...] = ()  # allowed English values of a CHOICE field
+    max_length: int | None = None  # most characters a TEXT value may have when stored
+    visible_only: bool = False  # TEXT that must not hold invisible characters
+    multi_line: bool = False  # TEXT that may hold tabs and line breaks
 
 
 STAGE_KEYS = ("material", "welded", "inspected", "blasted", "painted", "final_inspection")
@@ -46,10 +50,10 @@ _L, _E, _N = FileColumn.LOCKED, FileColumn.EDITABLE, FileColumn.NONE
 
 FIELDS: tuple[Field, ...] = (
     Field("job_id", "Jobb-ID", FieldType.TEXT, True, _L),
-    Field("room", "Rom", FieldType.TEXT, True, _L),
-    Field("area", "Område", FieldType.TEXT, False, _N),
-    Field("drawing_number", "Tegningsnummer", FieldType.TEXT, True, _L),
-    Field("revision", "Revisjon", FieldType.TEXT, True, _L),
+    Field("room", "Rom", FieldType.TEXT, True, _L, max_length=50),
+    Field("area", "Område", FieldType.TEXT, False, _N, max_length=50),
+    Field("drawing_number", "Tegningsnummer", FieldType.TEXT, True, _L, max_length=50),
+    Field("revision", "Revisjon", FieldType.TEXT, True, _L, max_length=10, visible_only=True),
     Field("supplier", "Leverandør", FieldType.SUPPLIER, True, _L),
     Field("due_date", "Frist", FieldType.DATE, True, _L),
     *(
@@ -60,7 +64,15 @@ FIELDS: tuple[Field, ...] = (
     Field("stopped", "Stoppet", FieldType.YES_NO, False, _E),
     Field("stop_reason", "Årsak til stopp", FieldType.CHOICE, False, _E, STOP_REASONS),
     Field("expected_delivery_date", "Forventet dato levert", FieldType.DATE, False, _E),
-    Field("comment", "Kommentar / avviksbeskrivelse", FieldType.TEXT, False, _E),
+    Field(
+        "comment",
+        "Kommentar / avviksbeskrivelse",
+        FieldType.TEXT,
+        False,
+        _E,
+        max_length=1000,
+        multi_line=True,
+    ),
 )
 
 FIELDS_BY_KEY: dict[str, Field] = {field.key: field for field in FIELDS}
@@ -110,13 +122,29 @@ _NORWEGIAN_DATE = re.compile(r"([0-9]{1,2})\.([0-9]{1,2})\.([0-9]{4})")
 _ISO_DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")
 
 
+# Characters that show nothing but are not Unicode format characters (Cf): the
+# combining grapheme joiner, the variation selectors, the Hangul fillers and the blank
+# Braille pattern.
+_INVISIBLE_EXTRA = frozenset(
+    "\u034f\u115f\u1160\u3164\u2800" + "".join(chr(code) for code in range(0xFE00, 0xFE10))
+)
+
+
+def is_invisible(char: str) -> bool:
+    """A character that shows nothing: a format character (Cf) or one of `_INVISIBLE_EXTRA`."""
+    return unicodedata.category(char) == "Cf" or char in _INVISIBLE_EXTRA
+
+
 def normalize_text(raw: object) -> str | None | Invalid:
-    """Trimmed text; empty or blank is None."""
+    """Trimmed NFC text with line breaks as \\n; empty, blank or only invisible is None."""
     if raw is None:
         return None
     if not isinstance(raw, str):
         return INVALID
-    return raw.strip() or None
+    text = unicodedata.normalize("NFC", raw).replace("\r\n", "\n").replace("\r", "\n").strip()
+    if all(char.isspace() or is_invisible(char) for char in text):
+        return None
+    return text
 
 
 def normalize_date(raw: object) -> date | None | Invalid:
@@ -142,6 +170,44 @@ def normalize_date(raw: object) -> date | None | Invalid:
         return date(year, month, day)
     except ValueError:  # e.g. 31.02.2026
         return INVALID
+
+
+# Input rules, so every stored value can be written to the supplier file. [ASSUMPTION]
+# limits, recorded in Story 2.2 for the project owner to confirm. The file's date check
+# uses the same range.
+MIN_DATE = date(2000, 1, 1)
+MAX_DATE = date(2099, 12, 31)
+
+# Field error codes of the input rules. Norwegian texts live in the web layer (AD-8).
+DATE_OUT_OF_RANGE = "date_out_of_range"
+TOO_LONG = "too_long"
+CONTROL_CHARACTER = "control_character"
+INVISIBLE_CHARACTER = "invisible_character"
+
+
+def date_error(value: date) -> str | None:
+    """The error code of a normalized date outside MIN_DATE to MAX_DATE, or None."""
+    return None if MIN_DATE <= value <= MAX_DATE else DATE_OUT_OF_RANGE
+
+
+def text_error(spec: Field, value: str) -> str | None:
+    """The error code of a normalized text that may not be stored in `spec`, or None.
+
+    Refused in every text is what the file's XML cannot hold: control characters (Cc),
+    surrogates (Cs) and U+FFFE/U+FFFF. A `multi_line` field may hold tab and line feed;
+    other fields may not. A `visible_only` field also refuses invisible characters
+    (`is_invisible`), which make equal-looking values differ. Then `max_length` applies.
+    """
+    allowed = "\t\n\r" if spec.multi_line else ""
+    for char in value:
+        category = unicodedata.category(char)
+        if (category == "Cc" and char not in allowed) or category == "Cs" or char in "\ufffe\uffff":
+            return CONTROL_CHARACTER
+    if spec.visible_only and any(is_invisible(char) for char in value):
+        return INVISIBLE_CHARACTER
+    if spec.max_length is not None and len(value) > spec.max_length:
+        return TOO_LONG
+    return None
 
 
 def canonical_to_text(value: object) -> str | None:

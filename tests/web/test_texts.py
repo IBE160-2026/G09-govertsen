@@ -1,8 +1,18 @@
-"""AD-8: every stored choice value and every history source has a Norwegian label."""
+"""AD-8: every stored choice value, history source and field error has a Norwegian text."""
 
-from pts.domain.fields import CHOICE_LABELS, FIELDS, FieldType
+from pts.domain.fields import (
+    CHOICE_LABELS,
+    CONTROL_CHARACTER,
+    DATE_OUT_OF_RANGE,
+    FIELDS,
+    FIELDS_BY_KEY,
+    INVISIBLE_CHARACTER,
+    TOO_LONG,
+    FieldType,
+)
 from pts.domain.history import SOURCES
-from pts.web.texts import HISTORY_SOURCES
+from pts.domain.jobs import INVALID_DATE, INVALID_VALUE, REQUIRED, UNKNOWN_SUPPLIER
+from pts.web.texts import FIELD_ERRORS, HISTORY_SOURCES, field_error
 
 
 def test_ad8_every_choice_value_has_a_label():
@@ -16,3 +26,25 @@ def test_ad8_every_choice_value_has_a_label():
 def test_ad8_every_history_source_has_a_label():
     assert set(HISTORY_SOURCES) == set(SOURCES)
     assert all(HISTORY_SOURCES.values())
+
+
+def test_ad8_every_field_error_code_has_a_text():
+    assert set(FIELD_ERRORS) == {
+        REQUIRED,
+        INVALID_DATE,
+        UNKNOWN_SUPPLIER,
+        INVALID_VALUE,
+        DATE_OUT_OF_RANGE,
+        TOO_LONG,
+        CONTROL_CHARACTER,
+        INVISIBLE_CHARACTER,
+    }
+
+
+def test_field_errors_name_the_field_and_its_limit():
+    assert field_error(TOO_LONG, FIELDS_BY_KEY["revision"]) == "Revisjon kan ha høyst 10 tegn."
+    assert (
+        field_error(DATE_OUT_OF_RANGE, FIELDS_BY_KEY["due_date"])
+        == "Datoen må være mellom 01.01.2000 og 31.12.2099."
+    )
+    assert field_error(CONTROL_CHARACTER, FIELDS_BY_KEY["room"]).startswith("Rom inneholder")

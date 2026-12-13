@@ -9,8 +9,10 @@ from pts.domain.fields import (
     INVALID,
     FieldType,
     Invalid,
+    date_error,
     normalize_date,
     normalize_text,
+    text_error,
 )
 
 # Field error codes. Norwegian texts for them live in the web layer (AD-8).
@@ -76,6 +78,9 @@ def validate_new_job(raw: Mapping[str, object], supplier_ids: Collection[int]) -
             if value is INVALID:
                 errors[spec.key] = INVALID_DATE
                 continue
+            if value is not None and (error := date_error(value)):
+                errors[spec.key] = error
+                continue
         elif spec.type is FieldType.SUPPLIER:
             value = _supplier_id(value, supplier_ids)
             if value is INVALID:
@@ -85,6 +90,9 @@ def validate_new_job(raw: Mapping[str, object], supplier_ids: Collection[int]) -
             value = normalize_text(value)
             if value is INVALID:  # not text at all; never treated as empty (AD-6)
                 errors[spec.key] = INVALID_VALUE
+                continue
+            if value is not None and (error := text_error(spec, value)):
+                errors[spec.key] = error
                 continue
         if value is None and spec.required:
             errors[spec.key] = REQUIRED

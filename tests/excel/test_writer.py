@@ -1,4 +1,4 @@
-"""AD-10, FR-7: the sheet writer stores text as text, dates as dates and numbers as numbers."""
+"""AD-10, FR-7: the table writer stores text as text, dates as dates and numbers as numbers."""
 
 import zipfile
 from datetime import date
@@ -6,9 +6,16 @@ from decimal import Decimal
 from io import BytesIO
 
 import pytest
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
-from pts.excel.writer import write_sheet
+from pts.excel.writer import workbook_bytes, write_table
+
+
+def write_sheet(sheet_name, headers, rows) -> bytes:
+    workbook = Workbook()
+    workbook.active.title = sheet_name
+    write_table(workbook.active, headers, rows)
+    return workbook_bytes(workbook)
 
 
 def test_ad10_text_starting_with_equals_is_a_string_not_a_formula():

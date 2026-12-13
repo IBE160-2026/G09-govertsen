@@ -6,16 +6,24 @@ from decimal import Decimal
 import pytest
 
 from pts.domain.fields import (
+    CONTROL_CHARACTER,
+    DATE_OUT_OF_RANGE,
     FIELDS,
     FIELDS_BY_KEY,
     INVALID,
+    INVISIBLE_CHARACTER,
+    MAX_DATE,
+    MIN_DATE,
     STAGE_KEYS,
+    TOO_LONG,
     FieldType,
     FileColumn,
     canonical_from_text,
     canonical_to_text,
+    date_error,
     normalize_date,
     normalize_text,
+    text_error,
 )
 
 
@@ -153,3 +161,75 @@ def test_ad13_history_text_round_trips_canonical_values(field_type, value, text)
 )
 def test_ad13_history_text_that_does_not_fit_is_kept(field_type, text):
     assert canonical_from_text(field_type, text) == text
+
+
+def test_input_limits_are_in_the_registry():
+    limits = {spec.key: spec.max_length for spec in FIELDS if spec.max_length is not None}
+    assert limits == {
+        "room": 50,
+        "area": 50,
+        "drawing_number": 50,
+        "revision": 10,
+        "comment": 1000,
+    }
+    assert [spec.key for spec in FIELDS if spec.visible_only] == ["revision"]
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "error"),
+    [
+        ("comment", "x" * 1000, None),
+        ("comment", "x" * 1001, TOO_LONG),
+        ("comment", "Linje 1\nLinje 2\tTab", None),
+        ("comment", "Linje 1\r\nLinje 2", None),
+        ("room", "01\n01", CONTROL_CHARACTER),
+        ("room", "01\t01", CONTROL_CHARACTER),
+        ("revision", "B\rC", CONTROL_CHARACTER),
+        ("comment", "A\ufffeB", CONTROL_CHARACTER),
+        ("comment", "A\uffffB", CONTROL_CHARACTER),
+        ("comment", "A\ud800B", CONTROL_CHARACTER),
+        ("revision", "B\u034f", INVISIBLE_CHARACTER),
+        ("revision", "B\ufe00", INVISIBLE_CHARACTER),
+        ("revision", "B\ufe0f", INVISIBLE_CHARACTER),
+        ("revision", "B\u115f", INVISIBLE_CHARACTER),
+        ("revision", "B\u1160", INVISIBLE_CHARACTER),
+        ("revision", "B\u3164", INVISIBLE_CHARACTER),
+        ("revision", "B\u2800", INVISIBLE_CHARACTER),
+        ("comment", "Sveis\x0bpå feil side", CONTROL_CHARACTER),
+        ("comment", "Sveis\u200bpå feil side", None),
+        ("revision", "B\u200b", INVISIBLE_CHARACTER),
+        ("revision", "B\x0b\u200b", CONTROL_CHARACTER),
+        ("job_id", "x" * 500, None),
+        ("room", "Rom 0101 – Dekk 3 «øst»", None),
+    ],
+)
+def test_text_error(key, value, error):
+    assert text_error(FIELDS_BY_KEY[key], value) == error
+
+
+@pytest.mark.parametrize(
+    ("value", "error"),
+    [
+        (MIN_DATE, None),
+        (MAX_DATE, None),
+        (date(1999, 12, 31), DATE_OUT_OF_RANGE),
+        (date(2100, 1, 1), DATE_OUT_OF_RANGE),
+        (date(1, 1, 1), DATE_OUT_OF_RANGE),
+    ],
+)
+def test_date_error(value, error):
+    assert date_error(value) == error
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("\u200b", None),
+        (" \u200b \ufeff ", None),
+        ("\u3164\u2800", None),
+        ("Linje 1\r\nLinje 2\rLinje 3", "Linje 1\nLinje 2\nLinje 3"),
+        ("Re\u0301vision", "R\u00e9vision"),
+    ],
+)
+def test_normalize_text_nfc_line_breaks_and_only_invisible_is_empty(raw, expected):
+    assert normalize_text(raw) == expected

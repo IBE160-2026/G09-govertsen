@@ -217,3 +217,23 @@ def test_ad12_save_without_origin_is_refused(app, client):
     response = client.post(FORM, data={"revision": "C"})
     assert response.status_code == 403
     assert job(app).revision == "B"
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [
+        ("C\u200b", "Revisjon inneholder et usynlig tegn."),
+        ("X" * 11, "Revisjon kan ha høyst 10 tegn."),
+        ("C\x0bD", "Revisjon inneholder et tegn som ikke kan lagres"),
+    ],
+)
+def test_revision_input_rules_show_the_form_again_and_save_nothing(
+    app, client, settings, raw, message
+):
+    before = settings.database_path.read_bytes()
+    response = save(client, raw)
+    assert response.status_code == 200
+    assert f'<span class="field-error" id="field-revision-error">{message}' in response.text
+    assert 'aria-invalid="true"' in revision_input(response.text)
+    assert settings.database_path.read_bytes() == before
+    assert (job(app).revision, job(app).new_revision_mark) == ("B", False)

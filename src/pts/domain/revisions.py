@@ -1,18 +1,23 @@
 """Revision rules (PRD FR-3, FR-24, W8). Pure; the stored marks are decided here (AD-7)."""
 
+import unicodedata
 from dataclasses import dataclass
 from enum import StrEnum
 
-from pts.domain.fields import INVALID, normalize_text
+from pts.domain.fields import FIELDS_BY_KEY, INVALID, normalize_text, text_error
 from pts.domain.jobs import INVALID_VALUE, REQUIRED
 
 
 def same_revision(current: str, other: str) -> bool:
-    """Revisions are equal when they match exactly after trimming; «b» and «B» differ.
+    """Revisions are equal when they match exactly after NFC and trimming; «b» and «B» differ.
 
     The one comparison for a new revision (FR-3) and for W8 (Epic 3).
     """
-    return current.strip() == other.strip()
+    return _canonical(current) == _canonical(other)
+
+
+def _canonical(revision: str) -> str:
+    return unicodedata.normalize("NFC", revision).strip()
 
 
 class FlagDecision(StrEnum):
@@ -74,6 +79,8 @@ def register_revision(current_revision: str, raw_new: object) -> RevisionResult:
         return RevisionResult(None, error=INVALID_VALUE)
     if new is None:
         return RevisionResult(None, error=REQUIRED)
+    if error := text_error(FIELDS_BY_KEY["revision"], new):
+        return RevisionResult(None, error=error)
     if same_revision(current_revision, new):
         return RevisionResult(current_revision)
     return RevisionResult(
