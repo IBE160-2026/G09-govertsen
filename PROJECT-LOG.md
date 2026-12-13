@@ -302,9 +302,16 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - 1018 tests pass, and Ruff reports nothing.
 - The project owner checked it in the browser and it was merged into `main` through pull request #12 at her request. Epic 3 is done.
 
+## 24. Build: Story 4.1 — apply an approved import safely
+
+- Built on its own branch from spec `.docs/implementation-artifacts/spec-4-1-apply-an-approved-import-safely.md`.
+- **Built:** the approval use case. It applies exactly the write list in one transaction, with job history, the revision mismatch flag and a stored log entry with its snapshot, and refuses when anything has changed since the view was shown. No screen yet (Story 4.2).
+- **Reviewed** by the three agents; the triage is in the spec. A revision cell that is not text now counts as a reported value, the snapshot keeps the counts and labels rejected rows, and missing tests were added. Three items are deferred to Stories 4.2, 4.4 and 6.2.
+- 1060 tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Epic 4, approve or reject an import.
+- Next: Story 4.2, approve from the change view.
