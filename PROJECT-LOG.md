@@ -57,7 +57,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 12 | Build: Story 1.2 | Create a job, database, seed, reset | Done |
 | 13 | Build: Story 1.3 | Job detail page, history, schema check | Done |
 | 14 | Build: Story 1.4 | Register a new drawing revision | Done |
-| 15 | Build: Story 2.1 | Generate and download a supplier file | In pull request |
+| 15 | Build: Story 2.1 | Generate and download a supplier file | Done |
 
 ## 1. Start and product brief v1
 
@@ -216,10 +216,10 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Decided by Claude, recorded in the spec:** Export ID `EXP-yyyymmdd-nnnn` from one global sequence; the file is named after the Export ID; template styling, validation and revision marking are left to Stories 2.2 and 2.3.
 - **Reviewed** by the three agents: of 19 claims, 10 were fixed, 1 deferred to Story 2.2 (control characters in text) and the rest rejected with reasons in the spec.
 - 280 tests pass, and Ruff reports nothing.
+- The project owner generated a file in the browser; Claude read it back and confirmed columns, order and values. Merged into `main` through pull request #4.
 
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
-- Project owner runs `uv run pts-reset`, checks «Lag leverandørfil» and the downloaded file, and says merge.
 - Next: Story 2.2, the fixed Norwegian template.
