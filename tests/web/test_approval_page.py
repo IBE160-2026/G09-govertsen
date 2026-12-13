@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import pts.services.imports as imports_module
 import pts.web.app as app_module
 from pts.services.exports import generate_supplier_file
 from pts.services.jobs import register_new_revision
@@ -14,6 +15,7 @@ from pts.web.app import create_app
 
 TESTDATA = Path(__file__).resolve().parents[2] / "testdata"
 ORIGIN = "http://127.0.0.1"
+ALERT = '<div class="alert" role="alert" tabindex="-1" autofocus>'
 
 
 @pytest.fixture
@@ -55,6 +57,8 @@ def test_the_button_and_dialog(client):
     assert "Godkjenne importen?" in html and "3 rader importeres ikke." in html
     assert re.search(r"data-closes autofocus>Avbryt<", html)
     assert html.count("autofocus") == 1  # nothing outside the dialog is pre-focused
+    assert re.search(r'data-opens="approve-dialog" disabled>', html)  # until the script runs
+    assert "<noscript>" in html
     assert "/static/decision.js?v=" in html
 
 
@@ -66,7 +70,9 @@ def test_approve_shows_a_focused_status_with_a_link(client):
     assert re.search(r'role="status" tabindex="-1" autofocus>[^<]*er godkjent', html)
     assert "4 jobber ble endret. 0 rader ble ikke importert." in html
     assert 'href="/importer">Til Importer<' in html
-    assert client.get(url).status_code == 404
+    # The change view of a decided import leads to the stored decision.
+    gone = client.get(url, follow_redirects=False)
+    assert (gone.status_code, gone.headers["location"]) == (303, f"{url}/vedtak")
     assert "valid.xlsx" not in client.get("/importer").text
 
 
@@ -85,6 +91,7 @@ def test_changed_data_shows_the_new_view_with_an_alert(client, app):
         register_new_revision(session, "PTS-0006", "D", "Test")
     response = approve(client, url, seen)
     assert response.status_code == 200
+    assert ALERT in response.text
     assert "dataene i PTS er endret" in response.text and "Ingenting er lagret" in response.text
     assert fingerprint(response.text) != seen
 
@@ -100,17 +107,46 @@ def test_an_older_export_disables_the_button(client, app, settings):
     assert "Importen ble ikke godkjent. Ingenting er lagret." in response.text
 
 
-def test_an_unexpected_failure_says_nothing_is_saved(client, monkeypatch):
+def test_a_failure_half_way_is_logged_and_saves_nothing(client, monkeypatch, caplog):
     url = upload(client)
     seen = fingerprint(client.get(url).text)
 
     def fail(*args):
-        raise RuntimeError("database is locked")
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(imports_module, "change_job", fail)
+    response = approve(client, url, seen)
+    assert response.status_code == 500 and ALERT in response.text
+    assert "Godkjenningen mislyktes. Ingenting er lagret." in response.text
+    assert "could not be approved" in caplog.text
+    assert "valid.xlsx" in client.get("/importer").text  # still pending
+
+
+def test_a_failure_when_the_view_cannot_be_built_either(client, monkeypatch):
+    url = upload(client)
+    seen = fingerprint(client.get(url).text)
+
+    def fail(*args):
+        raise RuntimeError("database gone")
 
     monkeypatch.setattr(app_module, "approve_import", fail)
+    monkeypatch.setattr(app_module, "get_change_view", fail)
     response = approve(client, url, seen)
     assert response.status_code == 500
     assert "Godkjenningen mislyktes. Ingenting er lagret." in response.text
+
+
+def test_a_failure_after_another_request_approved_shows_the_decision(client, monkeypatch):
+    url = upload(client)
+    seen = fingerprint(client.get(url).text)
+    approve(client, url, seen)
+
+    def locked(*args):
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(app_module, "approve_import", locked)
+    response = approve(client, url, seen)
+    assert (response.status_code, response.headers["location"]) == (303, f"{url}/vedtak")
 
 
 def test_unknown_imports_are_not_found(client):

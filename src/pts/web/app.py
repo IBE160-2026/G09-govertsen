@@ -19,6 +19,7 @@ from pts.clock import Clock
 from pts.domain.change_view import ChangeView
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
+from pts.domain.imports import APPROVED
 from pts.domain.jobs import NEW_JOB_FIELDS
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
@@ -111,6 +112,7 @@ from pts.web.texts import (
     LAST_EXPORT_LABEL,
     MAKE_SUPPLIER_FILE,
     MAKE_SUPPLIER_FILE_FOR,
+    NEEDS_SCRIPT,
     NEW_REVISION_LABEL,
     NEW_REVISION_TITLE,
     NO_CHANGES,
@@ -481,6 +483,7 @@ def _change_view_page(
             ),
             "confirm": APPROVE_CONFIRM,
             "cancel": CANCEL,
+            "needs_script": NEEDS_SCRIPT,
         },
         title=CHANGE_VIEW_TITLE,
         nav_path="/importer",
@@ -696,13 +699,26 @@ def create_app(settings: Settings) -> FastAPI:
         except AppError as error:
             if error.code != UNKNOWN_IMPORT:
                 raise
+            if redirect := _decision_redirect(request, import_id):
+                return redirect
             raise HTTPException(404) from None
         return _change_view_page(request, found, shown, uploaded)
 
+    def _decision_redirect(request: Request, import_id: int) -> RedirectResponse | None:
+        """The way to the stored decision, or None when the import has none."""
+        with request.app.state.sessions() as session:
+            found = get_decision(session, import_id)
+        if found is None:
+            return None
+        return RedirectResponse(f"{_change_view_url(import_id)}/vedtak", status_code=303)
+
     def _refused(
         request: Request, import_id: int, alert: str, status_code: int = 200
-    ) -> HTMLResponse:
-        """The current change view with `alert`; nothing was saved."""
+    ) -> HTMLResponse | RedirectResponse:
+        """The current change view with `alert`; nothing was saved by this request. An
+        import decided meanwhile shows that decision instead."""
+        if redirect := _decision_redirect(request, import_id):
+            return redirect
         with request.app.state.sessions() as session:
             found = get_change_view(session, import_id)
         return _change_view_page(request, found, "", "", alert, status_code)
@@ -742,7 +758,7 @@ def create_app(settings: Settings) -> FastAPI:
     def decision(request: Request, import_id: int) -> HTMLResponse:
         with request.app.state.sessions() as session:
             found = get_decision(session, import_id)
-        if found is None:
+        if found is None or found.result != APPROVED:
             raise HTTPException(404)
         return render(
             request,

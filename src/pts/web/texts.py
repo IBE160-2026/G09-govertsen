@@ -316,3 +316,6 @@ APPROVAL_FAILED = "Godkjenningen mislyktes. Ingenting er lagret. Prøv igjen."
 
 def rows_text(count: int) -> str:
     return "1 rad" if count == 1 else f"{count} rader"
+
+
+NEEDS_SCRIPT = "Godkjenning krever at JavaScript er slått på."

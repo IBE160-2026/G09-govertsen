@@ -3,6 +3,13 @@
 // attribute puts the focus on Avbryt. No text lives here.
 "use strict";
 
+// Coming back with the back button must not show a decided import's old view.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    window.location.reload();
+  }
+});
+
 document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("button[data-opens]").forEach((opener) => {
     const dialog = document.getElementById(opener.dataset.opens);
@@ -10,6 +17,8 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const confirm = dialog.querySelector('button[type="submit"]');
+    // Without this script the button stays disabled, with the reason beside it.
+    opener.disabled = false;
     opener.addEventListener("click", () => {
       confirm.disabled = false;
       dialog.showModal();

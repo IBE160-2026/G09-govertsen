@@ -309,9 +309,16 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by the three agents; the triage is in the spec. A revision cell that is not text now counts as a reported value, the snapshot keeps the counts and labels rejected rows, and missing tests were added. Three items are deferred to Stories 4.2, 4.4 and 6.2.
 - 1060 tests pass, and Ruff reports nothing.
 
+## 25. Build: Story 4.2 — approve from the change view
+
+- **Built:** *Godkjenn import* at the bottom of the change view with a confirmation dialog, a result page, the F5 message with a disabled button for an older export, and one alert for every failure.
+- **Reviewed** by one agent (the owner's permission for the evening): seven findings, all fixed, among them a failure message that could have denied an approval that had happened.
+- 1069 tests pass, and Ruff reports nothing. The dialog has not been tried in a browser yet; see `.docs/implementation-artifacts/browser-checklist.md`.
+- Merged without the owner's browser check, as she agreed for this evening.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 4.2, approve from the change view.
+- Next: Story 4.3, reject an import.

@@ -2,7 +2,7 @@
 title: 'Story 4.2: Approve from the change view'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-4-context.md']
@@ -55,6 +55,18 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 ## Implementation Notes
 
 ## Review Triage Log
+
+One reviewer (owner's permission). All seven findings were fixed:
+
+| Finding | Verdict | Route |
+|---|---|---|
+| Back button could restore an open dialog | medium | patch: reload on a restored page |
+| A decided import's change view was a 404 | medium | patch: redirect to the decision |
+| «Ingenting er lagret» could be shown for an approved import | medium | patch: decision checked first |
+| The decision page ignored the result | low | patch |
+| Failure and alert behaviour was untested | medium | patch: tests |
+| The browser checklist did not exist | low | patch: written |
+| The button did nothing without the script | low | patch: disabled until the script runs |
 
 ## Verification
 

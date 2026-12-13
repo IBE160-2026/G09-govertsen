@@ -141,7 +141,8 @@
   </ul>
   {% endif %}
   <div class="form-actions">
-    <button class="button button-primary" type="button" data-opens="approve-dialog"{% if approve.problems %} disabled aria-describedby="approve-problems"{% endif %}>{{ approve.button }}</button>
+    <button class="button button-primary" type="button" data-opens="approve-dialog" disabled{% if approve.problems %} aria-describedby="approve-problems"{% endif %}>{{ approve.button }}</button>
+    <noscript><span class="hint">{{ approve.needs_script }}</span></noscript>
   </div>
   {% if not approve.problems %}
   <dialog class="card dialog" id="approve-dialog" aria-labelledby="approve-question" aria-describedby="approve-effect">
