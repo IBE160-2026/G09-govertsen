@@ -454,3 +454,11 @@ SUPPLIER_NAME_ERRORS = {
     "bad_characters": "Navnet har tegn som ikke kan brukes. Skriv det på én linje.",
     "duplicate": "Det finnes allerede en leverandør med dette navnet.",
 }
+
+# Display settings (FR-32)
+DISPLAY_TITLE = "Visningsvalg"
+THEME_LABEL = "Tema"
+THEMES = {"light": "Lyst", "dark": "Mørkt"}
+TEXT_SIZE_LABEL = "Tekststørrelse"
+TEXT_SIZES = {"small": "Liten", "normal": "Normal", "large": "Stor"}
+DISPLAY_SAVED = "Visningsvalget er lagret."

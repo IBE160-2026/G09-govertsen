@@ -132,6 +132,8 @@ from pts.web.texts import (
     DELIVER_QUESTION,
     DELIVERED_SHOWN,
     DELIVERED_STATUS,
+    DISPLAY_SAVED,
+    DISPLAY_TITLE,
     DOWNLOAD_FILE,
     DOWNLOAD_STARTS,
     EDIT_BUTTON,
@@ -243,6 +245,10 @@ from pts.web.texts import (
     SUPPLIER_NOT_SAVED,
     SUPPLIER_RENAMED,
     SUPPLIERS_TITLE,
+    TEXT_SIZE_LABEL,
+    TEXT_SIZES,
+    THEME_LABEL,
+    THEMES,
     UNCHANGED_TITLE,
     UPLOAD_BUTTON,
     UPLOAD_FAILED_MESSAGE,
@@ -275,6 +281,7 @@ PAGES = [
     ("/importer", "Importer"),
     ("/leverandorer", "Leverandører"),
     ("/importlogg", "Importlogg"),
+    ("/visningsvalg", DISPLAY_TITLE),
 ]
 
 
@@ -289,11 +296,36 @@ DECISION_JS_VERSION = _static_version("decision.js")
 JOBS_JS_VERSION = _static_version("jobs.js")
 
 
+# The display choices are kept in the browser (FR-32): a cookie per choice, never job data.
+THEME_COOKIE = "pts_theme"
+SIZE_COOKIE = "pts_size"
+DEFAULT_THEME = "light"
+DEFAULT_SIZE = "normal"
+COOKIE_AGE = 5 * 365 * 24 * 60 * 60
+
+
+def _display_choice(request: Request) -> tuple[str, str]:
+    """(theme, text size) from the cookies; anything unknown is the default."""
+    theme = request.cookies.get(THEME_COOKIE, "")
+    size = request.cookies.get(SIZE_COOKIE, "")
+    return (
+        theme if theme in THEMES else DEFAULT_THEME,
+        size if size in TEXT_SIZES else DEFAULT_SIZE,
+    )
+
+
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:
+    theme, text_size = _display_choice(request)
     return templates.TemplateResponse(
         request,
         template,
-        {"pages": PAGES, "css_version": CSS_VERSION, **context},
+        {
+            "pages": PAGES,
+            "css_version": CSS_VERSION,
+            "theme": theme,
+            "text_size": text_size,
+            **context,
+        },
         status_code=status_code,
     )
 
@@ -1103,7 +1135,15 @@ def create_app(settings: Settings) -> FastAPI:
         return _overview_page(request)
 
     for path, title in PAGES:
-        if path not in ("/oversikt", "/jobber", "/importer", "/leverandorer", "/importlogg"):
+        built = (
+            "/oversikt",
+            "/jobber",
+            "/importer",
+            "/leverandorer",
+            "/importlogg",
+            "/visningsvalg",
+        )
+        if path not in built:
             app.add_api_route(path, _placeholder(title), methods=["GET"])
 
     @app.get("/jobber")
@@ -1492,6 +1532,35 @@ def create_app(settings: Settings) -> FastAPI:
             ],
             **_view_context(found.view, f"/importlogg/{import_id}", shown),
         )
+
+    @app.get("/visningsvalg")
+    def display_settings(request: Request, lagret: str = "") -> HTMLResponse:
+        theme, text_size = _display_choice(request)
+        return render(
+            request,
+            "display.html",
+            title=DISPLAY_TITLE,
+            status=DISPLAY_SAVED if lagret == CREATED_FLAG else None,
+            save_label=SAVE_CHANGES,
+            groups=[
+                {"name": "tema", "label": THEME_LABEL, "choices": THEMES.items(), "chosen": theme},
+                {
+                    "name": "storrelse",
+                    "label": TEXT_SIZE_LABEL,
+                    "choices": TEXT_SIZES.items(),
+                    "chosen": text_size,
+                },
+            ],
+        )
+
+    @app.post("/visningsvalg")
+    def save_display_settings(tema: Text = "", storrelse: Text = "") -> RedirectResponse:
+        response = RedirectResponse(f"/visningsvalg?lagret={CREATED_FLAG}", status_code=303)
+        theme = tema if tema in THEMES else DEFAULT_THEME
+        size = storrelse if storrelse in TEXT_SIZES else DEFAULT_SIZE
+        for name, value in ((THEME_COOKIE, theme), (SIZE_COOKIE, size)):
+            response.set_cookie(name, value, max_age=COOKIE_AGE, httponly=True, samesite="strict")
+        return response
 
     @app.get("/leverandorer")
     def suppliers(request: Request, opprettet: str = "", endret: str = "") -> HTMLResponse:
