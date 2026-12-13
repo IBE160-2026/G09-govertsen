@@ -2,7 +2,7 @@
 title: 'Story 5.2: Show flags'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: ['{project-root}/.docs/implementation-artifacts/epic-5-context.md']
 ---
@@ -34,6 +34,8 @@ The FR-24 consequences, one test each, with a fixed date.
 - [x] Domain function, list column, detail heading, tests
 
 ## Review Triage Log
+
+One reviewer: a closed job could show «Forsinket», against the PRD glossary (fixed); two weak tests (fixed). Left for the owner: a delivered job with an empty inspection date can show «Klar for kontroll», since neither FR-24 nor the glossary excludes closed jobs.
 
 ## Verification
 

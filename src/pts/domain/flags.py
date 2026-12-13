@@ -31,7 +31,8 @@ def job_flags(job: Mapping[str, object], today: date) -> tuple[Flag, ...]:
     stage = active_stage({key: job.get(key) for key in STAGE_KEYS})
     due, expected = job["due_date"], job.get("expected_delivery_date")
     is_job_open = is_open(job.get("delivered_date"), bool(job.get("closed_by_hand")))
-    delayed = (expected is not None and expected > due) or (is_job_open and due < today)
+    # The PRD glossary: only an open job can be delayed.
+    delayed = is_job_open and (due < today or (expected is not None and expected > due))
     applies = {
         Flag.STOPPED: stopped,
         Flag.READY_FOR_INSPECTION: stage in _INSPECTION_STAGES and not stopped,

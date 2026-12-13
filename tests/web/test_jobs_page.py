@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from pts.db.tables import Job
+from pts.domain.fields import CHOICE_LABELS
 from pts.services.seed import DEMO_JOBS, reset_database
 from pts.web.app import NO_AREA_VALUE, create_app
 
@@ -86,6 +87,7 @@ def test_fr23_each_value_stands_in_its_column(client):
     shown = dict(zip(headers, cells, strict=True))
     assert shown["Tegningsnummer"] == "DEMO-2001" and shown["Revisjon"] == "C"
     assert shown["Område"] == "Område B" and shown["Rom"] == "0205"
+    assert "Flagg" in shown and "Material" not in shown["Flagg"]
     assert shown["Sveiset"] == "04.11.2026" and shown["Vekt (kg)"] == "310"
     assert shown["Sist sendt"] == "20.11.2026"  # the latest of its two exports
     assert "/static/jobs.js?v=" in html
@@ -93,11 +95,13 @@ def test_fr23_each_value_stands_in_its_column(client):
 
 def test_fr24_list_and_detail_show_the_same_flags(client):
     html = client.get("/jobber").text
-    stopped = re.search(r'data-href="/jobber/PTS-0005">(.*?)</tr>', html, re.S).group(1)
-    assert "Stoppet: Tegning mangler eller er uklar" in stopped or "Stoppet: " in stopped
-    detail = client.get("/jobber/PTS-0005").text
-    for label in re.findall(r'<span class="flag flag-[a-z-]+">([^<]+)</span>', stopped):
-        assert f">{label}</li>" in detail
-    assert (
-        "Ny revisjon – send oppdatert fil til leverandøren" in client.get("/jobber/PTS-0008").text
-    )
+    seen = {}
+    for demo in DEMO_JOBS:
+        row = re.search(rf'data-href="/jobber/{demo.job_id}">(.*?)</tr>', html, re.S).group(1)
+        listed_flags = re.findall(r'<span class="flag flag-[a-z-]+">([^<]+)</span>', row)
+        detail = client.get(f"/jobber/{demo.job_id}").text
+        assert re.findall(r'<li class="flag flag-[a-z-]+">([^<]+)</li>', detail) == listed_flags
+        seen[demo.job_id] = listed_flags
+    reason = CHOICE_LABELS["stop_reason"]["drawing_issue"]
+    assert f"Stoppet: {reason}" in seen["PTS-0005"]
+    assert "Ny revisjon – send oppdatert fil til leverandøren" in seen["PTS-0008"]

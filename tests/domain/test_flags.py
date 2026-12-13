@@ -35,6 +35,12 @@ def test_fr24_a_passed_due_date_delays_an_open_job(due, closed, delayed):
     assert (Flag.DELAYED in flags(due_date=due, **closed)) is delayed
 
 
+@pytest.mark.parametrize("closed", [{"delivered_date": D}, {"closed_by_hand": True}])
+def test_fr24_a_closed_job_is_never_delayed(closed):
+    late = {"due_date": date(2026, 11, 27), "expected_delivery_date": date(2026, 12, 9)}
+    assert Flag.DELAYED not in flags(**late, **closed)
+
+
 def test_fr24_ready_for_inspection_at_the_inspection_stages():
     assert flags(material=D, welded=D) == (Flag.READY_FOR_INSPECTION,)
     final = {"material": D, "welded": D, "inspected": D, "blasted": D, "painted": D}

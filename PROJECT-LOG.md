@@ -335,9 +335,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent, who measured the layout in a headless browser; six findings fixed.
 - All tests pass, and Ruff reports nothing.
 
+## 29. Build: Story 5.2 — show flags
+
+- **Built:** the FR-24 flags as one domain function, shown in the job list and on each job.
+- **Reviewed** by one agent: a closed job could show *Forsinket* against the PRD glossary; fixed, and two tests tightened.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 5.2, flags.
+- Next: Story 5.3, seed data.
