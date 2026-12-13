@@ -17,6 +17,11 @@ Stories merged without a browser check (owner's permission for the evening of 20
 - [ ] *Avvis import* stands beside *Godkjenn import*; its dialog opens with focus on *Avbryt*.
 - [ ] Confirm: «… er avvist»; no job has changed; the same file can be uploaded again.
 
+## Story 4.4: import log
+
+- [ ] *Importlogg* lists the decided imports, newest first, with counts.
+- [ ] Open one: the change view as decided, the reported revisions, and no buttons to change anything.
+
 ## Choices marked for your approval
 
 - Story 4.3: the import log counts 0 changed jobs for a rejected import.

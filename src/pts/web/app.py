@@ -16,10 +16,11 @@ from starlette.datastructures import UploadFile as StarletteUploadFile
 from starlette.exceptions import HTTPException
 
 from pts.clock import Clock
+from pts.domain.cells import CellKind
 from pts.domain.change_view import ChangeView
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
-from pts.domain.imports import APPROVED
+from pts.domain.imports import APPROVED, REJECTED
 from pts.domain.jobs import NEW_JOB_FIELDS
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
@@ -31,6 +32,7 @@ from pts.services.exports import (
     get_export,
     list_suppliers_with_last_export,
 )
+from pts.services.import_log import get_log_entry, list_log
 from pts.services.imports import (
     IMPORT_CHANGED,
     IMPORT_DECIDED,
@@ -59,6 +61,7 @@ from pts.settings import Settings
 from pts.web.display import (
     field_label,
     row_problem,
+    show_cell,
     show_date,
     show_file_text,
     show_history_value,
@@ -86,6 +89,7 @@ from pts.web.texts import (
     CHOOSE_FILE_FIRST,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
+    DECIDED_AT_LABEL,
     DOWNLOAD_FILE,
     DOWNLOAD_STARTS,
     ERROR_TITLE,
@@ -111,6 +115,10 @@ from pts.web.texts import (
     JOB_COUNT_LABEL,
     JOB_CREATED,
     LAST_EXPORT_LABEL,
+    LOG_COLUMNS,
+    LOG_ENTRY_TITLE,
+    LOG_REJECTED_NOTE,
+    LOG_TITLE,
     MAKE_SUPPLIER_FILE,
     MAKE_SUPPLIER_FILE_FOR,
     NEEDS_SCRIPT,
@@ -120,6 +128,7 @@ from pts.web.texts import (
     NO_COMPARED_JOBS,
     NO_FILE_MESSAGE,
     NO_HISTORY,
+    NO_LOG_ENTRIES,
     NO_OPEN_JOBS_MESSAGE,
     NO_PENDING_IMPORTS,
     NO_REJECTED_ROWS,
@@ -139,12 +148,17 @@ from pts.web.texts import (
     REJECTED_STATUS,
     REJECTED_TITLE,
     REJECTION_FAILED,
+    RESULT_LABEL,
+    RESULT_LABELS,
+    REVISION_COLUMNS,
     REVISION_NOT_SAVED,
     REVISION_REGISTERED,
     REVISION_UNCHANGED,
+    REVISIONS_TITLE,
     ROW_NUMBER,
     ROW_WITHOUT_JOB_ID,
     SAVE_REVISION,
+    SEE_LOG_ENTRY,
     SEE_PENDING_IMPORT,
     SUMMARY_TITLE,
     SUPPLIER_COLUMN,
@@ -156,6 +170,7 @@ from pts.web.texts import (
     UPLOAD_FAILED_MESSAGE,
     UPLOAD_LABEL,
     UPLOADED_AT_LABEL,
+    USER_LABEL,
     WARNINGS_TITLE,
     changed_jobs,
     field_error,
@@ -486,6 +501,15 @@ def _decisions(found: ImportChangeView, base: str) -> list[dict]:
     ]
 
 
+def _shown_revision(item) -> str:
+    """What the file's revision cell held: a cell that is no text shows as in messages."""
+    if item.reported is None:
+        return "–"
+    if item.cell is not None and item.cell.kind is not CellKind.TEXT:
+        return show_cell(item.cell)
+    return show_file_text(item.reported)
+
+
 def _change_view_page(
     request: Request,
     found: ImportChangeView,
@@ -497,14 +521,7 @@ def _change_view_page(
     """Endringsvisning in the UX order; `shown` is the filter, `uploaded` the `lastet` flag
     and `alert` why an approval was not done."""
     view = found.view
-    shown = shown if shown in FILTER_SECTIONS else ALL
     base = _change_view_url(found.import_id)
-    sections = FILTER_SECTIONS[shown]
-    changes = view.changed
-    if shown == WARNED:
-        changes = tuple(job for job in changes if job.warnings)
-        if not changes:  # «Ingen endringer» would be wrong: only the warned jobs are meant
-            sections = sections - {"changes"}
     return render(
         request,
         "change_view.html",
@@ -533,6 +550,20 @@ def _change_view_page(
             (EXPORT_ID_LABEL, found.export_id),
             (UPLOADED_AT_LABEL, show_time(found.uploaded_at)),
         ],
+        **_view_context(view, base, shown),
+    )
+
+
+def _view_context(view: ChangeView, base: str, shown: str) -> dict:
+    """What `change_view.html` shows of a change view, live or from the log (AD-3)."""
+    shown = shown if shown in FILTER_SECTIONS else ALL
+    sections = FILTER_SECTIONS[shown]
+    changes = view.changed
+    if shown == WARNED:
+        changes = tuple(job for job in changes if job.warnings)
+        if not changes:  # «Ingen endringer» would be wrong: only the warned jobs are meant
+            sections = sections - {"changes"}
+    return dict(
         summary_title=SUMMARY_TITLE,
         summary=[
             changed_jobs(view.changed_count),
@@ -641,7 +672,7 @@ def create_app(settings: Settings) -> FastAPI:
         return RedirectResponse("/jobber")
 
     for path, title in PAGES:
-        if path not in ("/jobber", "/importer", "/leverandorer"):
+        if path not in ("/jobber", "/importer", "/leverandorer", "/importlogg"):
             app.add_api_route(path, _placeholder(title), methods=["GET"])
 
     @app.get("/jobber")
@@ -816,6 +847,8 @@ def create_app(settings: Settings) -> FastAPI:
                 rows=rows_text(found.rejected_count),
             ),
             back_label=BACK_TO_IMPORTER,
+            log_href=f"/importlogg/{import_id}",
+            log_label=SEE_LOG_ENTRY,
         )
 
     @app.post("/importer", response_model=None)
@@ -875,6 +908,71 @@ def create_app(settings: Settings) -> FastAPI:
                 )
         query = urlencode({UPLOADED_PARAMETER: UPLOADED_FLAG})
         return RedirectResponse(f"{_change_view_url(accepted.import_id)}?{query}", status_code=303)
+
+    @app.get("/importlogg")
+    def import_log(request: Request) -> HTMLResponse:
+        with request.app.state.sessions() as session:
+            entries = list_log(session)
+        return render(
+            request,
+            "import_log.html",
+            title=LOG_TITLE,
+            columns=LOG_COLUMNS,
+            no_entries=NO_LOG_ENTRIES,
+            entries=[
+                {
+                    "href": f"/importlogg/{entry.import_id}",
+                    "decided_at": show_time(entry.decided_at),
+                    "file_name": entry.file_name,
+                    "export_id": entry.export_id,
+                    "supplier": entry.supplier_name,
+                    "user": entry.user,
+                    "result": RESULT_LABELS[entry.result],
+                    "counts": (entry.changed_count, entry.rejected_count, entry.warning_count),
+                }
+                for entry in entries
+            ],
+        )
+
+    @app.get("/importlogg/{import_id:int}")
+    def log_entry(
+        request: Request,
+        import_id: int,
+        shown: Annotated[str, Query(alias=FILTER_PARAMETER)] = "",
+    ) -> HTMLResponse:
+        with request.app.state.sessions() as session:
+            found = get_log_entry(session, import_id)
+        if found is None:
+            raise HTTPException(404)
+        entry = found.entry
+        return render(
+            request,
+            "change_view.html",
+            title=LOG_ENTRY_TITLE,
+            nav_path="/importlogg",
+            note=LOG_REJECTED_NOTE if entry.result == REJECTED else None,
+            header=[
+                (FILE_NAME_LABEL, entry.file_name),
+                (SUPPLIER_COLUMN, entry.supplier_name),
+                (EXPORT_ID_LABEL, entry.export_id),
+                (UPLOADED_AT_LABEL, show_time(entry.uploaded_at)),
+                (RESULT_LABEL, RESULT_LABELS[entry.result]),
+                (DECIDED_AT_LABEL, show_time(entry.decided_at)),
+                (USER_LABEL, entry.user),
+            ],
+            revisions_title=REVISIONS_TITLE,
+            revision_columns=REVISION_COLUMNS,
+            revisions=[
+                (
+                    item.row_number,
+                    show_file_text(item.job_id) if item.job_id else ROW_WITHOUT_JOB_ID,
+                    _shown_revision(item),
+                    item.current or "–",
+                )
+                for item in found.revisions
+            ],
+            **_view_context(found.view, f"/importlogg/{import_id}", shown),
+        )
 
     @app.get("/leverandorer")
     def suppliers(request: Request) -> HTMLResponse:

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
 <p class="status" role="status" tabindex="-1" autofocus>{{ status }}</p>
-<p><a class="button" href="/importer">{{ back_label }}</a></p>
+<p><a class="button" href="/importer">{{ back_label }}</a> <a class="button" href="{{ log_href }}">{{ log_label }}</a></p>
 {% endblock %}
