@@ -29,7 +29,14 @@ from pts.services.exports import (
     get_export,
     list_suppliers_with_last_export,
 )
-from pts.services.imports import UPLOAD_FAILED, list_pending_imports, receive_upload
+from pts.services.imports import (
+    UNKNOWN_IMPORT,
+    UPLOAD_FAILED,
+    ImportChangeView,
+    get_change_view,
+    list_pending_imports,
+    receive_upload,
+)
 from pts.services.jobs import (
     INVALID_JOB,
     INVALID_REVISION,
@@ -49,6 +56,8 @@ from pts.web.texts import (
     ACTIVE_STAGES,
     BACK_TO_SUPPLIERS,
     CANCEL,
+    CHANGE_VIEW_TITLE,
+    CHANGES_TITLE,
     CHOOSE_FILE_FIRST,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
@@ -62,12 +71,17 @@ from pts.web.texts import (
     EXPORT_FILE_MISSING,
     EXPORT_ID_LABEL,
     EXPORT_NOT_CREATED,
+    FIELD_COLUMN,
     FILE_ACCEPTED,
     FILE_NAME_LABEL,
     FILE_REJECTED_MESSAGE,
     FILE_REJECTED_UNNAMED,
+    FILE_VALUE_COLUMN,
+    FILTER_LABEL,
+    FILTER_LABELS,
     HISTORY_SOURCES,
     IMPORT_TITLE,
+    JOB_COLUMN,
     JOB_COUNT_LABEL,
     JOB_CREATED,
     LAST_EXPORT_LABEL,
@@ -75,30 +89,44 @@ from pts.web.texts import (
     MAKE_SUPPLIER_FILE_FOR,
     NEW_REVISION_LABEL,
     NEW_REVISION_TITLE,
+    NO_CHANGES,
+    NO_COMPARED_JOBS,
     NO_FILE_MESSAGE,
     NO_HISTORY,
     NO_OPEN_JOBS_MESSAGE,
     NO_PENDING_IMPORTS,
+    NO_REJECTED_ROWS,
+    NO_UNCHANGED_JOBS,
+    NO_WARNINGS,
     NOTHING_STORED,
     PENDING_IMPORTS_TITLE,
+    PTS_VALUE_COLUMN,
     READING_FILE,
+    REJECTED_ROWS_TITLE,
     REVISION_NOT_SAVED,
     REVISION_REGISTERED,
     REVISION_UNCHANGED,
     SAVE_REVISION,
     SEE_PENDING_IMPORT,
+    SUMMARY_TITLE,
     SUPPLIER_COLUMN,
     SUPPLIER_FILE_COLUMN,
     SUPPLIER_HAS_PENDING_IMPORT_MESSAGE,
     SUPPLIERS_TITLE,
+    UNCHANGED_TITLE,
     UPLOAD_BUTTON,
     UPLOAD_FAILED_MESSAGE,
     UPLOAD_LABEL,
     UPLOADED_AT_LABEL,
+    WARNINGS_TITLE,
+    changed_jobs,
     field_error,
     file_problem,
     job_count,
     job_row_count,
+    rejected_rows,
+    unchanged_jobs,
+    warnings,
 )
 
 WEB_DIR = Path(__file__).parent
@@ -304,52 +332,54 @@ def _suppliers_page(
     )
 
 
-# Importer shows the upload status when the query has `lastet=<import id>` and that import
-# is still pending, so a stale reload or bookmark shows nothing.
+# The change view shows the upload status when the query has `lastet=1`, the flag the
+# upload's redirect sets. The view exists only while the import is pending.
 UPLOADED_PARAMETER = "lastet"
+UPLOADED_FLAG = "1"
+
+# The change view's filter (AD-11): a query parameter, so back and reload keep it. A
+# missing or unknown value is «Alle».
+FILTER_PARAMETER = "vis"
+ALL = "alle"
+# The sections each filter shows. Story 3.6 adds the warnings' jobs to «Endret» and their
+# changes to «Advarsler».
+FILTER_SECTIONS = {
+    ALL: {"rejected", "warnings", "changes", "unchanged"},
+    "endret": {"changes"},
+    "avvist": {"rejected"},
+    "advarsler": {"warnings"},
+}
 
 
 def _pending_import_anchor(import_id: int) -> str:
     return f"import-{import_id}"
 
 
+def _change_view_url(import_id: int) -> str:
+    return f"/importer/{import_id}"
+
+
 def _importer_page(
     request: Request,
-    uploaded: str = "",
     alert: str | None = None,
     problems: list[str] | None = None,
     pending_link: int | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
-    """Importer. `uploaded` is the `lastet` query value; `pending_link` is the pending
-    import a refused upload links to."""
+    """Importer. `pending_link` is the pending import a refused upload links to."""
     with request.app.state.sessions() as session:
         pending = list_pending_imports(session)
-    status = next(
-        (
-            FILE_ACCEPTED.format(
-                file_name=item.file_name,
-                rows=job_row_count(item.row_count),
-                export_id=item.export_id,
-                supplier=item.supplier_name,
-            )
-            for item in pending
-            if str(item.id) == uploaded
-        ),
-        None,
-    )
     return render(
         request,
         "importer.html",
         status_code,
         title=IMPORT_TITLE,
         importer_js_version=IMPORTER_JS_VERSION,
-        status=status,
         alert=alert,
         problems=problems or [],
         alert_link=(
             {
-                "href": f"/importer#{_pending_import_anchor(pending_link)}",
+                "href": _change_view_url(pending_link),
                 "label": SEE_PENDING_IMPORT,
             }
             if pending_link is not None
@@ -366,6 +396,7 @@ def _importer_page(
         pending=[
             {
                 "anchor": _pending_import_anchor(item.id),
+                "href": _change_view_url(item.id),
                 "supplier": item.supplier_name,
                 "export_id": item.export_id,
                 "file_name": item.file_name,
@@ -373,6 +404,81 @@ def _importer_page(
             }
             for item in pending
         ],
+    )
+
+
+def _change_view_page(
+    request: Request, found: ImportChangeView, shown: str, uploaded: str
+) -> HTMLResponse:
+    """Endringsvisning in the UX order; `shown` is the filter, `uploaded` the `lastet` flag."""
+    view = found.view
+    shown = shown if shown in FILTER_SECTIONS else ALL
+    base = _change_view_url(found.import_id)
+    return render(
+        request,
+        "change_view.html",
+        title=CHANGE_VIEW_TITLE,
+        nav_path="/importer",
+        status=(
+            FILE_ACCEPTED.format(
+                file_name=found.file_name,
+                rows=job_row_count(found.row_count),
+                export_id=found.export_id,
+                supplier=found.supplier_name,
+            )
+            if uploaded == UPLOADED_FLAG
+            else None
+        ),
+        header=[
+            (FILE_NAME_LABEL, found.file_name),
+            (SUPPLIER_COLUMN, found.supplier_name),
+            (EXPORT_ID_LABEL, found.export_id),
+            (UPLOADED_AT_LABEL, show_time(found.uploaded_at)),
+        ],
+        summary_title=SUMMARY_TITLE,
+        summary=[
+            changed_jobs(view.changed_count),
+            unchanged_jobs(view.unchanged_count),
+            rejected_rows(view.rejected_count),
+            warnings(view.warning_count),
+        ],
+        filter_label=FILTER_LABEL,
+        filters=[
+            {
+                "href": base if value == ALL else f"{base}?{urlencode({FILTER_PARAMETER: value})}",
+                "label": label,
+                "current": value == shown,
+            }
+            for value, label in FILTER_LABELS.items()
+        ],
+        sections=FILTER_SECTIONS[shown],
+        rejected_title=REJECTED_ROWS_TITLE,
+        rejected=[str(item) for item in view.rejected],  # texts come with Story 3.5
+        no_rejected=NO_REJECTED_ROWS,
+        warnings_title=WARNINGS_TITLE,
+        warnings=[str(item) for item in view.warnings],  # texts come with Story 3.6
+        no_warnings=NO_WARNINGS,
+        changes_title=CHANGES_TITLE,
+        change_columns=(JOB_COLUMN, FIELD_COLUMN, PTS_VALUE_COLUMN, FILE_VALUE_COLUMN),
+        changes=[
+            {
+                "job_id": job.job_id,
+                "href": f"/jobber/{job.job_id}",
+                "writes": [
+                    {
+                        "field": field_label(write.field),
+                        "old": show_value(write.field, write.old),
+                        "new": show_value(write.field, write.new),
+                    }
+                    for write in job.writes
+                ],
+            }
+            for job in view.changed
+        ],
+        no_changes=NO_CHANGES,
+        unchanged_title=UNCHANGED_TITLE,
+        unchanged=list(view.unchanged),
+        no_unchanged=NO_UNCHANGED_JOBS if view.changed else NO_COMPARED_JOBS,
     )
 
 
@@ -489,10 +595,25 @@ def create_app(settings: Settings) -> FastAPI:
         return RedirectResponse(f"/jobber/{job_id}?{query}", status_code=303)
 
     @app.get("/importer")
-    def importer(
-        request: Request, uploaded: Annotated[str, Query(alias=UPLOADED_PARAMETER)] = ""
+    def importer(request: Request) -> HTMLResponse:
+        return _importer_page(request)
+
+    # Only digits match, so any other id is not a route and gets the 404 page.
+    @app.get("/importer/{import_id:int}")
+    def change_view(
+        request: Request,
+        import_id: int,
+        shown: Annotated[str, Query(alias=FILTER_PARAMETER)] = "",
+        uploaded: Annotated[str, Query(alias=UPLOADED_PARAMETER)] = "",
     ) -> HTMLResponse:
-        return _importer_page(request, uploaded=uploaded)
+        try:
+            with request.app.state.sessions() as session:
+                found = get_change_view(session, import_id)
+        except AppError as error:
+            if error.code != UNKNOWN_IMPORT:
+                raise
+            raise HTTPException(404) from None
+        return _change_view_page(request, found, shown, uploaded)
 
     @app.post("/importer", response_model=None)
     async def upload(request: Request) -> HTMLResponse | RedirectResponse:
@@ -549,8 +670,8 @@ def create_app(settings: Settings) -> FastAPI:
                     title=ERROR_TITLE,
                     message=UPLOAD_FAILED_MESSAGE.format(file_name=file_name),
                 )
-        query = urlencode({UPLOADED_PARAMETER: accepted.import_id})
-        return RedirectResponse(f"/importer?{query}", status_code=303)
+        query = urlencode({UPLOADED_PARAMETER: UPLOADED_FLAG})
+        return RedirectResponse(f"{_change_view_url(accepted.import_id)}?{query}", status_code=303)
 
     @app.get("/leverandorer")
     def suppliers(request: Request) -> HTMLResponse:

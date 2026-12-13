@@ -1,5 +1,6 @@
 """FR-11, FR-12, AD-8, AD-10, AD-11: the Importer screen, one test per file check, the
-pending imports and the one-pending refusal."""
+pending imports and the one-pending refusal. The change view itself is tested in
+`test_change_view_page.py`."""
 
 import html as html_module
 import re
@@ -110,10 +111,21 @@ def pending_rows(html: str) -> list[tuple[str, list[str]]]:
     return [
         (
             row_id,
-            [html_module.unescape(cell.strip()) for cell in re.findall(r">([^<]*)</t[hd]>", cells)],
+            [
+                html_module.unescape(re.sub(r"<[^>]*>", "", cell).strip())
+                for cell in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", cells, re.S)
+            ],
         )
         for row_id, cells in rows
     ]
+
+
+def pending_links(html: str) -> dict[str, str]:
+    """Row id → the change-view link in that row of the list of pending imports."""
+    return {
+        row_id: re.search(r'<a href="([^"]+)">', cells).group(1)
+        for row_id, cells in re.findall(r'<tr id="([^"]+)">(.*?)</tr>', html, re.S)
+    }
 
 
 def test_fr11_importer_has_an_xlsx_upload_field(client):
@@ -163,7 +175,8 @@ def test_accepted_upload_status(client, settings):
 
 
 def test_ad11_accepted_upload_redirects_and_lists_the_pending_import(client, settings):
-    """ACCEPTED: POST, then 303 to Importer with the import's id; the page lists it."""
+    """ACCEPTED: POST, then 303 to the import's change view with the upload status; Importer
+    lists the import with a link to that view."""
     response = client.post(
         "/importer",
         files={"fil": ("valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())},
@@ -172,10 +185,12 @@ def test_ad11_accepted_upload_redirects_and_lists_the_pending_import(client, set
     )
     assert response.status_code == 303
     location = response.headers["location"]
-    match = re.fullmatch(r"/importer\?lastet=([0-9]+)", location)
+    match = re.fullmatch(r"/importer/([0-9]+)\?lastet=1", location)
     assert match, location
-    page = client.get(location).text
-    assert status(page) == ACCEPTED
+    assert status(client.get(location).text) == ACCEPTED
+    page = client.get("/importer").text
+    assert status(page) is None
+    assert pending_links(page) == {f"import-{match.group(1)}": f"/importer/{match.group(1)}"}
     rows = pending_rows(page)
     assert len(rows) == 1
     row_id, cells = rows[0]
@@ -195,13 +210,14 @@ def test_fr11_reload_lists_exactly_one_pending_import_without_the_status(client,
     ]
 
 
-@pytest.mark.parametrize("value", ["999", "abc", "", "1 OR 1=1"])
-def test_status_only_while_the_named_import_is_pending(client, settings, value):
-    upload(client, "valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
-    response = client.get("/importer", params={"lastet": value})
+@pytest.mark.parametrize("value", ["999", "abc", "", "1 OR 1=1", "2"])
+def test_status_only_with_the_uploaded_flag(client, settings, value):
+    response = upload(client, "valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
+    view = response.url.path
+    response = client.get(view, params={"lastet": value})
     assert response.status_code == 200
     assert status(response.text) is None
-    assert len(pending_rows(response.text)) == 1
+    assert status(client.get("/importer", params={"lastet": value}).text) is None
 
 
 def test_f5_older_export_on_the_screen(client, settings):
@@ -223,7 +239,7 @@ def test_f5_reused_export_with_an_approved_import_on_the_screen(
 
 
 def test_fr11_second_upload_is_refused_with_a_link_to_the_pending_import(client, settings):
-    """SECOND: the alert links to the pending import's row in the Importer list."""
+    """SECOND: the alert links to the pending import's change view."""
     data = (TESTDATA / "valid.xlsx").read_bytes()
     upload(client, "valid.xlsx", data)
     files_before = stored(settings)
@@ -233,10 +249,12 @@ def test_fr11_second_upload_is_refused_with_a_link_to_the_pending_import(client,
     text = alert(response.text)
     assert REFUSED in html_module.unescape(text)
     assert NOTHING_STORED in text
-    link = re.search(r'<a href="/importer#(import-[0-9]+)">([^<]*)</a>', text)
+    link = re.search(r'<a href="/importer/([0-9]+)">([^<]*)</a>', text)
     assert link and link.group(2) == "Se importen som venter"
     rows = pending_rows(response.text)
-    assert [row_id for row_id, _ in rows] == [link.group(1)]  # the link's target is listed
+    assert [row_id for row_id, _ in rows] == [f"import-{link.group(1)}"]  # the pending one
+    view = client.get(f"/importer/{link.group(1)}")
+    assert view.status_code == 200 and "<h1>Endringsvisning</h1>" in view.text
     assert stored(settings) == files_before
 
 
