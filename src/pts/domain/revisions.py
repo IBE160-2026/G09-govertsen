@@ -60,6 +60,19 @@ def mismatch_flag_decision(event: RevisionEvent) -> FlagDecision:
     raise ValueError(f"unknown revision event: {event!r}")
 
 
+def approved_row_flag_decision(
+    current: str, reported: str | None, rejected: bool, closed: bool
+) -> FlagDecision:
+    """The mismatch flag for one row of an approved import (FR-24).
+
+    A rejected row, a row of a closed job and a row without a revision leave the flag.
+    Otherwise a revision other than the current one sets it and the current one clears it.
+    """
+    if rejected or closed or reported is None:
+        return FlagDecision.LEFT
+    return FlagDecision.CLEARED if same_revision(current, reported) else FlagDecision.SET
+
+
 def apply_flag_decision(decision: FlagDecision, flag: bool) -> bool:
     """The stored flag after `decision`: SET gives True, CLEARED False, LEFT keeps `flag`."""
     if decision is FlagDecision.SET:

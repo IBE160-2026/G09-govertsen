@@ -178,6 +178,29 @@ class PendingImport(Base):
     user: Mapped[str]
 
 
+class ImportLog(Base):
+    """One decided import (FR-21): who, when, what was decided and the view as it was.
+
+    Self-contained and append-only: names are stored as they were, and `snapshot` is the
+    JSON of `pts.domain.approval.snapshot`. Never updated or deleted.
+    """
+
+    __tablename__ = "import_log"
+
+    import_id: Mapped[int] = mapped_column(ForeignKey("pending_import.id"), primary_key=True)
+    decided_at: Mapped[datetime]
+    user: Mapped[str]
+    result: Mapped[str]  # APPROVED or REJECTED
+    file_name: Mapped[str]
+    export_id: Mapped[str]
+    supplier_name: Mapped[str]
+    uploaded_at: Mapped[datetime]
+    changed_count: Mapped[int]
+    rejected_count: Mapped[int]
+    warning_count: Mapped[int]
+    snapshot: Mapped[str]
+
+
 class ImportCell(Base):
     """One raw cell of an import's file (AD-3, AD-13): a job row's value for one file column.
 

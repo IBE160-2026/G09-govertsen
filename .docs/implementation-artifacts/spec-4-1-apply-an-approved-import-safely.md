@@ -2,10 +2,11 @@
 title: 'Story 4.1: Apply an approved import safely'
 type: 'feature'
 created: '2026-12-13'
-status: 'draft'
+status: 'in-progress'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-4-context.md']
+baseline_commit: '1f42c91e0b531f9aad738191a39a5b9ef3f72595'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -65,15 +66,21 @@ context: ['{project-root}/.docs/implementation-artifacts/epic-4-context.md']
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/pts/domain/` -- fingerprint, flag decision, closed rows, snapshot -- AD-4, FR-24
-- [ ] `src/pts/db/tables.py` -- the log table -- FR-21
-- [ ] `src/pts/services/imports.py` -- `approve_import` with one shared write of job and history -- FR-18, AD-2
-- [ ] `tests/` -- every matrix row, one test per flag case, two approvals at once
+- [x] `src/pts/domain/` -- fingerprint, flag decision, closed rows, snapshot -- AD-4, FR-24
+- [x] `src/pts/db/tables.py` -- the log table -- FR-21
+- [x] `src/pts/services/imports.py` -- `approve_import` with one shared write of job and history -- FR-18, AD-2
+- [x] `tests/` -- every matrix row, one test per flag case, two approvals at once
 
 **Acceptance Criteria:**
 - Given an approved import, when job data is compared with before, then the differences equal the write list exactly, apart from the mismatch flag.
 
 ## Implementation Notes
+
+- Built in the main session; the three review subagents run in step 4.
+- `change_job` in `services/jobs.py` is the one write of job values with history.
+- The write lock is taken by an UPDATE that sets the state to what it is, before anything is read.
+- New table `import_log` is created at start, so no `pts-reset` is needed.
+- The closed-job rule is in the evaluation, so view and approval agree; the note in the view comes with delivery.
 
 ## Spec Change Log
 

@@ -12,7 +12,7 @@ has no writes. It adds the warnings of `warnings` and applies FR-30: with *Stopp
 the file's stop reason is ignored, and the write list clears the job's reason.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -36,7 +36,7 @@ from pts.domain.fields import (
     text_error,
 )
 from pts.domain.row_rules import RuleResult
-from pts.domain.warnings import row_warnings
+from pts.domain.warnings import reported_revision, row_warnings
 
 # The fields a supplier may change, in file column order (AD-6).
 EDITABLE_FIELDS: tuple[Field, ...] = tuple(
@@ -105,6 +105,8 @@ class RowEvaluation:
     rejections: tuple[RuleResult, ...] = ()  # every broken rule, in rule order
     warnings: tuple[RuleResult, ...] = ()  # never stops a row from being applied
     ignored_stop_reason: bool = False  # FR-30, on a row that is applied
+    closed: bool = False  # the job is closed: nothing is written (FR-29a)
+    reported_revision: str | None = None  # FR-16
 
     @property
     def matched(self) -> bool:
@@ -261,6 +263,7 @@ def evaluate_import(
     export_values: Mapping[str, Mapping[str, object]],
     jobs: Mapping[str, Mapping[str, object]],
     supplier: str,
+    closed: Collection[str] = (),
 ) -> ImportEvaluation:
     """The case per editable field, the broken rules and the write list of every row
     (FR-13, FR-15a, AD-14).
@@ -271,14 +274,17 @@ def evaluate_import(
     A row whose job is unknown, belongs to another supplier or was not in the export is
     marked, rejected (R6) and not compared. A Job ID in more than one row rejects all of
     them (R7). Only case 2 of a row without a broken rule writes, as `(field, D, F)`; FR-30
-    may add the clearing of the stop reason. Every compared row gets its warnings.
+    may add the clearing of the stop reason. Every compared row gets its warnings. A row of
+    a job in `closed` is checked but writes nothing.
     """
     rows_by_job: dict[str, list[int]] = {}
     for job_id, row_number in ((row_job_id(row), row.row_number) for row in rows):
         if job_id is not None:
             rows_by_job.setdefault(job_id, []).append(row_number)
     return ImportEvaluation(
-        tuple(_evaluate_row(row, export_values, jobs, supplier, rows_by_job) for row in rows)
+        tuple(
+            _evaluate_row(row, export_values, jobs, supplier, rows_by_job, closed) for row in rows
+        )
     )
 
 
@@ -309,6 +315,7 @@ def _evaluate_row(
     jobs: Mapping[str, Mapping[str, object]],
     supplier: str,
     rows_by_job: Mapping[str, Sequence[int]],
+    closed_jobs: Collection[str],
 ) -> RowEvaluation:
     job_id = row_job_id(row)
     values = {
@@ -326,7 +333,13 @@ def _evaluate_row(
     rejections.sort(key=lambda result: result.rule)  # «R1» to «R9»; equal rules keep order
 
     if match is not Match.MATCHED:
-        return RowEvaluation(row.row_number, job_id, match, rejections=tuple(rejections))
+        return RowEvaluation(
+            row.row_number,
+            job_id,
+            match,
+            rejections=tuple(rejections),
+            reported_revision=reported_revision(row.cells),
+        )
 
     exported, current = export_values[job_id], jobs[job_id]
     warnings = row_warnings(row.cells, exported, current, values["expected_delivery_date"])
@@ -334,13 +347,15 @@ def _evaluate_row(
     if values["stopped"] is False and values["stop_reason"] is not INVALID:
         values["stop_reason"] = None  # FR-30: the reason follows *Stoppet*
 
+    closed = job_id in closed_jobs
+    applied = not rejections and not closed
     fields: dict[str, FieldComparison] = {}
     writes: list[Write] = []
     for key, f in values.items():
         e, d = exported.get(key), current.get(key)
         case = compare_field(e, d, f)
         fields[key] = FieldComparison(case, e, d, f)
-        if case is Case.APPLIED and not rejections:
+        if case is Case.APPLIED and applied:
             writes.append(Write(key, d, f))
     _clear_stop_reason(writes, current)
     return RowEvaluation(
@@ -351,7 +366,9 @@ def _evaluate_row(
         tuple(writes),
         tuple(rejections),
         tuple(warnings),
-        ignored and not rejections,
+        ignored and applied,
+        closed,
+        reported_revision(row.cells),
     )
 
 
