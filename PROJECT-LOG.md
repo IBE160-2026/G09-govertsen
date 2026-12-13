@@ -377,9 +377,16 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent with screenshots in a headless browser at 1920 px and 200 %; small fixes.
 - All tests pass, and Ruff reports nothing.
 
+## 36. Build: Story 6.6 — Core complete
+
+- **Built:** README for install, reset, test and both main journeys; a test that every Core rule has a test naming it; a record of the accessibility check.
+- **Verified** on a clean copy of the repository: install, reset, tests and both journeys work. All screens hold at 200 % zoom.
+- **Open:** the browser's accessibility audit and a keyboard-only run, both listed for the owner.
+- **Reviewed** by one agent: five small findings, all fixed.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 6.6, example files and README.
+- Next: Extensions, in the order 9.2, 10.2, 10.1, 9.1, 8.1–8.2, 7.1–7.4.

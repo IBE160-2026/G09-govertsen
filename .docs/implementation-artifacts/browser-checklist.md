@@ -58,6 +58,11 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] The app starts on *Oversikt*: three rings, five action cards, bars per stage and room. Each card opens the right list. Check it looks right at 200 % zoom.
 
+## Story 6.6: accessibility
+
+- [ ] Keyboard only: go through each screen and both dialogs.
+- [ ] F12, Lighthouse, Accessibility on each screen; note findings. See `accessibility-check.md`.
+
 ## Choices marked for your approval
 
 - Story 6.3: the counts follow the other filters.

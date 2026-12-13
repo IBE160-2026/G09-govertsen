@@ -7,7 +7,7 @@
 <div class="alert" role="alert" tabindex="-1" autofocus><p>{{ alert }}</p></div>
 {% endif %}
 {% if status %}
-<p class="status" role="status">{{ status }}</p>
+<p class="status" role="status" tabindex="-1" autofocus>{{ status }}</p>
 {% endif %}
 {% if flags %}
 <ul class="flags" aria-label="{{ flags_label }}">
@@ -27,10 +27,12 @@
   <h2 id="deliver-question">{{ delivery.question }}</h2>
   {% if delivery.missing %}<p id="deliver-missing">{{ delivery.missing }}</p>{% endif %}
   <form method="post" action="{{ delivery.action }}">
-    <div class="field">
+    <div class="field{% if delivery.error %} field-invalid{% endif %}">
       <label for="field-delivered">{{ delivery.label }}</label>
       <span class="hint" id="delivered-hint">{{ delivery.hint }}</span>
-      <input id="field-delivered" name="delivered_date" type="text" value="{{ delivery.value }}" aria-describedby="delivered-hint">
+      {% if delivery.error %}<span class="field-error" id="delivered-error">{{ delivery.error }}</span>{% endif %}
+      <input id="field-delivered" name="delivered_date" type="text" value="{{ delivery.value }}"
+        {%- if delivery.error %} aria-invalid="true" aria-describedby="delivered-hint delivered-error"{% else %} aria-describedby="delivered-hint"{% endif %}>
     </div>
     <div class="form-actions">
       <button class="button" type="button" data-closes autofocus>{{ delivery.cancel }}</button>

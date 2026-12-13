@@ -595,7 +595,9 @@ def _detail_status(detail: JobDetail, created: str, revision: str, rev: str) -> 
     return None
 
 
-def _delivery(request: Request, detail: JobDetail, value: str | None) -> dict | None:
+def _delivery(
+    request: Request, detail: JobDetail, value: str | None, error: str | None
+) -> dict | None:
     """The delivery dialog of an open job, or None when the job is closed."""
     stored = detail.flag_inputs
     if not is_open(stored["delivered_date"], stored["closed_by_hand"]):
@@ -607,6 +609,7 @@ def _delivery(request: Request, detail: JobDetail, value: str | None) -> dict | 
         "question": DELIVER_QUESTION.format(job_id=detail.job_id),
         "label": DELIVER_DATE_LABEL,
         "value": show_date(request.app.state.clock.today()) if value is None else value,
+        "error": error,
         "hint": DATE_HINT,
         "missing": DELIVER_MISSING.format(stages=and_list(missing)) if missing else None,
         "confirm": DELIVER_CONFIRM,
@@ -664,7 +667,9 @@ def _job_detail_page(
         job_id=detail.job_id,
         status=status,
         alert=alert,
-        delivery=_delivery(request, detail, delivered_value),
+        delivery=_delivery(
+            request, detail, delivered_value, None if delivered_value is None else alert
+        ),
         decision_js_version=DECISION_JS_VERSION,
         flags=_flags(values | detail.flag_inputs, request.app.state.clock.today()),
         flags_label=FLAGS_LABEL,

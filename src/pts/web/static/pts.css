@@ -92,7 +92,8 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 .empty-text { color: var(--text-muted); margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+#summary { margin-top: 1rem; }
 .summary-number { display: block; font-size: 1.625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .filter ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .filter a[aria-current="true"] { border-color: var(--primary); background: var(--primary); color: var(--on-primary);
@@ -124,8 +125,9 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 .job-table .group-row th { background: var(--surface-muted); left: 0; }
 .group-heading { position: sticky; left: 0.5rem; border: 0; background: none; padding: 0; font: inherit;
   font-weight: 700; color: inherit; cursor: pointer; }
-.group-heading::before { content: "▾ "; }
-.group-heading[aria-expanded="false"]::before { content: "▸ "; }
+/* The second declaration keeps the arrow out of the button name where it is supported. */
+.group-heading::before { content: "▾ "; content: "▾ " / ""; }
+.group-heading[aria-expanded="false"]::before { content: "▸ "; content: "▸ " / ""; }
 .job-row { cursor: pointer; }
 .job-row:hover > *, .job-row:focus-within > * { background: var(--ready-surface) !important; }
 
