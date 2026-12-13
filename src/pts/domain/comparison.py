@@ -107,6 +107,7 @@ class RowEvaluation:
     ignored_stop_reason: bool = False  # FR-30, on a row that is applied
     closed: bool = False  # the job is closed: nothing is written (FR-29a)
     reported_revision: str | None = None  # FR-16
+    revision_cell: RawCell | None = None  # the cell itself, to show what it held
 
     @property
     def matched(self) -> bool:
@@ -339,6 +340,7 @@ def _evaluate_row(
             match,
             rejections=tuple(rejections),
             reported_revision=reported_revision(row.cells),
+            revision_cell=row.cells.get("revision"),
         )
 
     exported, current = export_values[job_id], jobs[job_id]
@@ -369,6 +371,7 @@ def _evaluate_row(
         ignored and applied,
         closed,
         reported_revision(row.cells),
+        row.cells.get("revision"),
     )
 
 

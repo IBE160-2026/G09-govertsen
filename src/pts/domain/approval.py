@@ -61,6 +61,7 @@ def _row(row: RowEvaluation) -> dict[str, object]:
         "ignored_stop_reason": row.ignored_stop_reason,
         "closed": row.closed,
         "reported_revision": row.reported_revision,
+        "revision_cell": _plain(row.revision_cell),
     }
 
 
@@ -107,6 +108,7 @@ def _row_from(row: Mapping) -> RowEvaluation:
         ignored_stop_reason=row["ignored_stop_reason"],
         closed=row["closed"],
         reported_revision=row["reported_revision"],
+        revision_cell=_from_plain(row.get("revision_cell")),
     )
 
 

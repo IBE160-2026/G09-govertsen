@@ -1,10 +1,15 @@
 {% extends "base.html" %}
 {% block head %}
+{% if decisions %}
 <script src="/static/decision.js?v={{ decision_js_version }}" defer></script>
+{% endif %}
 {% endblock %}
 {% block content %}
 {% if alert %}
 <div class="alert" role="alert" tabindex="-1" autofocus><p>{{ alert }}</p></div>
+{% endif %}
+{% if note %}
+<p class="status">{{ note }}</p>
 {% endif %}
 {% if status %}
 <p class="status" role="status">{{ status }}</p>

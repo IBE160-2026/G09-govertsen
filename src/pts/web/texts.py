@@ -351,3 +351,4 @@ DECIDED_AT_LABEL = "Avgjort"
 REVISIONS_TITLE = "Rapportert revisjon"
 REVISION_COLUMNS = ("Rad", "Jobb", "I fila", "I PTS da importen ble avgjort")
 SEE_LOG_ENTRY = "Se importen i loggen"
+LOG_REJECTED_NOTE = "Importen ble avvist. Visningen viser hva en godkjenning ville ha endret."

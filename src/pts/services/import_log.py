@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from pts.db.tables import ImportLog
 from pts.domain.approval import evaluation_from_snapshot
+from pts.domain.cells import RawCell
 from pts.domain.change_view import ChangeView, build_change_view
 
 MAX_ID = 2**63 - 1  # the largest id SQLite can hold
@@ -36,6 +37,7 @@ class ReportedRevision:
     row_number: int
     job_id: str | None
     reported: str | None
+    cell: RawCell | None  # the file's revision cell
     current: str | None
 
 
@@ -66,13 +68,15 @@ def get_log_entry(session: Session, import_id: int) -> DecidedImport | None:
     if row is None:
         return None
     kept = json.loads(row.snapshot)
+    evaluation = evaluation_from_snapshot(kept)
     revisions = tuple(
         ReportedRevision(
-            item["row_number"],
-            item["job_id"],
-            item["reported_revision"],
+            read.row_number,
+            read.job_id,
+            read.reported_revision,
+            read.revision_cell,
             item["labels"].get("revision"),
         )
-        for item in kept["rows"]
+        for read, item in zip(evaluation.rows, kept["rows"], strict=True)
     )
-    return DecidedImport(_entry(row), build_change_view(evaluation_from_snapshot(kept)), revisions)
+    return DecidedImport(_entry(row), build_change_view(evaluation), revisions)

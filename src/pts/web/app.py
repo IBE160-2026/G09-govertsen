@@ -16,10 +16,11 @@ from starlette.datastructures import UploadFile as StarletteUploadFile
 from starlette.exceptions import HTTPException
 
 from pts.clock import Clock
+from pts.domain.cells import CellKind
 from pts.domain.change_view import ChangeView
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
-from pts.domain.imports import APPROVED
+from pts.domain.imports import APPROVED, REJECTED
 from pts.domain.jobs import NEW_JOB_FIELDS
 from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.services.exports import (
@@ -60,6 +61,7 @@ from pts.settings import Settings
 from pts.web.display import (
     field_label,
     row_problem,
+    show_cell,
     show_date,
     show_file_text,
     show_history_value,
@@ -115,6 +117,7 @@ from pts.web.texts import (
     LAST_EXPORT_LABEL,
     LOG_COLUMNS,
     LOG_ENTRY_TITLE,
+    LOG_REJECTED_NOTE,
     LOG_TITLE,
     MAKE_SUPPLIER_FILE,
     MAKE_SUPPLIER_FILE_FOR,
@@ -496,6 +499,15 @@ def _decisions(found: ImportChangeView, base: str) -> list[dict]:
             "primary": True,
         },
     ]
+
+
+def _shown_revision(item) -> str:
+    """What the file's revision cell held: a cell that is no text shows as in messages."""
+    if item.reported is None:
+        return "–"
+    if item.cell is not None and item.cell.kind is not CellKind.TEXT:
+        return show_cell(item.cell)
+    return show_file_text(item.reported)
 
 
 def _change_view_page(
@@ -938,6 +950,7 @@ def create_app(settings: Settings) -> FastAPI:
             "change_view.html",
             title=LOG_ENTRY_TITLE,
             nav_path="/importlogg",
+            note=LOG_REJECTED_NOTE if entry.result == REJECTED else None,
             header=[
                 (FILE_NAME_LABEL, entry.file_name),
                 (SUPPLIER_COLUMN, entry.supplier_name),
@@ -953,7 +966,7 @@ def create_app(settings: Settings) -> FastAPI:
                 (
                     item.row_number,
                     show_file_text(item.job_id) if item.job_id else ROW_WITHOUT_JOB_ID,
-                    show_file_text(item.reported) if item.reported else "–",
+                    _shown_revision(item),
                     item.current or "–",
                 )
                 for item in found.revisions

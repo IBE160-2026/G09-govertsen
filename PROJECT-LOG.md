@@ -323,9 +323,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - All tests pass, and Ruff reports nothing. Not yet tried in a browser.
 - One assumption for the owner: the log counts 0 changed jobs for a rejected import.
 
+## 27. Build: Story 4.4 — read the import log
+
+- **Built:** *Importlogg* with the decided imports, and an entry page that shows the change view rebuilt from the stored snapshot, with the revision each row reported.
+- **Reviewed** by one agent; findings fixed.
+- All tests pass, and Ruff reports nothing. Not yet tried in a browser. Epic 4 is built.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 4.4, the import log.
+- Next: Epic 5, the job list with demo data.

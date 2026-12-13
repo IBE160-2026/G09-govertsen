@@ -2,7 +2,7 @@
 title: 'Story 4.4: Read the import log'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-4-context.md']
@@ -41,6 +41,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Services, routes, templates, texts, tests
 
 ## Review Triage Log
+
+One reviewer: a date-typed revision cell would have shown as internal text (fixed: the cell is kept in the snapshot); a rejected entry now says it shows what approval would have changed; order, counts, the revision table and the script tag are now tested or fixed.
 
 ## Verification
 
