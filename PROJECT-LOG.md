@@ -59,7 +59,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 | 14 | Build: Story 1.4 | Register a new drawing revision | Done |
 | 15 | Build: Story 2.1 | Generate and download a supplier file | Done |
 | 16 | Build: Story 2.2 | Fixed Norwegian template and input rules | Done |
-| 17 | Build: Story 2.3 | Revision marks in the file, demo data, `valid.xlsx` | In pull request |
+| 17 | Build: Story 2.3 | Revision marks in the file, demo data, `valid.xlsx` | Done |
 
 ## 1. Start and product brief v1
 
@@ -241,11 +241,11 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Assumed by Claude, marked `[ASSUMPTION]`:** demo data loads only on `pts-reset`; the first start has only the three suppliers.
 - **Reviewed** by the three agents: of 13 claims, 11 were fixed and 2 rejected as false.
 - 446 tests pass, and Ruff reports nothing.
+- The project owner checked it and merged it into `main` through pull request #6. This completes Epic 2.
 
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Project owner runs `uv run pts-reset`, checks the demo data and a file with «NY REVISJON» in Excel, and says merge. This completes Epic 2.
 - Next: Epic 3, review a returned file.

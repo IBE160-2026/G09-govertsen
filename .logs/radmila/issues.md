@@ -33,5 +33,5 @@
 - [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke leverandørfila (etter pts-reset) og si merge for Story 2.1 (løst 2026-12-13)
 - [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Åpne leverandørfila i Excel, bekrefte dato- og lengdegrenser og si merge for Story 2.2 (løst 2026-12-13)
 - [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Avklare om annen konto eller PC ble brukt i starten (prompter til rapporten)
-- [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke demodata og «NY REVISJON» i Excel, si merge for Story 2.3
+- [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke demodata og «NY REVISJON» i Excel, si merge for Story 2.3 (løst 2026-12-13)
 - [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Fullføre refleksjonsrapporten (FYLL INN-punktene, kap. 4.3–7) når appen er ferdig
