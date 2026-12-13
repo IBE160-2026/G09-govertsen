@@ -292,11 +292,11 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Built:** the row rules R1, R2 and R5–R9 in the domain, with every broken rule of a row listed; a rejected row writes nothing; the change view names job, rule and problem in Norwegian; six new example files in `testdata/`.
 - **Reviewed** by the three agents: of 17 claims, 7 were fixed (mainly how file values are shown in messages, and missing tests) and 10 rejected with reasons.
 - 947 tests pass, and Ruff reports nothing.
+- The project owner checked it in the browser and it was merged into `main` through pull request #11 at her request.
 
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- The project owner checks Story 3.5 in the browser before it is merged.
 - Next: Story 3.6, warn about revision, locked columns and delay.
