@@ -49,7 +49,7 @@ graph TD
 
 - **Binds:** all rules and calculations
 - **Prevents:** the same rule written differently in a route, a query and a template
-- **Rule:** `pts/domain` imports no web, database or Excel library. It receives plain data and today's date, and returns plain data. Rules F5, R1, R2, R5–R8, W8–W15, the FR-30 and closed-job (FR-29a) effects, active stage, flags and progress figures exist only here. File checks run in the order F1, F2, F4, F3, F5: `pts/excel` raises F1, F2, F4 and a missing or differing Export ID (F3); the upload service raises an unknown Export ID (F3). The parser reads sheet `Jobber` and finds columns by header name.
+- **Rule:** `pts/domain` imports no web, database or Excel library. It receives plain data and today's date, and returns plain data. Rules F5, R1, R2, R5–R9, W8–W15, the FR-30 and closed-job (FR-29a) effects, active stage, flags and progress figures exist only here. File checks run in the order F1, F2, F4, F3, F5: `pts/excel` raises F1, F2, F4 and a missing or differing Export ID (F3); the upload service raises an unknown Export ID (F3). The parser reads sheet `Jobber` and finds columns by header name.
 
 ### AD-2 — One write path
 

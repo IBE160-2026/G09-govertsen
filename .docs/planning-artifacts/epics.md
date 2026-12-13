@@ -35,7 +35,7 @@ Stories follow PRD §7.1: Epics 1–5 are the Core minimum, Epic 6 completes Cor
 - FR-10: New revision in the file and clearing the mark (Core)
 - FR-11: Upload a supplier file (Core)
 - FR-12: File checks (F1–F5) (Core)
-- FR-13: Row rejection rules (R1–R8) (Core)
+- FR-13: Row rejection rules (R1–R9) (Core)
 - FR-14a: Core warning rules (W8, W10, W11) (Core)
 - FR-14b: Extension warning rules (W9, W12–W15) (Extension)
 - FR-15a: Change view (Core)
@@ -449,13 +449,17 @@ So that I can ask the supplier to fix them.
 
 **Acceptance Criteria:**
 
-**Given** invalid-stopped, invalid-date, invalid-weight, unknown-job and duplicate-job-id  
+**Given** invalid-stopped, invalid-date, invalid-weight, invalid-comment, unknown-job and duplicate-job-id  
 **When** each is evaluated  
-**Then** each row gives the FR-27a result with R1, R2, R5, R6, R7 or R8 and a Norwegian message; all broken rules are listed.
+**Then** each row gives the FR-27a result with R1, R2, R5, R6, R7, R8 or R9 and a Norwegian message; all broken rules are listed.
 
 **Given** a formula or number-as-text in a weight cell  
 **When** evaluated  
 **Then** the row gets R8.
+
+**Given** a comment over 1000 characters, with control characters or not text  
+**When** evaluated  
+**Then** the row gets R9.
 
 **Given** a job of the supplier that was not in the export  
 **When** evaluated  
@@ -463,7 +467,7 @@ So that I can ask the supplier to fix them.
 
 **Given** this story  
 **When** it is finished  
-**Then** testdata/ holds invalid-stopped.xlsx, invalid-date.xlsx, invalid-weight.xlsx, unknown-job.xlsx and duplicate-job-id.xlsx, produced from the seeded exports, with the expected result per row documented and checked by a test.
+**Then** testdata/ holds invalid-stopped.xlsx, invalid-date.xlsx, invalid-weight.xlsx, invalid-comment.xlsx, unknown-job.xlsx and duplicate-job-id.xlsx, produced from the seeded exports, with the expected result per row documented and checked by a test.
 
 **Given** domain tests  
 **When** run  
@@ -837,7 +841,7 @@ So that anyone can verify the rules.
 **When** followed on a clean machine  
 **Then** install, start, reset, test, UJ-1 and UJ-2 work.
 
-**Given** every rule F1–F5, R1, R2, R5–R8, W8, W10, W11, FR-17 and the FR-18 approval rules  
+**Given** every rule F1–F5, R1, R2, R5–R9, W8, W10, W11, FR-17 and the FR-18 approval rules  
 **When** tests run  
 **Then** each has a test naming it, including the FR-24 mismatch scenario.
 
@@ -859,7 +863,7 @@ So that it is not lost.
 
 **Acceptance Criteria:**
 
-**Given** a rule break (R1, R2, R5, R8)  
+**Given** a rule break (R1, R2, R5, R8, R9)  
 **When** I save  
 **Then** it is refused, and the message shows the rule ID and text.
 
