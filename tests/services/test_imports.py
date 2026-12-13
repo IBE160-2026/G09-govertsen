@@ -42,6 +42,7 @@ from pts.services.imports import (
     UNKNOWN_IMPORT,
     UPLOAD_FAILED,
     evaluate_pending_import,
+    get_change_view,
     get_import_rows,
     list_pending_imports,
     receive_upload,
@@ -687,3 +688,70 @@ def test_fr17_upload_and_evaluation_leave_job_data_unchanged(sessions, settings,
 
 def test_fr17_every_example_is_checked():
     assert {path.name for path in EXAMPLES} >= {*ACCEPTED_EXAMPLES, "not-xlsx.csv"}
+
+
+# --- Story 3.4: the change view of a pending import (FR-15a, AD-3, AD-14) ------------------
+
+
+def change_view(sessions, import_id):
+    with sessions() as session:
+        return get_change_view(session, import_id)
+
+
+def test_fr15a_change_view_of_valid_xlsx(sessions, settings, xlsx_files):
+    accepted = receive(sessions, settings, "valid.xlsx", xlsx_files.example("valid.xlsx"))
+    found = change_view(sessions, accepted.import_id)
+    assert (found.import_id, found.file_name, found.supplier_name, found.export_id) == (
+        accepted.import_id,
+        "valid.xlsx",
+        "Leverandør Alfa",
+        "EXP-20261120-0003",
+    )
+    assert (found.uploaded_at, found.row_count) == (NOW, 6)
+    view = found.view
+    assert {job.job_id: list(job.writes) for job in view.changed} == {
+        job_id: writes for job_id, writes in VALID_UPDATES.items() if writes
+    }
+    assert view.unchanged == ("PTS-0005", "PTS-0006")
+    counts = (view.changed_count, view.unchanged_count, view.rejected_count, view.warning_count)
+    assert counts == (4, 2, 0, 0)
+
+
+def test_fr15a_change_view_is_computed_live(sessions, settings, xlsx_files):
+    """LIVE: D is read again on every call. A write is case 2, where D = E, so a field
+    changed in PTS after the upload leaves the write list (case 4 or 5; conflicts are
+    Extension) and the view and counts follow."""
+    accepted = receive(sessions, settings, "valid.xlsx", xlsx_files.example("valid.xlsx"))
+    with sessions() as session, session.begin():
+        session.get(Job, "PTS-0001").inspected = date(2026, 11, 23)  # = F: case 5
+        session.get(Job, "PTS-0002").weight = Decimal("70")  # ≠ F: case 4
+    view = change_view(sessions, accepted.import_id).view
+    changed = {job.job_id: job.writes for job in view.changed}
+    assert "PTS-0001" not in changed
+    assert changed["PTS-0002"] == (Write("welded", None, date(2026, 11, 24)),)
+    assert view.unchanged == ("PTS-0001", "PTS-0005", "PTS-0006")
+    assert (view.changed_count, view.unchanged_count) == (3, 3)
+
+
+@pytest.mark.parametrize("import_id", [999, 0, -1, 2**63, 10**30])
+def test_change_view_of_an_unknown_import_is_refused(sessions, import_id):
+    with pytest.raises(AppError) as refused:
+        change_view(sessions, import_id)
+    assert refused.value.code == UNKNOWN_IMPORT
+
+
+def test_change_view_of_a_decided_import_is_refused(sessions, approved_import):
+    """A decided import is shown from its log snapshot (Epic 4), never live."""
+    approved_id = approved_import(sessions, BETA_EXPORT.export_id)
+    with pytest.raises(AppError) as refused:
+        change_view(sessions, approved_id)
+    assert refused.value.code == UNKNOWN_IMPORT
+
+
+@pytest.mark.parametrize("name", ACCEPTED_EXAMPLES)
+def test_fr17_change_view_reads_only(sessions, settings, name):
+    accepted = receive(sessions, settings, name, (TESTDATA / name).read_bytes())
+    before = full_snapshot(sessions)
+    first = change_view(sessions, accepted.import_id)
+    assert change_view(sessions, accepted.import_id) == first
+    assert full_snapshot(sessions) == before

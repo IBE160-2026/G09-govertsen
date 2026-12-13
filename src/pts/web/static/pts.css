@@ -89,5 +89,12 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 .upload-progress-active { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; color: var(--text); }
 .upload-progress progress { width: 10rem; accent-color: var(--progress); }
 .pending-imports { margin-top: 1.5rem; }
-.pending-imports tr:target { background: var(--surface-muted); outline: 2px solid var(--focus-on-light); }
 .empty-text { color: var(--text-muted); margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.summary-number { display: block; font-size: 1.625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.filter ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.filter a[aria-current="true"] { border-color: var(--primary); background: var(--primary); color: var(--on-primary);
+  font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+.job-list { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; }

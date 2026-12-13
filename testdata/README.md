@@ -9,15 +9,18 @@ number `0004` (for example `EXP-20261127-0004`). The seed data is made for the d
 27.11.2026 (`DEMO_TODAY` in `src/pts/services/seed.py`); set `demo_today = 2026-11-27` in
 `pts.toml` to see it as on that day.
 
-Each file below states the result the Importer screen shows when it is uploaded after
-`uv run pts-reset`. A rejected file is never stored. The other files of FR-27a are added with
+Each file below states the result shown when it is uploaded after `uv run pts-reset`: a
+rejected file stays on the Importer screen with its alert, and an accepted file opens its
+change view (Endringsvisning). A rejected file is never stored. The other files of FR-27a are added with
 the import rule they test (Epic 3).
 
-An accepted file becomes a pending import, listed under «Importer som venter». A supplier can
+An accepted file becomes a pending import. The upload opens its change view, with the status
+«Fila … er lastet opp og venter på gjennomgang …» at the top, and the import is listed under
+«Importer som venter» with a link back to that view. A supplier can
 have only one pending import, and approving or rejecting it comes with Epic 4. Until then a
 manual trial leaves that supplier blocked: a second accepted file for the same supplier is
 refused with «Leverandør Alfa har allerede en import som venter. Godkjenn eller avvis den
-først.» and a link to the pending import. Run `uv run pts-reset` (with the app stopped) to
+først.» and a link to the pending import's change view. Run `uv run pts-reset` (with the app stopped) to
 start again; it deletes the pending imports and their files.
 
 ## `valid.xlsx`
@@ -27,7 +30,7 @@ start again; it deletes the pending imports and their files.
 | Made from | Leverandør Alfa's latest seeded export, `EXP-20261120-0003` (export date 20.11.2026), written by the production writer |
 | Rows | The six open Alfa jobs, `PTS-0001` to `PTS-0006` |
 | Expected result | All rows accepted, changes shown |
-| On Importer | Status «Fila «valid.xlsx» er lastet opp og venter på gjennomgang: 6 jobbrader fra eksport EXP-20261120-0003 (Leverandør Alfa).» The import is listed under «Importer som venter», and the file is kept in `data/uploads` under a generated name |
+| After upload | The change view opens with the status «Fila «valid.xlsx» er lastet opp og venter på gjennomgang: 6 jobbrader fra eksport EXP-20261120-0003 (Leverandør Alfa).» It shows 4 changed jobs, 2 unchanged, 0 rejected rows and 0 warnings. The import is listed under «Importer som venter», and the file is kept in `data/uploads` under a generated name |
 
 Supplier updates in the file. The other cells are as exported, so `PTS-0005` and `PTS-0006`
 have no changes.
@@ -90,7 +93,7 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | Rows | The three Beta jobs, `PTS-0007` to `PTS-0009` |
 | Supplier update | `PTS-0007`, Kontrollert: empty in the export, 18.11.2026 in the file |
 | Expected result | F5 when an import from `EXP-20261113-0002` has already been approved |
-| On Importer after `uv run pts-reset` | Accepted: status «Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport EXP-20261113-0002 (Leverandør Beta).» The seed has no approved import, because approval does not exist yet (Epic 4) |
+| After upload after `uv run pts-reset` | Accepted: the change view opens with the status «Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport EXP-20261113-0002 (Leverandør Beta).» The seed has no approved import, because approval does not exist yet (Epic 4) |
 | On Importer with an approved import | Alert «F5: Eksport EXP-20261113-0002 har allerede en godkjent import.» and «Ingenting er lagret.» The tests set up the approved import in their own test data |
 
 ## Building the files again

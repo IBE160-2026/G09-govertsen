@@ -3,9 +3,6 @@
 <script src="/static/importer.js?v={{ importer_js_version }}" defer></script>
 {% endblock %}
 {% block content %}
-{% if status %}
-<p class="status" role="status">{{ status }}</p>
-{% endif %}
 {% if alert or problems %}
 <div class="alert" role="alert">
   {% if alert %}<p>{{ alert }}</p>{% endif %}
@@ -52,7 +49,7 @@
         <tr id="{{ item.anchor }}">
           <th scope="row">{{ item.supplier }}</th>
           <td class="nowrap">{{ item.export_id }}</td>
-          <td>{{ item.file_name }}</td>
+          <td><a href="{{ item.href }}">{{ item.file_name }}</a></td>
           <td class="nowrap">{{ item.uploaded_at }}</td>
         </tr>
         {% endfor %}

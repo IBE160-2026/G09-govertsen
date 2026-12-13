@@ -143,6 +143,53 @@ SUPPLIER_HAS_PENDING_IMPORT_MESSAGE = (
     "{supplier} har allerede en import som venter. Godkjenn eller avvis den først."
 )
 SEE_PENDING_IMPORT = "Se importen som venter"
+
+# Endringsvisning, the change view of a pending import (FR-15a). Wording from the mockup.
+CHANGE_VIEW_TITLE = "Endringsvisning"
+SUMMARY_TITLE = "Sammendrag"
+FILTER_LABEL = "Vis"
+FILTER_LABELS = {
+    "alle": "Alle",
+    "endret": "Endret",
+    "avvist": "Avvist",
+    "advarsler": "Advarsler",
+}
+REJECTED_ROWS_TITLE = "Avviste rader"
+WARNINGS_TITLE = "Advarsler"
+CHANGES_TITLE = "Endringer"
+UNCHANGED_TITLE = "Ingen endring"
+JOB_COLUMN = "Jobb"
+FIELD_COLUMN = "Felt"
+PTS_VALUE_COLUMN = "I PTS nå"
+FILE_VALUE_COLUMN = "I fila"
+NO_REJECTED_ROWS = "Ingen avviste rader."
+NO_WARNINGS = "Ingen advarsler."
+NO_CHANGES = "Ingen endringer."
+NO_UNCHANGED_JOBS = "Alle jobbene i fila har endringer."
+NO_COMPARED_JOBS = "Ingen jobber å vise."  # no job of the file could be compared
+
+
+def _counted(count: int, one: str, many: str) -> tuple[int, str]:
+    return count, one if count == 1 else many
+
+
+def changed_jobs(count: int) -> tuple[int, str]:
+    """The summary's number and label: (3, «endrede jobber»), (1, «endret jobb»)."""
+    return _counted(count, "endret jobb", "endrede jobber")
+
+
+def unchanged_jobs(count: int) -> tuple[int, str]:
+    return _counted(count, "uendret jobb", "uendrede jobber")
+
+
+def rejected_rows(count: int) -> tuple[int, str]:
+    return _counted(count, "avvist rad", "avviste rader")
+
+
+def warnings(count: int) -> tuple[int, str]:
+    return _counted(count, "advarsel", "advarsler")
+
+
 FILE_PROBLEMS = {
     NOT_XLSX: "Fila er ikke en Excel-fil (.xlsx).",
     UNREADABLE: "Fila kan ikke leses som en Excel-fil.",

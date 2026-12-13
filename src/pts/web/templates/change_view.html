@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block content %}
+{% if status %}
+<p class="status" role="status">{{ status }}</p>
+{% endif %}
+<dl class="card section details" id="change-header">
+  {% for label, value in header %}
+  <div>
+    <dt>{{ label }}</dt>
+    <dd>{{ value }}</dd>
+  </div>
+  {% endfor %}
+</dl>
+<section class="section" id="summary" aria-labelledby="summary-title">
+  <h2 class="sr-only" id="summary-title">{{ summary_title }}</h2>
+  <ul class="summary">
+    {% for number, label in summary %}
+    <li class="card"><span class="summary-number">{{ number }}</span> <span class="summary-label">{{ label }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+<nav class="section filter" id="filter" aria-label="{{ filter_label }}">
+  <ul>
+    {% for item in filters %}
+    <li><a class="button" href="{{ item.href }}"{% if item.current %} aria-current="true"{% endif %}>{{ item.label }}</a></li>
+    {% endfor %}
+  </ul>
+</nav>
+{% if "rejected" in sections %}
+<section class="section card" id="rejected" aria-labelledby="rejected-title">
+  <h2 id="rejected-title">{{ rejected_title }}</h2>
+  {% if rejected %}
+  <ul>
+    {% for item in rejected %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-text">{{ no_rejected }}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% if "warnings" in sections %}
+<section class="section card" id="warnings" aria-labelledby="warnings-title">
+  <h2 id="warnings-title">{{ warnings_title }}</h2>
+  {% if warnings %}
+  <ul>
+    {% for item in warnings %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-text">{{ no_warnings }}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% if "changes" in sections %}
+<section class="section card" id="changes" aria-labelledby="changes-title">
+  <h2 id="changes-title">{{ changes_title }}</h2>
+  {% if changes %}
+  <div class="table-scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          {% for column in change_columns %}
+          <th scope="col">{{ column }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      {% for job in changes %}
+      <tbody>
+        {% for write in job.writes %}
+        <tr>
+          {% if loop.first %}
+          <th class="nowrap" scope="rowgroup" rowspan="{{ job.writes | length }}"><a href="{{ job.href }}">{{ job.job_id }}</a></th>
+          {% endif %}
+          <td>{{ write.field }}</td>
+          <td>{{ write.old }}</td>
+          <td><strong>{{ write.new }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-text">{{ no_changes }}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% if "unchanged" in sections %}
+<section class="section card" id="unchanged" aria-labelledby="unchanged-title">
+  <h2 id="unchanged-title">{{ unchanged_title }}</h2>
+  {% if unchanged %}
+  <ul class="job-list">
+    {% for job_id in unchanged %}
+    <li><a href="/jobber/{{ job_id }}">{{ job_id }}</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-text">{{ no_unchanged }}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

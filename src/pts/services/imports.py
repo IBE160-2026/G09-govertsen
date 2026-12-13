@@ -5,7 +5,8 @@ An upload runs the file checks F1 to F5 and the one-pending-import rule. A file 
 passes them becomes a pending import: the file in the upload folder and its typed raw
 cells in the database, stored in one transaction (AD-2). Job data and exports are only
 read. `evaluate_pending_import` compares an import's rows with its export and the current
-jobs (Story 3.3) and only reads. Approving and rejecting come with Epic 4.
+jobs (Story 3.3), and `get_change_view` turns that into the change view (Story 3.4); both
+only read. Approving and rejecting come with Epic 4.
 """
 
 import logging
@@ -31,6 +32,7 @@ from pts.db.tables import (
     Supplier,
 )
 from pts.domain.cells import raw_from_text, raw_to_text
+from pts.domain.change_view import ChangeView, build_change_view
 from pts.domain.comparison import ImportEvaluation, evaluate_import, row_job_id
 from pts.domain.exports import export_row
 from pts.domain.fields import FILE_FIELDS, canonical_from_text
@@ -48,6 +50,9 @@ UPLOAD_FAILED = "upload_failed"
 UNKNOWN_IMPORT = "unknown_import"
 
 STORED_SUFFIX = ".xlsx"
+
+# The largest id SQLite can hold; a larger one names no import.
+MAX_ID = 2**63 - 1
 
 
 @dataclass(frozen=True)
@@ -295,6 +300,55 @@ def evaluate_pending_import(session: Session, import_id: int) -> ImportEvaluatio
             session, {row_job_id(row) for row in rows} - {None}, export_id, export_date
         ),
         supplier_name,
+    )
+
+
+@dataclass(frozen=True)
+class ImportChangeView:
+    """A pending import's header and its change view (FR-15a)."""
+
+    import_id: int
+    file_name: str
+    supplier_name: str
+    export_id: str
+    uploaded_at: datetime
+    row_count: int  # job rows in the file
+    view: ChangeView
+
+
+def get_change_view(session: Session, import_id: int) -> ImportChangeView:
+    """The change view of a pending import, computed live on every call (AD-3).
+
+    The header names the file, supplier, Export ID and upload time; the view comes from
+    `evaluate_pending_import`, so a job changed in PTS after the upload shows its current
+    value. Reads only (AD-2, FR-17). Raises AppError(UNKNOWN_IMPORT) when no pending import
+    has `import_id`: a decided import is shown from its log snapshot (Epic 4), never live.
+    """
+    if not 0 < import_id <= MAX_ID:
+        raise AppError(UNKNOWN_IMPORT)
+    with session.begin():  # one read transaction: the header and the rows agree
+        found = session.execute(
+            select(
+                PendingImport.file_name,
+                Supplier.name,
+                PendingImport.export_id,
+                PendingImport.uploaded_at,
+            )
+            .join(Supplier, PendingImport.supplier_id == Supplier.id)
+            .where(PendingImport.id == import_id, PendingImport.state == PENDING)
+        ).one_or_none()
+        if found is None:
+            raise AppError(UNKNOWN_IMPORT)
+        evaluation = evaluate_pending_import(session, import_id)
+    file_name, supplier_name, export_id, uploaded_at = found
+    return ImportChangeView(
+        import_id=import_id,
+        file_name=file_name,
+        supplier_name=supplier_name,
+        export_id=export_id,
+        uploaded_at=uploaded_at,
+        row_count=len(evaluation.rows),
+        view=build_change_view(evaluation),
     )
 
 
