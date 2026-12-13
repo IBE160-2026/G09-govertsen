@@ -26,9 +26,11 @@ def validate_supplier_name(
         for char in name
     ):
         return None, BAD_CHARACTERS
+    name = " ".join(name.split())  # double and non-breaking spaces look like one space
     if len(name) > MAX_SUPPLIER_NAME:
         return None, TOO_LONG
     wanted = name.casefold()
-    if any(unicodedata.normalize("NFC", other).casefold() == wanted for other in other_names):
+    others = (" ".join(unicodedata.normalize("NFC", other).split()) for other in other_names)
+    if any(other.casefold() == wanted for other in others):
         return None, DUPLICATE
     return name, None

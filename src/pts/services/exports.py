@@ -177,9 +177,9 @@ def list_suppliers_with_last_export(session: Session) -> list[SupplierSummary]:
             Export,
             (Export.supplier_id == latest.c.supplier_id) & (Export.number == latest.c.number),
         )
-        .order_by(Supplier.name)
     )
-    return [SupplierSummary(id, name, export_date) for id, name, export_date in rows]
+    suppliers = [SupplierSummary(id, name, export_date) for id, name, export_date in rows]
+    return sorted(suppliers, key=lambda s: (s.name.casefold(), s.name))
 
 
 @dataclass(frozen=True)

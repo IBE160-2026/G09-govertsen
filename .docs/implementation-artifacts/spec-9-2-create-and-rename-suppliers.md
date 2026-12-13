@@ -2,7 +2,7 @@
 title: 'Story 9.2: Create and rename suppliers'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -30,6 +30,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Domain rule, services, pages, tests
 
 ## Review Triage Log
+
+One reviewer, all fixed: two requests at once could store the same name twice or fail with a server error; names that differ only in spacing looked identical; lists sorted by case; no test of renaming a supplier with a file out.
 
 ## Verification
 

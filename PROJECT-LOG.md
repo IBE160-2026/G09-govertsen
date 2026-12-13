@@ -384,9 +384,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Open:** the browser's accessibility audit and a keyboard-only run, both listed for the owner.
 - **Reviewed** by one agent: five small findings, all fixed.
 
+## 37. Build: Story 9.2 — suppliers (Extension)
+
+- **Built:** create and rename suppliers on *Leverandører*; names are unique; no delete.
+- **Reviewed** by one agent: a race that could store a name twice, and look-alike names; both fixed.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Extensions, in the order 9.2, 10.2, 10.1, 9.1, 8.1–8.2, 7.1–7.4.
+- Next: Story 10.2, theme and text size.
