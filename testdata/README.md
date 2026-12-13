@@ -4,7 +4,7 @@ Example files for trying the import and for the automated tests (PRD FR-27a). Th
 seed data that `uv run pts-reset` loads: every Job ID and Export ID in them exists after a
 reset. All data is fictional.
 
-After a reset, the next new job gets Job ID `PTS-0012` and the next supplier file gets export
+After a reset, the next new job gets Job ID `PTS-0018` and the next supplier file gets export
 number `0004` (for example `EXP-20261127-0004`). The seed data is made for the demo date
 27.11.2026 (`DEMO_TODAY` in `src/pts/services/seed.py`); set `demo_today = 2026-11-27` in
 `pts.toml` to see it as on that day.
@@ -17,11 +17,21 @@ rejected file is never stored. Warnings are listed under «Advarsler» and never
 An accepted file becomes a pending import. The upload opens its change view, with the status
 «Fila … er lastet opp og venter på gjennomgang …» at the top, and the import is listed under
 «Importer som venter» with a link back to that view. A supplier can
-have only one pending import, and approving or rejecting it comes with Epic 4. Until then a
-manual trial leaves that supplier blocked: a second accepted file for the same supplier is
+have only one pending import: approve or reject it at the bottom of the change view. Until
+then a second accepted file for the same supplier is
 refused with «Leverandør Alfa har allerede en import som venter. Godkjenn eller avvis den
 først.» and a link to the pending import's change view. Run `uv run pts-reset` (with the app stopped) to
 start again; it deletes the pending imports and their files.
+
+## Seed data
+
+Seventeen jobs for three suppliers. `PTS-0001` to `PTS-0011` exist when the three seeded
+supplier files are made; `PTS-0012` to `PTS-0017` come after them and show the remaining
+stages and flags. Two are delivered. Progress figures on the demo date (PRD FR-33):
+
+| Jobs counted | Welded | Surface treated (blasted and painted) | Delivered |
+|---|---|---|---|
+| 17 | 8 | 4 | 2 |
 
 ## `valid.xlsx`
 
@@ -93,7 +103,7 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | Rows | The three Beta jobs, `PTS-0007` to `PTS-0009` |
 | Supplier update | `PTS-0007`, Kontrollert: empty in the export, 18.11.2026 in the file |
 | Expected result | F5 when an import from `EXP-20261113-0002` has already been approved |
-| After upload after `uv run pts-reset` | Accepted: the change view opens with the status «Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport EXP-20261113-0002 (Leverandør Beta).» It shows one W8 warning on `PTS-0008`, which got a new revision after the export. The seed has no approved import, because approval does not exist yet (Epic 4) |
+| After upload after `uv run pts-reset` | Accepted: the change view opens with the status «Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport EXP-20261113-0002 (Leverandør Beta).» It shows one W8 warning on `PTS-0008`, which got a new revision after the export. The seed has no approved import, so approve one import from this export first to see it |
 | On Importer with an approved import | Alert «F5: Eksport EXP-20261113-0002 har allerede en godkjent import.» and «Ingenting er lagret.» The tests set up the approved import in their own test data |
 
 ## `invalid-stopped.xlsx`

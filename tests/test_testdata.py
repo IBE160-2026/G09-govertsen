@@ -316,7 +316,7 @@ def test_fr27a_readme_states_the_f5_results():
     readme = (TESTDATA / "README.md").read_text(encoding="utf-8")
     assert ALFA_FIRST_EXPORT.export_id in readme
     assert BETA_EXPORT.export_id in readme
-    assert "pts-reset" in readme and "Epic 4" in readme  # no undo before Epic 4
+    assert "pts-reset" in readme and "approve or reject" in readme
 
 
 # The example files of the row rules and warnings (Stories 3.5, 3.6): the rules of each

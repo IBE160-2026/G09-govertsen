@@ -22,7 +22,7 @@ from pts.db.tables import (
     create_tables,
     make_engine,
 )
-from pts.domain.fields import FIELDS_BY_KEY, FileColumn
+from pts.domain.fields import FIELDS_BY_KEY, STAGE_KEYS, FileColumn
 from pts.services.errors import AppError
 from pts.services.exports import generate_supplier_file
 from pts.services.jobs import create_job, register_new_revision
@@ -67,7 +67,16 @@ DEMO_JOBS = (
     DemoJob("PTS-0009", BETA, "0311", "Område B", "DEMO-3003", "A", date(2026, 12, 21)),
     DemoJob("PTS-0010", GAMMA, "0101", "Område A", "DEMO-1005", "A", date(2027, 1, 8)),
     DemoJob("PTS-0011", GAMMA, "0412", None, "DEMO-4001", "A", date(2027, 1, 15)),
+    # Created after the seeded exports, so no export or example file holds them.
+    DemoJob("PTS-0012", GAMMA, "0101", "Område A", "DEMO-1006", "A", date(2026, 11, 20)),
+    DemoJob("PTS-0013", GAMMA, "0205", "Område B", "DEMO-2003", "B", date(2026, 12, 18)),
+    DemoJob("PTS-0014", GAMMA, "0311", "Område B", "DEMO-3004", "A", date(2026, 12, 8)),
+    DemoJob("PTS-0015", GAMMA, "0412", None, "DEMO-4002", "A", date(2026, 12, 4)),
+    DemoJob("PTS-0016", ALFA, "0102", "Område A", "DEMO-1007", "A", date(2026, 11, 13)),
+    DemoJob("PTS-0017", BETA, "0310", "Område B", "DEMO-3005", "B", date(2026, 11, 20)),
 )
+# The first jobs of DEMO_JOBS exist when the exports are made.
+EXPORTED_JOB_COUNT = 11
 
 # Supplier-reported values by Job ID and registry key, set by the seed because no import
 # writes them yet. The first set is in place before the first exports, the second before
@@ -104,6 +113,27 @@ FIRST_VALUES: dict[str, dict[str, object]] = {
 SECOND_VALUES: dict[str, dict[str, object]] = {
     "PTS-0004": {"inspected": date(2026, 11, 10), "blasted": date(2026, 11, 12)},
     "PTS-0006": {"expected_delivery_date": date(2026, 12, 14)},
+}
+
+
+def _stages(*days: int) -> dict[str, object]:
+    """Stage dates in November 2026 for the first stages, in stage order."""
+    return {key: date(2026, 11, day) for key, day in zip(STAGE_KEYS, days, strict=False)}
+
+
+LATER_VALUES: dict[str, dict[str, object]] = {
+    "PTS-0012": _stages(16),
+    "PTS-0013": _stages(9, 17, 23) | {"weight": Decimal("42")},
+    "PTS-0014": _stages(2, 9, 13, 18, 24) | {"weight": Decimal("215.75")},
+    "PTS-0015": _stages(2, 6, 11, 16, 20, 25) | {"weight": Decimal("67.5")},
+    "PTS-0016": _stages(2, 3, 4, 5, 6, 9) | {"weight": Decimal("150")},
+    "PTS-0017": _stages(3, 5, 9, 11, 13, 17) | {"weight": Decimal("98.5")},
+}
+# Marks that only a delivery or an approved import would set.
+LATER_STATE: dict[str, dict[str, object]] = {
+    "PTS-0013": {"revision_mismatch_flag": True},
+    "PTS-0016": {"delivered_date": date(2026, 11, 11)},
+    "PTS-0017": {"delivered_date": date(2026, 11, 19)},
 }
 
 
@@ -154,7 +184,8 @@ def seed_demo(session: Session, settings: Settings) -> None:
     yet. Each step is its own transaction: on failure the caller deletes the database.
     """
     user = settings.user_name
-    for demo in DEMO_JOBS:
+
+    def create(demo: DemoJob) -> None:
         job_id = create_job(
             session,
             {
@@ -168,6 +199,9 @@ def seed_demo(session: Session, settings: Settings) -> None:
             user,
         )
         _expect_id(job_id, demo.job_id)
+
+    for demo in DEMO_JOBS[:EXPORTED_JOB_COUNT]:
+        create(demo)
     _set_supplier_values(session, FIRST_VALUES)
     _export(session, settings, ALFA_FIRST_EXPORT)
     _export(session, settings, BETA_EXPORT)
@@ -175,6 +209,14 @@ def seed_demo(session: Session, settings: Settings) -> None:
     _export(session, settings, ALFA_LATEST_EXPORT)
     if not register_new_revision(session, NEW_REVISION_JOB, NEW_REVISION, user):
         raise RuntimeError(f"seed: {NEW_REVISION_JOB} got no new revision")
+    for demo in DEMO_JOBS[EXPORTED_JOB_COUNT:]:
+        create(demo)
+    _set_supplier_values(session, LATER_VALUES)
+    with session.begin():
+        for job_id, state in LATER_STATE.items():
+            job = session.get(Job, job_id)
+            for key, value in state.items():
+                setattr(job, key, value)
 
 
 def _expect_id(actual: str, expected: str) -> None:

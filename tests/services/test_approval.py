@@ -93,7 +93,9 @@ def log(sessions) -> list[ImportLog]:
 
 
 def flags(sessions) -> set[str]:
-    return {job_id for job_id, v in job_values(sessions).items() if v["revision_mismatch_flag"]}
+    """The jobs with the mismatch flag, beside the one the seed flags (PTS-0013)."""
+    values = job_values(sessions)
+    return {job_id for job_id, v in values.items() if v["revision_mismatch_flag"]} - {"PTS-0013"}
 
 
 def set_job(sessions, job_id, **values):
