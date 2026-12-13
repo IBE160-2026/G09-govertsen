@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+{% if error %}
+<p class="alert" role="alert">{{ not_saved }}</p>
+{% endif %}
+<form class="card form" method="post" action="/leverandorer/{{ supplier_id }}/navn" novalidate>
+  <div class="field{% if error %} field-invalid{% endif %}">
+    <label for="field-name">{{ label }}</label>
+    <input id="field-name" name="name" type="text" value="{{ value }}" aria-required="true"
+      {%- if error %} aria-invalid="true" aria-describedby="field-name-error" autofocus{% endif %}>
+    {% if error %}<span class="field-error" id="field-name-error">{{ error }}</span>{% endif %}
+  </div>
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">{{ save_label }}</button>
+    <a class="button" href="/leverandorer">{{ cancel_label }}</a>
+  </div>
+</form>
+{% endblock %}

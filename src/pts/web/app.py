@@ -72,7 +72,13 @@ from pts.services.jobs import (
     register_new_revision,
 )
 from pts.services.seed import init_database
-from pts.services.suppliers import list_suppliers
+from pts.services.suppliers import (
+    INVALID_SUPPLIER,
+    create_supplier,
+    list_suppliers,
+    rename_supplier,
+)
+from pts.services.suppliers import UNKNOWN_SUPPLIER as UNKNOWN_SUPPLIER_NAME
 from pts.settings import Settings
 from pts.web.display import (
     field_label,
@@ -91,6 +97,7 @@ from pts.web.texts import (
     ACTIONS_TITLE,
     ACTIVE_STAGE_LABEL,
     ACTIVE_STAGES,
+    ADD_SUPPLIER,
     ALL_CHOICES,
     ALREADY_CLOSED,
     APPLY_FILTER,
@@ -166,6 +173,7 @@ from pts.web.texts import (
     NEW_JOB,
     NEW_REVISION_LABEL,
     NEW_REVISION_TITLE,
+    NEW_SUPPLIER_TITLE,
     NO_AREA,
     NO_CHANGES,
     NO_COMPARED_JOBS,
@@ -199,6 +207,9 @@ from pts.web.texts import (
     REJECTED_STATUS,
     REJECTED_TITLE,
     REJECTION_FAILED,
+    RENAME_SUPPLIER,
+    RENAME_SUPPLIER_FOR,
+    RENAME_SUPPLIER_TITLE,
     RESULT_LABEL,
     RESULT_LABELS,
     REVISION_COLUMNS,
@@ -223,9 +234,14 @@ from pts.web.texts import (
     STOPPED_WITH_REASON,
     SUMMARY_TITLE,
     SUPPLIER_COLUMN,
+    SUPPLIER_CREATED,
     SUPPLIER_FILE_COLUMN,
     SUPPLIER_FILTER,
     SUPPLIER_HAS_PENDING_IMPORT_MESSAGE,
+    SUPPLIER_NAME_ERRORS,
+    SUPPLIER_NAME_LABEL,
+    SUPPLIER_NOT_SAVED,
+    SUPPLIER_RENAMED,
     SUPPLIERS_TITLE,
     UNCHANGED_TITLE,
     UPLOAD_BUTTON,
@@ -723,8 +739,36 @@ def _export_file_url(export_id: str) -> str:
     return f"/eksporter/{export_id}/fil"
 
 
+def _rename_supplier_page(
+    request: Request, supplier_id: int, value: str | None = None, error: str | None = None
+) -> HTMLResponse:
+    with request.app.state.sessions() as session:
+        names = {supplier.id: supplier.name for supplier in list_suppliers(session)}
+    if supplier_id not in names:
+        raise HTTPException(404)
+    return render(
+        request,
+        "supplier_name.html",
+        nav_path="/leverandorer",
+        title=RENAME_SUPPLIER_TITLE.format(supplier=names[supplier_id]),
+        supplier_id=supplier_id,
+        label=SUPPLIER_NAME_LABEL,
+        value=names[supplier_id] if value is None else value,
+        error=error,
+        not_saved=SUPPLIER_NOT_SAVED,
+        save_label=SAVE_CHANGES,
+        cancel_label=CANCEL,
+    )
+
+
 def _suppliers_page(
-    request: Request, alert_for: int | None = None, alert: str = "", status_code: int = 200
+    request: Request,
+    alert_for: int | None = None,
+    alert: str = "",
+    status_code: int = 200,
+    status: str | None = None,
+    new_name: str = "",
+    name_error: str | None = None,
 ) -> HTMLResponse:
     """Leverandører; `alert` names the supplier `alert_for` through `{supplier}`."""
     with request.app.state.sessions() as session:
@@ -738,6 +782,16 @@ def _suppliers_page(
         status_code,
         title=SUPPLIERS_TITLE,
         alert=alert.format(supplier=names[alert_for]) if alert else None,
+        status=status,
+        new_supplier={
+            "title": NEW_SUPPLIER_TITLE,
+            "label": SUPPLIER_NAME_LABEL,
+            "button": ADD_SUPPLIER,
+            "value": new_name,
+            "error": name_error,
+            "not_saved": SUPPLIER_NOT_SAVED,
+        },
+        rename_label=RENAME_SUPPLIER,
         supplier_column=SUPPLIER_COLUMN,
         last_export_column=LAST_EXPORT_LABEL,
         file_column=SUPPLIER_FILE_COLUMN,
@@ -748,6 +802,7 @@ def _suppliers_page(
                 "name": supplier.name,
                 "last_sent": show_date(supplier.last_export_date),
                 "button_name": MAKE_SUPPLIER_FILE_FOR.format(supplier=supplier.name),
+                "rename_name": RENAME_SUPPLIER_FOR.format(supplier=supplier.name),
             }
             for supplier in suppliers
         ],
@@ -1439,8 +1494,43 @@ def create_app(settings: Settings) -> FastAPI:
         )
 
     @app.get("/leverandorer")
-    def suppliers(request: Request) -> HTMLResponse:
-        return _suppliers_page(request)
+    def suppliers(request: Request, opprettet: str = "", endret: str = "") -> HTMLResponse:
+        status = SUPPLIER_CREATED if opprettet == CREATED_FLAG else None
+        if endret == CREATED_FLAG:
+            status = SUPPLIER_RENAMED
+        return _suppliers_page(request, status=status)
+
+    @app.post("/leverandorer", response_model=None)
+    def add_supplier(request: Request, name: Text = "") -> HTMLResponse | RedirectResponse:
+        try:
+            with request.app.state.sessions() as session:
+                create_supplier(session, name)
+        except AppError as error:
+            if error.code != INVALID_SUPPLIER:
+                raise
+            message = SUPPLIER_NAME_ERRORS[error.field_errors["name"]]
+            return _suppliers_page(request, new_name=name, name_error=message)
+        return RedirectResponse(f"/leverandorer?opprettet={CREATED_FLAG}", status_code=303)
+
+    @app.get("/leverandorer/{supplier_id}/navn")
+    def rename_form(request: Request, supplier_id: int) -> HTMLResponse:
+        return _rename_supplier_page(request, supplier_id)
+
+    @app.post("/leverandorer/{supplier_id}/navn", response_model=None)
+    def rename(
+        request: Request, supplier_id: int, name: Text = ""
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            with request.app.state.sessions() as session:
+                rename_supplier(session, supplier_id, name)
+        except AppError as error:
+            if error.code == UNKNOWN_SUPPLIER_NAME:
+                raise HTTPException(404) from None
+            if error.code != INVALID_SUPPLIER:
+                raise
+            message = SUPPLIER_NAME_ERRORS[error.field_errors["name"]]
+            return _rename_supplier_page(request, supplier_id, name, message)
+        return RedirectResponse(f"/leverandorer?endret={CREATED_FLAG}", status_code=303)
 
     @app.post("/leverandorer/{supplier_id}/leverandorfil", response_model=None)
     def make_supplier_file(request: Request, supplier_id: int) -> HTMLResponse | RedirectResponse:

@@ -3,7 +3,13 @@
 {% if alert %}
 <p class="alert" role="alert" tabindex="-1" autofocus>{{ alert }}</p>
 {% endif %}
-<div class="card table-scroll">
+{% if status %}
+<p class="status" role="status" tabindex="-1" autofocus>{{ status }}</p>
+{% endif %}
+{% if new_supplier.error %}
+<p class="alert" role="alert">{{ new_supplier.not_saved }}</p>
+{% endif %}
+<div class="card table-scroll section">
   <table class="table">
     <thead>
       <tr>
@@ -20,6 +26,7 @@
         <td>
           <form method="post" action="/leverandorer/{{ supplier.id }}/leverandorfil">
             <button class="button" type="submit" aria-label="{{ supplier.button_name }}">{{ button_label }}</button>
+            <a class="button" href="/leverandorer/{{ supplier.id }}/navn" aria-label="{{ supplier.rename_name }}">{{ rename_label }}</a>
           </form>
         </td>
       </tr>
@@ -27,4 +34,18 @@
     </tbody>
   </table>
 </div>
+<section aria-labelledby="new-supplier-title">
+  <h2 id="new-supplier-title">{{ new_supplier.title }}</h2>
+  <form class="card form" method="post" action="/leverandorer" novalidate>
+    <div class="field{% if new_supplier.error %} field-invalid{% endif %}">
+      <label for="field-name">{{ new_supplier.label }}</label>
+      <input id="field-name" name="name" type="text" value="{{ new_supplier.value }}" aria-required="true"
+        {%- if new_supplier.error %} aria-invalid="true" aria-describedby="field-name-error" autofocus{% endif %}>
+      {% if new_supplier.error %}<span class="field-error" id="field-name-error">{{ new_supplier.error }}</span>{% endif %}
+    </div>
+    <div class="form-actions">
+      <button class="button" type="submit">{{ new_supplier.button }}</button>
+    </div>
+  </form>
+</section>
 {% endblock %}

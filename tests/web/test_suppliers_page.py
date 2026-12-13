@@ -87,7 +87,7 @@ def test_fr6_supplier_list_with_one_named_button_each(client):
             f'aria-label="Lag leverandørfil for Leverandør {name}">Lag leverandørfil</button>'
             in (html)
         )
-    assert html.count('<button class="button" type="submit"') == 3
+    assert len(re.findall(r'aria-label="Lag leverandørfil for', html)) == 3
     assert "button-primary" not in html
     assert 'role="alert"' not in html
 
