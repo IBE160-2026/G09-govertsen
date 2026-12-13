@@ -1,28 +1,35 @@
-"""Receive a returned supplier file (PRD FR-11, FR-12; AD-1, AD-2, AD-10).
+"""Receive a returned supplier file and keep it as a pending import (PRD FR-11, FR-12;
+AD-1, AD-2, AD-3, AD-10).
 
-Story 3.1 runs the file checks F1 to F4 and keeps an accepted file in the upload folder.
-The pending import, F5 and the one-pending-import rule come with Story 3.2.
+An upload runs the file checks F1 to F5 and the one-pending-import rule. A file that
+passes them becomes a pending import: the file in the upload folder and its typed raw
+cells in the database, stored in one transaction (AD-2). Job data and exports are only
+read. Comparing, approving and rejecting come with Stories 3.3–3.6 and Epic 4.
 """
 
 import logging
 import os
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import distinct, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from pts.clock import Clock
-from pts.db.tables import Export, Supplier
-from pts.domain.file_checks import F3, UNKNOWN_EXPORT_ID, FileProblem
-from pts.excel.reader import read_supplier_file
-from pts.services.errors import AppError, FileRejected
+from pts.db.tables import APPROVED, PENDING, Export, ImportCell, PendingImport, Supplier
+from pts.domain.cells import raw_from_text, raw_to_text
+from pts.domain.fields import FILE_FIELDS
+from pts.domain.file_checks import F3, UNKNOWN_EXPORT_ID, FileProblem, check_export
+from pts.excel.reader import FileRow, read_supplier_file
+from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
 from pts.settings import Settings
 
 logger = logging.getLogger("pts")
 
-# The accepted file could not be saved; nothing is left in the upload folder.
+# The accepted file could not be stored; neither the import nor its file is left behind.
 UPLOAD_FAILED = "upload_failed"
 
 STORED_SUFFIX = ".xlsx"
@@ -30,6 +37,7 @@ STORED_SUFFIX = ".xlsx"
 
 @dataclass(frozen=True)
 class AcceptedUpload:
+    import_id: int
     file_name: str  # the name the planner uploaded, shown only
     export_id: str
     supplier_name: str
@@ -38,32 +46,139 @@ class AcceptedUpload:
 
 
 def receive_upload(
-    session: Session, settings: Settings, clock: Clock, file_name: str, data: bytes
+    session: Session, settings: Settings, clock: Clock, file_name: str, data: bytes, user: str
 ) -> AcceptedUpload:
-    """Check the file and keep it when it passes F1 to F4 (FR-12).
+    """Check the file and store it as a pending import (FR-11, FR-12).
 
-    The reader runs F1, F2, F4 and a missing or differing Export ID; this function adds an
-    unknown Export ID (F3), one that is not in the `export` table. A rejected file raises
-    FileRejected with every problem and is never written. An accepted file is written to
-    a temporary name in the upload folder and renamed to a generated name, never to the
-    uploaded name. Raises AppError(UPLOAD_FAILED), with the cause chained, when it cannot
-    be saved. Job data and exports are only read.
+    The reader runs F1, F2, F4 and a missing or differing Export ID. Then one transaction
+    finds an unknown Export ID (F3), runs F5 (`check_export`) and refuses the upload when
+    the supplier already has a pending import, in that order. A rejected file raises
+    FileRejected with every problem; a refused one raises SupplierHasPendingImport. Neither
+    is written.
+
+    An accepted file is written to a generated name in the upload folder, never to the
+    uploaded name, before the import and one row per raw cell are committed. If the commit
+    fails, the file is removed again. Two uploads for one supplier that commit at the same
+    time meet the database's one-pending index: the later one gets the same refusal.
+    Raises AppError(UPLOAD_FAILED), with the cause chained, when the file or the import
+    cannot be stored. Job data and exports are only read.
     """
     content = read_supplier_file(file_name, data)
     if isinstance(content, list):
         raise FileRejected(content)
-    with session.begin():
-        supplier_name = session.scalar(
-            select(Supplier.name)
-            .join(Export, Export.supplier_id == Supplier.id)
-            .where(Export.export_id == content.export_id)
-        )
-    if supplier_name is None:
-        raise FileRejected([FileProblem(F3, UNKNOWN_EXPORT_ID, {"export_id": content.export_id})])
-    stored_name = _save(settings.upload_dir, clock, data)
+    export_id = content.export_id
+    supplier_id: int | None = None
+    supplier_name = ""
+    stored_name: str | None = None
+    try:
+        with session.begin():
+            found = session.execute(
+                select(Export.supplier_id, Supplier.name)
+                .join(Supplier, Export.supplier_id == Supplier.id)
+                .where(Export.export_id == export_id)
+            ).one_or_none()
+            if found is None:
+                raise FileRejected([FileProblem(F3, UNKNOWN_EXPORT_ID, {"export_id": export_id})])
+            supplier_id, supplier_name = found
+            problems = check_export(
+                export_id,
+                _latest_export_id(session, supplier_id),
+                supplier_name,
+                _has_approved_import(session, export_id),
+            )
+            if problems:
+                raise FileRejected(problems)
+            pending_id = _pending_import_id(session, supplier_id)
+            if pending_id is not None:
+                raise SupplierHasPendingImport(supplier_name, pending_id)
+
+            stored_name = _save(settings.upload_dir, clock, data)
+            pending = PendingImport(
+                export_id=export_id,
+                supplier_id=supplier_id,
+                state=PENDING,
+                file_name=file_name,
+                stored_name=stored_name,
+                uploaded_at=clock.now(),
+                user=user,
+            )
+            session.add(pending)
+            session.flush()  # the import exists before its cells refer to it
+            session.add_all(
+                ImportCell(
+                    import_id=pending.id,
+                    row_number=row.row_number,
+                    field=key,
+                    kind=cell.kind.value,
+                    value=raw_to_text(cell),
+                )
+                for row in content.rows
+                for key, cell in row.cells.items()
+            )
+            import_id = pending.id
+    except BaseException as error:
+        if stored_name is not None:
+            _remove(settings.upload_dir / stored_name)
+        if isinstance(error, AppError) or not isinstance(error, Exception):
+            raise
+        if _breaks_one_pending_rule(error) and supplier_id is not None:
+            # Another upload for the supplier committed first (the one-pending index).
+            pending_id = _pending_after_conflict(session, supplier_id)
+            if pending_id is not None:
+                raise SupplierHasPendingImport(supplier_name, pending_id) from None
+        raise AppError(UPLOAD_FAILED) from error
     return AcceptedUpload(
-        file_name, content.export_id, supplier_name, len(content.rows), stored_name
+        import_id, file_name, export_id, supplier_name, len(content.rows), stored_name
     )
+
+
+def _breaks_one_pending_rule(error: BaseException) -> bool:
+    """The error is the one-pending index refusing a second pending import of a supplier.
+
+    SQLite names a unique index by its columns: «UNIQUE constraint failed:
+    pending_import.supplier_id». Any other integrity error is a fault, not a refusal.
+    """
+    return isinstance(error, IntegrityError) and "pending_import.supplier_id" in str(error.orig)
+
+
+def _latest_export_id(session: Session, supplier_id: int) -> str:
+    """The supplier's export with the highest number (AD-5), never the latest date."""
+    return session.scalar(
+        select(Export.export_id)
+        .where(Export.supplier_id == supplier_id)
+        .order_by(Export.number.desc())
+        .limit(1)
+    )
+
+
+def _has_approved_import(session: Session, export_id: str) -> bool:
+    return (
+        session.scalar(
+            select(PendingImport.id)
+            .where(PendingImport.export_id == export_id, PendingImport.state == APPROVED)
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def _pending_import_id(session: Session, supplier_id: int) -> int | None:
+    """The supplier's pending import, or None. In Core there is at most one."""
+    return session.scalar(
+        select(PendingImport.id).where(
+            PendingImport.supplier_id == supplier_id, PendingImport.state == PENDING
+        )
+    )
+
+
+def _pending_after_conflict(session: Session, supplier_id: int) -> int | None:
+    """The pending import that won a race, read in a new transaction; None if unreadable."""
+    try:
+        with session.begin():
+            return _pending_import_id(session, supplier_id)
+    except Exception:  # the original error is raised as UPLOAD_FAILED instead
+        logger.exception("Could not read the pending import after a conflict")
+        return None
 
 
 def _save(upload_dir: Path, clock: Clock, data: bytes) -> str:
@@ -79,9 +194,62 @@ def _save(upload_dir: Path, clock: Clock, data: bytes) -> str:
             raise FileExistsError(f"{target} exists")
         os.replace(temporary, target)
     except Exception as error:
-        try:
-            temporary.unlink(missing_ok=True)
-        except OSError:  # the original error matters more; it is raised below
-            logger.exception("Could not remove %s after a failed upload", temporary)
+        _remove(temporary)
         raise AppError(UPLOAD_FAILED) from error
     return stored_name
+
+
+def _remove(path: Path) -> None:
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:  # the original error matters more; it is raised by the caller
+        logger.exception("Could not remove %s after a failed upload", path)
+
+
+@dataclass(frozen=True)
+class PendingImportSummary:
+    id: int
+    supplier_name: str
+    export_id: str
+    file_name: str
+    uploaded_at: datetime
+    row_count: int  # job rows in the file
+
+
+def list_pending_imports(session: Session) -> list[PendingImportSummary]:
+    """Every pending import, oldest upload first. Reads only."""
+    rows = session.execute(
+        select(
+            PendingImport.id,
+            Supplier.name,
+            PendingImport.export_id,
+            PendingImport.file_name,
+            PendingImport.uploaded_at,
+            func.count(distinct(ImportCell.row_number)),
+        )
+        .join(Supplier, PendingImport.supplier_id == Supplier.id)
+        .outerjoin(ImportCell, ImportCell.import_id == PendingImport.id)
+        .where(PendingImport.state == PENDING)
+        .group_by(PendingImport.id)
+        .order_by(PendingImport.uploaded_at, PendingImport.id)
+    )
+    return [PendingImportSummary(*row) for row in rows]
+
+
+def get_import_rows(session: Session, import_id: int) -> tuple[FileRow, ...]:
+    """The stored job rows of an import, as the reader gave them (AD-3). Reads only.
+
+    Rows are in Excel row order and cells in file column order; empty for an unknown id.
+    """
+    order = {spec.key: index for index, spec in enumerate(FILE_FIELDS)}
+    cells: dict[int, dict] = {}
+    for row_number, field, kind, value in session.execute(
+        select(ImportCell.row_number, ImportCell.field, ImportCell.kind, ImportCell.value)
+        .where(ImportCell.import_id == import_id)
+        .order_by(ImportCell.row_number)
+    ):
+        cells.setdefault(row_number, {})[field] = raw_from_text(kind, value)
+    return tuple(
+        FileRow(row_number, dict(sorted(row.items(), key=lambda item: order.get(item[0], 0))))
+        for row_number, row in cells.items()
+    )

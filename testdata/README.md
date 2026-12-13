@@ -13,6 +13,13 @@ Each file below states the result the Importer screen shows when it is uploaded 
 `uv run pts-reset`. A rejected file is never stored. The other files of FR-27a are added with
 the import rule they test (Epic 3).
 
+An accepted file becomes a pending import, listed under «Importer som venter». A supplier can
+have only one pending import, and approving or rejecting it comes with Epic 4. Until then a
+manual trial leaves that supplier blocked: a second accepted file for the same supplier is
+refused with «Leverandør Alfa har allerede en import som venter. Godkjenn eller avvis den
+først.» and a link to the pending import. Run `uv run pts-reset` (with the app stopped) to
+start again; it deletes the pending imports and their files.
+
 ## `valid.xlsx`
 
 | | |
@@ -20,7 +27,7 @@ the import rule they test (Epic 3).
 | Made from | Leverandør Alfa's latest seeded export, `EXP-20261120-0003` (export date 20.11.2026), written by the production writer |
 | Rows | The six open Alfa jobs, `PTS-0001` to `PTS-0006` |
 | Expected result | All rows accepted, changes shown |
-| On Importer (Story 3.1) | Status «Fila «valid.xlsx» besto filkontrollene: 6 jobbrader fra eksport EXP-20261120-0003 (Leverandør Alfa).» The file is kept in `data/uploads` under a generated name |
+| On Importer | Status «Fila «valid.xlsx» er lastet opp og venter på gjennomgang: 6 jobbrader fra eksport EXP-20261120-0003 (Leverandør Alfa).» The import is listed under «Importer som venter», and the file is kept in `data/uploads` under a generated name |
 
 Supplier updates in the file. The other cells are as exported, so `PTS-0005` and `PTS-0006`
 have no changes.
@@ -65,10 +72,32 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | Expected result | F4, the whole file rejected |
 | On Importer | Alert «F4: Fila har ingen jobbrader.» and «Ingenting er lagret.» |
 
+## `older-export.xlsx`
+
+| | |
+|---|---|
+| Made from | Leverandør Alfa's first seeded export, `EXP-20261106-0001` (export date 06.11.2026), which is not its latest export, written by the production writer |
+| Rows | The six Alfa jobs, `PTS-0001` to `PTS-0006` |
+| Supplier update | `PTS-0002`, Sveiset: empty in the export, 10.11.2026 in the file |
+| Expected result | F5, the whole file rejected |
+| On Importer | Alert «F5: Fila er fra eksport EXP-20261106-0001, men siste eksport til Leverandør Alfa er EXP-20261120-0003.» and «Ingenting er lagret.» |
+
+## `reused-export.xlsx`
+
+| | |
+|---|---|
+| Made from | Leverandør Beta's seeded export, `EXP-20261113-0002` (export date 13.11.2026), its latest export, written by the production writer |
+| Rows | The three Beta jobs, `PTS-0007` to `PTS-0009` |
+| Supplier update | `PTS-0007`, Kontrollert: empty in the export, 18.11.2026 in the file |
+| Expected result | F5 when an import from `EXP-20261113-0002` has already been approved |
+| On Importer after `uv run pts-reset` | Accepted: status «Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport EXP-20261113-0002 (Leverandør Beta).» The seed has no approved import, because approval does not exist yet (Epic 4) |
+| On Importer with an approved import | Alert «F5: Eksport EXP-20261113-0002 har allerede en godkjent import.» and «Ingenting er lagret.» The tests set up the approved import in their own test data |
+
 ## Building the files again
 
 `build_examples.py` loads the seed into a temporary folder through the production code, takes
-the saved file of `EXP-20261120-0003` and makes each file above from it:
+the saved file of the seeded export named above (`EXP-20261120-0003` for the first four) and
+makes each file from it:
 
 ```sh
 uv run python testdata/build_examples.py
@@ -81,6 +110,7 @@ changes no byte and `git status testdata` stays clean.
 the committed files, and that the CSV text is the same. It also checks that `valid.xlsx` keeps
 the structure of the seeded export file: sheet visibility and protection, the locked workbook
 structure, the number of cell checks, highlighting rules and header comments, and each cell's
-lock, fill colour and bold. Finally it uploads each file and checks the result stated above. So
-the examples cannot drift from the seed or lose the template. Rebuild and commit the files
-when the seed or the template changes.
+lock, fill colour and bold. For `older-export.xlsx` and `reused-export.xlsx` it checks that
+each is its export with only the stated update. Finally it uploads each file and checks the
+result stated above. So the examples cannot drift from the seed or lose the template.
+Rebuild and commit the files when the seed or the template changes.

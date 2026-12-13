@@ -1,6 +1,7 @@
 """Shared fixtures. No test may write to the repository's `data/` folder."""
 
 from collections.abc import Callable, Mapping, Sequence
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -8,6 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import pytest
 from openpyxl import Workbook, load_workbook
 
+from pts.db.tables import APPROVED, Export, PendingImport
 from pts.domain.fields import FILE_FIELDS
 from pts.services.seed import ALFA_LATEST_EXPORT, DEMO_TODAY
 from pts.settings import Settings
@@ -84,3 +86,32 @@ class XlsxFiles:
 @pytest.fixture
 def xlsx_files() -> XlsxFiles:
     return XlsxFiles()
+
+
+def add_approved_import(sessions, export_id: str) -> int:
+    """Test data only: an approved import from `export_id`, written straight to the table.
+
+    Approval does not exist before Epic 4 and the seed has no approved import (AD-16), so
+    the tests for F5 «already approved» set one up here. No file is stored for it.
+    """
+    with sessions() as session, session.begin():
+        export = session.get(Export, export_id)
+        assert export is not None, export_id
+        approved = PendingImport(
+            export_id=export_id,
+            supplier_id=export.supplier_id,
+            state=APPROVED,
+            file_name="godkjent-i-testdata.xlsx",
+            stored_name=f"approved-in-test-data-{export_id}.xlsx",
+            uploaded_at=datetime(2026, 11, 20, 13, 0),
+            user="Test",
+        )
+        session.add(approved)
+        session.flush()
+        return approved.id
+
+
+@pytest.fixture
+def approved_import() -> Callable[[object, str], int]:
+    """`approved_import(sessions, export_id)` sets up an approved import in test data."""
+    return add_approved_import

@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% block head %}
+<script src="/static/importer.js?v={{ importer_js_version }}" defer></script>
+{% endblock %}
 {% block content %}
 {% if status %}
 <p class="status" role="status">{{ status }}</p>
@@ -12,17 +15,52 @@
     <li>{{ problem }}</li>
     {% endfor %}
   </ul>
+  {% endif %}
+  {% if problems or alert_link %}
   <p>{{ nothing_stored }}</p>
+  {% endif %}
+  {% if alert_link %}
+  <p><a href="{{ alert_link.href }}">{{ alert_link.label }}</a></p>
   {% endif %}
 </div>
 {% endif %}
-<form class="card form" method="post" action="/importer" enctype="multipart/form-data">
+<form class="card form" id="upload-form" method="post" action="/importer" enctype="multipart/form-data">
   <div class="field">
     <label for="field-file">{{ upload_label }}</label>
     <input id="field-file" name="fil" type="file" accept=".xlsx">
   </div>
   <div class="form-actions">
-    <button class="button button-primary" type="submit">{{ upload_button }}</button>
+    <button class="button button-primary" id="upload-button" type="submit" aria-describedby="upload-hint">{{ upload_button }}</button>
+    <span class="hint" id="upload-hint">{{ choose_file_first }}</span>
   </div>
+  <div class="upload-progress" id="upload-progress" aria-live="polite" data-message="{{ reading_file }}"></div>
 </form>
+<section class="section pending-imports" aria-labelledby="pending-title">
+  <h2 id="pending-title">{{ pending_title }}</h2>
+  {% if pending %}
+  <div class="card table-scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          {% for column in columns %}
+          <th scope="col">{{ column }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in pending %}
+        <tr id="{{ item.anchor }}">
+          <th scope="row">{{ item.supplier }}</th>
+          <td class="nowrap">{{ item.export_id }}</td>
+          <td>{{ item.file_name }}</td>
+          <td class="nowrap">{{ item.uploaded_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-text">{{ no_pending }}</p>
+  {% endif %}
+</section>
 {% endblock %}
