@@ -28,6 +28,13 @@ Stories merged without a browser check (owner's permission for the evening of 20
 - [ ] Click a group heading: the group closes and opens. Click anywhere on a row: the job opens.
 - [ ] Filter by supplier, press back and reload: the filter stays. *Nullstill* clears it.
 
+## Story 5.2: flags
+
+- [ ] The list and each job show the same flags as text labels (try PTS-0005 and PTS-0008).
+
 ## Choices marked for your approval
+
+- Story 5.2: «Forsinket» is only shown for open jobs (the PRD glossary; the FR-24 bullet could be read wider).
+- Story 5.2: should a delivered job with an empty inspection date show «Klar for kontroll»? It does today, as FR-24 is written.
 
 - Story 4.3: the import log counts 0 changed jobs for a rejected import.

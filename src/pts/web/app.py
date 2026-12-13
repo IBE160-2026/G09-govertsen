@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+from datetime import date
 from pathlib import Path, PureWindowsPath
 from typing import Annotated
 from urllib.parse import urlencode
@@ -20,6 +21,7 @@ from pts.domain.cells import CellKind
 from pts.domain.change_view import ChangeView
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
+from pts.domain.flags import Flag, job_flags
 from pts.domain.imports import APPROVED, REJECTED
 from pts.domain.job_list import JobFilter, group_jobs, matches
 from pts.domain.jobs import NEW_JOB_FIELDS
@@ -114,6 +116,8 @@ from pts.web.texts import (
     FILE_VALUE_COLUMN,
     FILTER_LABEL,
     FILTER_LABELS,
+    FLAG_LABELS,
+    FLAGS_LABEL,
     GROUP_HEADING,
     HISTORY_SOURCES,
     IGNORED_STOP_REASON,
@@ -172,6 +176,7 @@ from pts.web.texts import (
     SAVE_REVISION,
     SEE_LOG_ENTRY,
     SEE_PENDING_IMPORT,
+    STOPPED_WITH_REASON,
     SUMMARY_TITLE,
     SUPPLIER_COLUMN,
     SUPPLIER_FILE_COLUMN,
@@ -289,11 +294,29 @@ LIST_COLUMNS = (
     "last_export_date",
 )
 FROZEN_COLUMNS = ("job_id", "drawing_number", "revision")
+# The flags stand after the active stage (UX column order).
+FLAGS_AFTER = LIST_COLUMNS.index("active_stage") + 1
 
 
 def _column_label(key: str) -> str:
-    labels = {"active_stage": ACTIVE_STAGE_LABEL, "last_export_date": LAST_EXPORT_LABEL}
+    labels = {
+        "flags": FLAGS_LABEL,
+        "active_stage": ACTIVE_STAGE_LABEL,
+        "last_export_date": LAST_EXPORT_LABEL,
+    }
     return labels.get(key) or field_label(key)
+
+
+def _flags(job: dict, today: date) -> list[tuple[str, str]]:
+    """The job's flags as (CSS name, label); «Stoppet» names its reason."""
+    shown = []
+    for flag in job_flags(job, today):
+        label = FLAG_LABELS[flag]
+        if flag == Flag.STOPPED and job["stop_reason"]:
+            reason = show_value("stop_reason", job["stop_reason"])
+            label = STOPPED_WITH_REASON.format(reason=reason)
+        shown.append((flag.value.replace("_", "-"), label))
+    return shown
 
 
 def _cell(job: dict, key: str) -> str:
@@ -321,6 +344,7 @@ def _jobs_page(request: Request, supplier: str, room: str, area: str) -> HTMLRes
         None if not area else "" if area == NO_AREA_VALUE else area,
     )
     groups = group_jobs(job for job in jobs if matches(job, wanted))
+    today = request.app.state.clock.today()
     filters = [
         ("leverandor", SUPPLIER_FILTER, _options(((j["supplier"],) * 2 for j in jobs), supplier)),
         (
@@ -346,7 +370,11 @@ def _jobs_page(request: Request, supplier: str, room: str, area: str) -> HTMLRes
         filtered=bool(supplier or room or area),
         empty_text=NO_MATCHING_JOBS if jobs else NO_JOBS,
         has_jobs=bool(jobs),
-        columns=[_column_label(key) for key in (*FROZEN_COLUMNS, *LIST_COLUMNS)],
+        columns=[
+            _column_label(key)
+            for key in (*FROZEN_COLUMNS, *LIST_COLUMNS[:FLAGS_AFTER], "flags")
+            + LIST_COLUMNS[FLAGS_AFTER:]
+        ],
         groups=[
             {
                 "heading": GROUP_HEADING.format(
@@ -358,7 +386,9 @@ def _jobs_page(request: Request, supplier: str, room: str, area: str) -> HTMLRes
                         "href": f"/jobber/{job['job_id']}",
                         "drawing": job["drawing_number"],
                         "revision": job["revision"],
-                        "cells": [_cell(job, key) for key in LIST_COLUMNS],
+                        "before_flags": [_cell(job, key) for key in LIST_COLUMNS[:FLAGS_AFTER]],
+                        "flags": _flags(job, today),
+                        "cells": [_cell(job, key) for key in LIST_COLUMNS[FLAGS_AFTER:]],
                     }
                     for job in group.jobs
                 ],
@@ -420,6 +450,8 @@ def _job_detail_page(request: Request, detail: JobDetail, status: str | None) ->
         nav_path="/jobber",
         job_id=detail.job_id,
         status=status,
+        flags=_flags(values | detail.flag_inputs, request.app.state.clock.today()),
+        flags_label=FLAGS_LABEL,
         steps=steps,
         fields=fields,
         history=history,

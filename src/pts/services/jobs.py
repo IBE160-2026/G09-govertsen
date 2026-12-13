@@ -18,6 +18,9 @@ from pts.services.errors import AppError
 from pts.services.exports import JOB_ROW_FIELD
 from pts.services.sequences import next_value
 
+# Stored job values that the flags need beside the registry fields (FR-24).
+FLAG_INPUTS = ("delivered_date", "closed_by_hand", "new_revision_mark", "revision_mismatch_flag")
+
 INVALID_JOB = "invalid_job"
 UNKNOWN_JOB = "unknown_job"
 INVALID_REVISION = "invalid_revision"
@@ -136,6 +139,7 @@ class JobDetail:
     active_stage: str
     last_export_date: date | None
     history: list[HistoryItem]  # newest first
+    flag_inputs: dict[str, object]  # `FLAG_INPUTS`, beside the registry values
 
     @property
     def job_id(self) -> str:
@@ -167,6 +171,7 @@ def get_job_detail(session: Session, job_id: str) -> JobDetail | None:
         select(HistoryEntry).where(HistoryEntry.job_id == job_id).order_by(HistoryEntry.seq.desc())
     )
     return JobDetail(
+        flag_inputs={key: getattr(job, key) for key in FLAG_INPUTS},
         values=values,
         active_stage=active_stage({key: values[key] for key in STAGE_KEYS}),
         last_export_date=last_export_date,
@@ -197,6 +202,7 @@ def list_jobs(session: Session) -> list[dict[str, object]]:
                 spec.key: supplier_name if spec.key == "supplier" else getattr(job, spec.key)
                 for spec in FIELDS
             }
+            values |= {key: getattr(job, key) for key in FLAG_INPUTS}
             values["active_stage"] = active_stage({key: values[key] for key in STAGE_KEYS})
             values["last_export_date"] = exported.get(job.job_id)
             jobs.append(values)

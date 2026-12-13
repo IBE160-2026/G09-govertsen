@@ -128,3 +128,12 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 .group-heading[aria-expanded="false"]::before { content: "▸ "; }
 .job-row { cursor: pointer; }
 .job-row:hover > *, .job-row:focus-within > * { background: var(--ready-surface) !important; }
+
+/* Flags: always a text label; the colour only supports it. */
+.flags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.flag { display: inline-block; padding: 0.125rem 0.625rem; border-radius: 1rem; font-weight: 600;
+  background: var(--warning-surface); color: var(--warning); }
+.flags-cell { min-width: 12rem !important; }
+.flags-cell .flag { margin: 0 0 0.25rem; }
+.flag-stopped, .flag-delayed { background: var(--danger-surface); color: var(--danger); }
+.flag-ready-for-inspection { background: var(--ready-surface); color: var(--ready); }
