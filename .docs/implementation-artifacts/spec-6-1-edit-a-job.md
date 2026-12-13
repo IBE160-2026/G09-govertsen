@@ -2,7 +2,7 @@
 title: 'Story 6.1: Edit a job'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: ['{project-root}/.docs/implementation-artifacts/epic-6-context.md']
 ---
@@ -39,6 +39,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Domain validation, service, routes, form, tests
 
 ## Review Triage Log
+
+One reviewer: no defect in the change. Added a test of the prefilled form. Deferred: a job moved to another supplier and back can lose a value from the old file without notice (needs conflict fields, Epic 7).
 
 ## Verification
 

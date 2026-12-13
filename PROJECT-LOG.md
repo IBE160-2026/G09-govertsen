@@ -347,9 +347,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: figures completed, an out-of-date README status corrected, tests tightened.
 - All tests pass, and Ruff reports nothing. Epic 5, and with it the Core minimum, is built.
 
+## 31. Build: Story 6.1 — edit a job
+
+- **Built:** *Rediger* on a job for room, area, drawing number, supplier and due date.
+- **Reviewed** by one agent: one test added, one rare case deferred to the conflict story.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Epic 6, complete Core.
+- Next: Story 6.2, delivery.

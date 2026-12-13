@@ -1,5 +1,6 @@
 """Story 6.1: editing a job (FR-2)."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -81,3 +82,21 @@ def test_fr2_a_new_supplier_rejects_the_row_of_a_pending_import(client):
 def test_an_unknown_job_is_not_found(client):
     assert client.get("/jobber/PTS-9999/rediger").status_code == 404
     assert client.post("/jobber/PTS-9999/rediger", data=CHANGE).status_code == 404
+
+
+def test_fr2_saving_the_prefilled_form_unchanged_changes_nothing(client, app):
+    form = client.get("/jobber/PTS-0001/rediger").text
+    values = dict(
+        re.findall(r'<input id="field-\w+" name="(\w+)" type="text" value="([^"]*)"', form)
+    )
+    values["supplier"] = re.search(r'<option value="(\d+)" selected>', form).group(1)
+    assert values == {
+        "room": "0101",
+        "area": "Område A",
+        "drawing_number": "DEMO-1001",
+        "supplier": "1",
+        "due_date": "04.12.2026",
+    }
+    before = stored(app)
+    client.post("/jobber/PTS-0001/rediger", data=values)
+    assert stored(app) == before
