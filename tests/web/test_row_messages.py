@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from pts.domain import row_rules
+from pts.domain import row_rules, warnings
 from pts.domain.cells import EMPTY_CELL, CellKind, RawCell
 from pts.domain.row_rules import RuleResult
 from pts.web.display import row_problem, show_cell, show_file_text
@@ -73,6 +73,26 @@ MESSAGES = [
         {"value": RawCell(CellKind.ERROR, "#REF!")},
         "Kommentaren er ikke tekst («#REF!»).",
     ),
+    (
+        warnings.REVISION_MISMATCH,
+        {"value": TEXT, "current": "C"},
+        "Fila har revisjon «x», men gjeldende revisjon er «C».",
+    ),
+    (
+        warnings.LOCKED_CHANGED,
+        {"field": "due_date", "exported": date(2026, 12, 4), "value": TEXT},
+        "Frist er endret fra «04.12.2026» til «x». Den nye verdien tas ikke inn.",
+    ),
+    (
+        warnings.LOCKED_CHANGED,
+        {"field": "revision_note", "exported": None, "value": TEXT},
+        "Revisjonsmerknad er endret fra «–» til «x». Den nye verdien tas ikke inn.",
+    ),
+    (
+        warnings.DELAYED,
+        {"expected": date(2026, 12, 9), "due": date(2026, 11, 27)},
+        "Forventet dato levert 09.12.2026 er etter fristen 27.11.2026.",
+    ),
 ]
 
 
@@ -82,7 +102,7 @@ def test_nfr6_message_of_a_rule(code, values, message):
 
 
 def test_every_rule_code_has_a_message():
-    assert sorted(code for code, _, _ in MESSAGES) == sorted(ROW_PROBLEMS)
+    assert {code for code, _, _ in MESSAGES} == set(ROW_PROBLEMS)
 
 
 @pytest.mark.parametrize(
@@ -96,8 +116,9 @@ def test_every_rule_code_has_a_message():
         (RawCell(CellKind.DATE, datetime(2026, 11, 24)), "24.11.2026"),
         (RawCell(CellKind.DATE, datetime(2026, 11, 24, 8, 30)), "24.11.2026 08:30"),
         (RawCell(CellKind.TEXT, "  neste uke "), "neste uke"),
-        (RawCell(CellKind.TEXT, "x" * 40), "x" * 40),
-        (RawCell(CellKind.TEXT, "x" * 41), "x" * 40 + "…"),
+        (RawCell(CellKind.TEXT, "x" * 60), "x" * 60),
+        (RawCell(CellKind.TEXT, "x" * 61), "x" * 60 + "…"),
+        (RawCell(CellKind.TEXT, "   "), "–"),
         (RawCell(CellKind.TEXT, "Ja\u200b"), "Ja[U+200B]"),
     ],
     ids=lambda value: repr(value)[:40],
@@ -108,4 +129,4 @@ def test_a_file_value_as_shown_in_a_message(cell, shown):
 
 def test_a_job_id_from_the_file_is_shortened_and_shows_invisible_characters():
     assert show_file_text("PTS-0001\u200b") == "PTS-0001[U+200B]"
-    assert show_file_text("P" * 500) == "P" * 40 + "…"
+    assert show_file_text("P" * 500) == "P" * 60 + "…"

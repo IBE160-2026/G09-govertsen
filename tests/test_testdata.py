@@ -157,6 +157,9 @@ XLSX_EXAMPLES = [
     *build_examples.INVALID_UPDATES,
     build_examples.UNKNOWN_JOB,
     build_examples.DUPLICATE_JOB_ID,
+    build_examples.REVISION_MISMATCH,
+    build_examples.LOCKED_CHANGED,
+    build_examples.DELAY,
 ]
 
 
@@ -316,9 +319,22 @@ def test_fr27a_readme_states_the_f5_results():
     assert "pts-reset" in readme and "Epic 4" in readme  # no undo before Epic 4
 
 
-# The example files of the row rules (Story 3.5): the rules of each rejected row, the jobs
-# with changes and the unchanged jobs, when uploaded after a reset.
+# The example files of the row rules and warnings (Stories 3.5, 3.6): the rules of each
+# rejected row, the jobs with changes and the unchanged jobs, when uploaded after a reset.
+ALFA_JOBS = [f"PTS-000{number}" for number in range(1, 7)]
+BETA_JOBS = ["PTS-0007", "PTS-0008", "PTS-0009"]
+# (job, rule) per warning; a file that is not named gives none.
+WARNINGS = {
+    build_examples.REUSED_EXPORT: [("PTS-0008", "W8")],
+    build_examples.REVISION_MISMATCH: [("PTS-0008", "W8")],
+    build_examples.LOCKED_CHANGED: [("PTS-0001", "W10"), ("PTS-0001", "W10")],
+    build_examples.DELAY: [("PTS-0003", "W11")],
+}
 ROW_RESULTS = {
+    build_examples.REUSED_EXPORT: ({}, ["PTS-0007"], ["PTS-0008", "PTS-0009"]),
+    build_examples.REVISION_MISMATCH: ({}, [], BETA_JOBS),
+    build_examples.LOCKED_CHANGED: ({}, [], ALFA_JOBS),
+    build_examples.DELAY: ({}, ["PTS-0003"], [j for j in ALFA_JOBS if j != "PTS-0003"]),
     build_examples.VALID: (
         {},
         ["PTS-0001", "PTS-0002", "PTS-0003", "PTS-0004"],
@@ -371,3 +387,4 @@ def test_fr27a_example_gives_its_result_per_row(seeded, settings, name):
     } == rejected
     assert [job.job_id for job in view.changed] == changed
     assert list(view.unchanged) == unchanged
+    assert [(item.job_id, item.result.rule) for item in view.warnings] == WARNINGS.get(name, [])

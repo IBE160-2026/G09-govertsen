@@ -44,3 +44,6 @@
 - source_spec: `.docs/implementation-artifacts/spec-3-2-check-the-export-f5-and-keep-a-pending-import.md`
   summary: Test the Importer upload button script (`static/importer.js`) in a browser or DOM harness: disabled until a file is chosen, progress on submit, reset on `pageshow`.
   evidence: medium. Only source-text assertions exist; flipping the disabled condition passes all tests. Checked manually in the browser for now.
+- source_spec: `.docs/implementation-artifacts/spec-3-6-warn-about-revision-locked-columns-and-delay.md`
+  summary: When conflict fields are built, decide the FR-15a case of the stop reason when FR-30 clears it, so the planner is not offered a choice on a value that is cleared anyway.
+  evidence: maybe-false, would be medium. `_clear_stop_reason` adds the write while the field's case can be CONFLICT; this needs a change after the export, which Core cannot make.

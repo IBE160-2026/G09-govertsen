@@ -15,13 +15,13 @@ from openpyxl import load_workbook
 from sqlalchemy import select
 
 from pts.clock import Clock
-from pts.db.tables import Base, Job
+from pts.db.tables import Base, ImportCell, Job
 from pts.domain.fields import FIELDS_BY_KEY
 from pts.domain.file_checks import MAX_JOB_ROWS
 from pts.excel import texts as excel_texts
 from pts.excel.writer import set_cell
 from pts.services.exports import export_file_path, generate_supplier_file
-from pts.services.jobs import create_job
+from pts.services.jobs import create_job, register_new_revision
 from pts.services.seed import ALFA, DEMO_TODAY, GAMMA, reset_database
 from pts.web.app import create_app
 
@@ -116,6 +116,8 @@ def change_rows(html: str) -> list[tuple[str, ...]]:
     for row in re.findall(r"<tr>(.*?)</tr>", section(html, "changes") or "", re.S):
         cells = [text(cell) for cell in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", row, re.S)]
         if cells == ["Jobb", "Felt", "I PTS nå", "I fila"]:
+            continue
+        if len(cells) == 1:  # the job's warnings
             continue
         if len(cells) == 4:
             job, cells = cells[0], cells[1:]
@@ -531,3 +533,131 @@ def test_unchanged_text_when_some_jobs_change_and_other_rows_are_rejected(client
     html = client.get(upload(client, "x.xlsx", data).url.path).text
     assert summary(html)[:3] == ["1 endret jobb", "0 uendrede jobber", "1 avvist rad"]
     assert text(section(html, "unchanged")) == "Ingen endring Ingen jobber uten endring."
+
+
+def warned(html: str) -> list[str]:
+    return [text(item) for item in re.findall(r"<li>(.*?)</li>", section(html, "warnings"), re.S)]
+
+
+W8_TEXT = "PTS-0008 W8 Fila har revisjon «B», men gjeldende revisjon er «C»."
+# Story 3.6: what «Advarsler» says for each example file of the warnings.
+WARNING_TEXTS = {
+    "revision-mismatch.xlsx": [W8_TEXT],
+    "reused-export.xlsx": [W8_TEXT],
+    "locked-field-changed.xlsx": [
+        "PTS-0001 W10 Rom er endret fra «0101» til «0102». Den nye verdien tas ikke inn.",
+        "PTS-0001 W10 Frist er endret fra «04.12.2026» til «18.12.2026». "
+        "Den nye verdien tas ikke inn.",
+    ],
+    "delay.xlsx": ["PTS-0003 W11 Forventet dato levert 22.12.2026 er etter fristen 18.12.2026."],
+}
+
+
+@pytest.mark.parametrize("name", WARNING_TEXTS)
+def test_nfr6_warnings_name_the_job_the_rule_and_the_values(client, name):
+    html = client.get(view_url(client, name)).text
+    expected = WARNING_TEXTS[name]
+    assert warned(html) == expected
+    label = "advarsel" if len(expected) == 1 else "advarsler"
+    assert summary(html)[3] == f"{len(expected)} {label}"
+    assert summary(html)[2] == "0 avviste rader"
+
+
+def test_a_job_with_warnings_and_changes_shows_both_in_both_filters(client):
+    url = view_url(client, "delay.xlsx")
+    for shown in ("alle", "endret", "advarsler"):
+        html = client.get(url, params={"vis": shown}).text
+        changes = text(section(html, "changes"))
+        assert [row[0] for row in change_rows(html)] == ["PTS-0003"], shown
+        assert "W11 Forventet dato levert 22.12.2026 er etter fristen 18.12.2026." in changes
+
+
+def test_the_warning_filter_shows_only_the_warned_jobs_changes(client, xlsx_files):
+    def add_a_change(sheet):
+        headers = [cell.value for cell in sheet[1]]
+        sheet.cell(row=2, column=headers.index("Kontrollert") + 1, value="23.11.2026")
+
+    data = xlsx_files.edit(xlsx_files.example("delay.xlsx"), add_a_change)
+    url = upload(client, "x.xlsx", data).url.path
+    html = client.get(url).text
+    assert [row[0] for row in change_rows(html)] == ["PTS-0001", "PTS-0003"]
+    html = client.get(url, params={"vis": "advarsler"}).text
+    assert [row[0] for row in change_rows(html)] == ["PTS-0003"]
+
+
+def test_the_warning_filter_without_warned_changes_shows_no_changes_section(client):
+    html = client.get(view_url(client, "locked-field-changed.xlsx"), params={"vis": "advarsler"})
+    assert section(html.text, "changes") is None
+    assert len(warned(html.text)) == 2
+
+
+def test_a_revision_registered_after_upload_is_warned(app, client):
+    """REVISED_LATER and FR-16: W8 follows the current revision; the stored cell stays."""
+    url = view_url(client)
+    assert warned(client.get(url).text) == []
+    with app.state.sessions() as session:
+        register_new_revision(session, "PTS-0001", "D", "Tester")
+    html = client.get(url).text
+    assert warned(html) == ["PTS-0001 W8 Fila har revisjon «A», men gjeldende revisjon er «D»."]
+    with app.state.sessions() as session:
+        stored = session.scalars(
+            select(ImportCell.value).where(
+                ImportCell.field == "revision", ImportCell.row_number == 2
+            )
+        ).all()
+    assert stored == ["A"]
+
+
+def test_fr30_the_ignored_reason_is_said_and_not_counted(client, xlsx_files):
+    data = xlsx_files.workbook(
+        [xlsx_files.job_row("PTS-0001", stopped="Nei", stop_reason="Tegningsfeil")]
+    )
+    html = client.get(upload(client, "x.xlsx", data).url.path).text
+    note = "PTS-0001 Årsak til stopp i fila tas ikke med, fordi Stoppet er Nei."
+    assert note in warned(html)
+    count = len(warned(html)) - 1  # every item but the note is a warning
+    assert summary(html)[3].split()[0] == str(count)
+    assert "Årsak til stopp" not in text(section(html, "changes"))
+
+
+def test_the_job_id_cell_spans_the_warning_row_too(client):
+    html = client.get(view_url(client, "delay.xlsx")).text
+    bodies = re.findall(r"<tbody>(.*?)</tbody>", section(html, "changes"), re.S)
+    assert bodies
+    for body in bodies:
+        assert re.findall(r'rowspan="([0-9]+)"', body) == [str(body.count("<tr"))]
+
+
+def test_an_ignored_reason_alone_is_no_warning(client, xlsx_files):
+    """A file as exported but for the reason: no «Ingen advarsler.» above the note."""
+
+    def add_a_reason(sheet):
+        headers = [cell.value for cell in sheet[1]]
+        sheet.cell(row=2, column=headers.index("Årsak til stopp") + 1, value="Tegningsfeil")
+
+    data = xlsx_files.edit(xlsx_files.example("valid.xlsx"), add_a_reason)
+    html = client.get(upload(client, "x.xlsx", data).url.path).text
+    assert warned(html) == ["PTS-0001 Årsak til stopp i fila tas ikke med, fordi Stoppet er Nei."]
+    assert "Ingen advarsler." not in text(section(html, "warnings"))
+    assert summary(html)[3] == "0 advarsler"
+
+
+def test_a_rejected_row_is_listed_with_its_warning(client, xlsx_files):
+    """REJECTED, and R7 rows are told apart by their row numbers."""
+
+    def change(sheet):
+        headers = [cell.value for cell in sheet[1]]
+        sheet.cell(row=2, column=headers.index("Revisjon") + 1, value="Z")
+        for index in range(1, len(headers) + 1):
+            sheet.cell(row=3, column=index).value = sheet.cell(row=2, column=index).value
+
+    data = xlsx_files.edit(xlsx_files.example("valid.xlsx"), change)
+    html = client.get(upload(client, "x.xlsx", data).url.path).text
+    assert len(rejected(html)) == 2
+    assert [line.split(" Fila")[0].split(" Revisjon")[0] for line in warned(html)] == [
+        "PTS-0001 (rad 2) W8",
+        "PTS-0001 (rad 2) W10",
+        "PTS-0001 (rad 3) W8",
+        "PTS-0001 (rad 3) W10",
+    ]
+    assert summary(html)[2:] == ["2 avviste rader", "4 advarsler"]
