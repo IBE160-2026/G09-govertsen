@@ -79,7 +79,7 @@ def generate_supplier_file(
             export_id = format_export_id(export_date, sequence_number)
             rows = [
                 export_row(
-                    _job_values(job, supplier_name),
+                    job_values(job, supplier_name),
                     export_id,
                     export_date,
                     new_revision=job.new_revision_mark,
@@ -148,7 +148,7 @@ def _mark_exported(jobs: list[Job]) -> None:
         job.revision_mismatch_flag = apply_flag_decision(mismatch_flag, job.revision_mismatch_flag)
 
 
-def _job_values(job: Job, supplier_name: str) -> dict[str, object]:
+def job_values(job: Job, supplier_name: str) -> dict[str, object]:
     """The job's canonical values keyed by registry key; the supplier as its name."""
     return {
         spec.key: supplier_name if spec.key == "supplier" else getattr(job, spec.key)
