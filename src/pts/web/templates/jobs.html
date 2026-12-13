@@ -6,6 +6,10 @@
 <p class="actions"><a class="button button-primary" href="/jobber/ny">{{ new_job }}</a></p>
 {% if has_jobs %}
 <form class="card section job-filters" method="get" action="/jobber">
+  <div class="field">
+    <label for="filter-sok">{{ search_label }}</label>
+    <input id="filter-sok" name="sok" type="search" value="{{ search }}">
+  </div>
   {% for name, label, options in filters %}
   <div class="field">
     <label for="filter-{{ name }}">{{ label }}</label>

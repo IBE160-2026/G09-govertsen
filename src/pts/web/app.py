@@ -205,6 +205,7 @@ from pts.web.texts import (
     SAVE_CHANGES,
     SAVE_JOB,
     SAVE_REVISION,
+    SEARCH_LABEL,
     SEE_LOG_ENTRY,
     SEE_PENDING_IMPORT,
     SHOW_CLOSED,
@@ -412,7 +413,13 @@ def _options(values, chosen: str, keep: tuple[str, str] | None) -> list[dict]:
 
 
 def _jobs_page(
-    request: Request, supplier: str, room: str, area: str, action: str, show_closed: bool
+    request: Request,
+    supplier: str,
+    room: str,
+    area: str,
+    action: str,
+    show_closed: bool,
+    search: str,
 ) -> HTMLResponse:
     with request.app.state.sessions() as session:
         jobs = list_jobs(session)
@@ -422,6 +429,7 @@ def _jobs_page(
         None if not area else "" if area == NO_AREA_VALUE else area,
         action or None,
         show_closed,
+        search,
     )
     today = request.app.state.clock.today()
     groups = group_jobs(job for job in jobs if matches(job, wanted, today))
@@ -475,13 +483,15 @@ def _jobs_page(
         all_choices=ALL_CHOICES,
         apply_filter=APPLY_FILTER,
         clear_filter=CLEAR_FILTER,
-        filtered=bool(supplier or room or area or action or show_closed),
+        filtered=bool(supplier or room or area or action or show_closed or search),
         show_closed=show_closed,
+        search=search,
+        search_label=SEARCH_LABEL,
         show_closed_label=SHOW_CLOSED,
         empty_text=NO_JOBS
         if not jobs
         else NO_MATCHING_JOBS
-        if bool(supplier or room or area or action or show_closed)
+        if bool(supplier or room or area or action or show_closed or search)
         else NO_OPEN_JOBS_LISTED,
         has_jobs=bool(jobs),
         columns=[
@@ -982,8 +992,10 @@ def create_app(settings: Settings) -> FastAPI:
         omrade: str = "",
         flagg: str = "",
         lukkede: str = "",
+        sok: str = "",
     ) -> HTMLResponse:
-        return _jobs_page(request, leverandor, rom, omrade, flagg, lukkede == CREATED_FLAG)
+        closed = lukkede == CREATED_FLAG
+        return _jobs_page(request, leverandor, rom, omrade, flagg, closed, sok)
 
     @app.get("/jobber/ny")
     def new_job_form(request: Request) -> HTMLResponse:

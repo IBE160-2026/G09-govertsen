@@ -63,3 +63,21 @@ def test_fr25_action_filters_counts_and_closed_jobs():
     of_b = {"stopped": 0, "ready": 1, "delayed": 0, "revision": 0}
     assert action_counts(jobs, JobFilter(supplier="B"), TODAY) == of_b
     assert action_counts(jobs, JobFilter(include_closed=True), TODAY)["stopped"] == 2
+
+
+def test_fr34_search_matches_part_of_four_fields_ignoring_case():
+    jobs = (
+        job("PTS-0001", None, "0101", date(2026, 12, 1)) | {"drawing_number": "DEMO-9"},
+        job("PTS-0002", None, "A200", date(2026, 12, 1)) | {"comment": "Venter på ØVRE rør"},
+    )
+    found = lambda text: [  # noqa: E731
+        j["job_id"] for j in jobs if matches(j, JobFilter(search=text), TODAY)
+    ]
+    assert found("øvre") == ["PTS-0002"]
+    assert found("demo-9") == ["PTS-0001"]
+    assert found(" a20 ") == ["PTS-0002"]
+    assert found("0001") == ["PTS-0001"]
+    assert found("") == ["PTS-0001", "PTS-0002"]
+    assert found("finnes ikke") == []
+    both = JobFilter(search="pts", room="0101")
+    assert [j["job_id"] for j in jobs if matches(j, both, TODAY)] == ["PTS-0001"]
