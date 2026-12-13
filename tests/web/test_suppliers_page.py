@@ -164,7 +164,8 @@ def test_fr6_no_open_jobs_shows_a_message_and_stores_nothing(app, client, settin
     response = generate(client, 3)
     assert response.status_code == 200
     assert (
-        '<p class="alert" role="alert">Leverandør Gamma har ingen åpne jobber. '
+        '<p class="alert" role="alert" tabindex="-1" autofocus>'
+        "Leverandør Gamma har ingen åpne jobber. "
         "Ingen leverandørfil ble laget.</p>"
     ) in response.text
     assert "<h1>Leverandører</h1>" in response.text
@@ -189,7 +190,8 @@ def test_fail_shows_a_norwegian_message_and_leaves_nothing(
     response = generate(client)
     assert response.status_code == 500
     assert (
-        '<p class="alert" role="alert">Leverandørfilen for Leverandør Alfa ble ikke laget. '
+        '<p class="alert" role="alert" tabindex="-1" autofocus>'
+        "Leverandørfilen for Leverandør Alfa ble ikke laget. "
         "Ingenting ble lagret. Prøv igjen.</p>"
     ) in response.text
     assert "disk full" not in response.text

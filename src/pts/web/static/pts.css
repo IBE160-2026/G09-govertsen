@@ -125,8 +125,9 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 .job-table .group-row th { background: var(--surface-muted); left: 0; }
 .group-heading { position: sticky; left: 0.5rem; border: 0; background: none; padding: 0; font: inherit;
   font-weight: 700; color: inherit; cursor: pointer; }
-.group-heading::before { content: "▾ "; }
-.group-heading[aria-expanded="false"]::before { content: "▸ "; }
+/* The second declaration keeps the arrow out of the button name where it is supported. */
+.group-heading::before { content: "▾ "; content: "▾ " / ""; }
+.group-heading[aria-expanded="false"]::before { content: "▸ "; content: "▸ " / ""; }
 .job-row { cursor: pointer; }
 .job-row:hover > *, .job-row:focus-within > * { background: var(--ready-surface) !important; }
 

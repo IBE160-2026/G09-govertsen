@@ -12,7 +12,7 @@ NAMES = [
     if path != Path(__file__).resolve()
     for name in re.findall(r"^def (test_\w+)", path.read_text(encoding="utf-8"), re.MULTILINE)
 ]
-CORE_RULES = "f1 f2 f3 f4 f5 r1 r2 r5 r6 r7 r8 r9 w8 w10 w11 fr17 fr18 fr24".split()
+CORE_RULES = "f1 f2 f3 f4 f5 r1 r2 r5 r6 r7 r8 r9 w8 w10 w11 fr17 fr18 fr24_scenario".split()
 
 
 @pytest.mark.parametrize("rule", CORE_RULES)

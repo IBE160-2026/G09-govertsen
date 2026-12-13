@@ -203,7 +203,10 @@ def test_fr5_unknown_job_shows_the_norwegian_404_page(client, path):
 def test_fr5_creation_message_needs_the_exact_flag(client):
     assert 'role="status"' not in client.get("/jobber/PTS-0001?opprettet=ja").text
     html = client.get("/jobber/PTS-0001?opprettet=1").text
-    assert '<p class="status" role="status">Jobb PTS-0001 er opprettet</p>' in html
+    assert (
+        '<p class="status" role="status" tabindex="-1" autofocus>Jobb PTS-0001 er opprettet</p>'
+        in html
+    )
 
 
 def test_new_job_form_is_still_served_at_jobber_ny(client):

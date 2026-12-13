@@ -98,7 +98,7 @@ def test_fr3_new_revision_redirects_with_the_registered_message(app, client):
     html = client.get(response.headers["location"]).text
     assert "<h1>PTS-0001 · DEMO-1001 · Rev. C</h1>" in html
     assert (
-        '<p class="status" role="status">'
+        '<p class="status" role="status" tabindex="-1" autofocus>'
         "Revisjon C er registrert. Jobben merkes for ny leverandørfil.</p>"
     ) in html
     saved = job(app)
@@ -126,7 +126,10 @@ def test_fr3_same_revision_redirects_with_the_unchanged_message(app, client, raw
     assert response.status_code == 303
     assert response.headers["location"] == "/jobber/PTS-0001?revisjon=uendret&rev=B"
     html = client.get(response.headers["location"]).text
-    assert '<p class="status" role="status">Revisjonen er uendret (B).</p>' in html
+    assert (
+        '<p class="status" role="status" tabindex="-1" autofocus>Revisjonen er uendret (B).</p>'
+        in html
+    )
     saved = job(app)
     assert (saved.revision, saved.new_revision_mark) == ("B", False)
 

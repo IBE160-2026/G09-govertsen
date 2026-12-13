@@ -78,7 +78,9 @@ def upload(client, name: str, data: bytes):
 
 
 def alert(html: str) -> str:
-    match = re.search(r'<div class="alert" role="alert">(.*?)</div>', html, re.S)
+    match = re.search(
+        r'<div class="alert" role="alert" tabindex="-1" autofocus>(.*?)</div>', html, re.S
+    )
     assert match, "no alert"
     return match.group(1)
 

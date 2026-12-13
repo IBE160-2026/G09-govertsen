@@ -57,7 +57,7 @@ Demodataene er laget for datoen 27.11.2026. Kopier `pts.example.toml` til `pts.t
 
 ### Les inn en returnert fil (UJ-2)
 
-Har du gjort UJ-1, kjør `uv run pts-reset` først (stopp appen): PTS tar bare imot en fil fra den siste eksporten til leverandøren (regel F5), og eksempelfilene er laget fra demodataene.
+Har du gjort UJ-1, stopp appen, kjør `uv run pts-reset` og start den igjen med `uv run pts`: PTS tar bare imot en fil fra den siste eksporten til leverandøren (regel F5), og eksempelfilene er laget fra demodataene.
 
 1. Velg *Importer* og last opp `testdata/valid.xlsx`.
 2. Se hva leverandøren har endret, hvilke rader som avvises og hvilke som har advarsler.

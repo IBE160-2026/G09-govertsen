@@ -68,7 +68,10 @@ def test_fr1_create_redirects_to_the_new_job_with_a_status_message(client):
     assert response.status_code == 303
     assert response.headers["location"] == CREATED_1
     html = client.get(response.headers["location"]).text
-    assert '<p class="status" role="status">Jobb PTS-0001 er opprettet</p>' in html
+    assert (
+        '<p class="status" role="status" tabindex="-1" autofocus>Jobb PTS-0001 er opprettet</p>'
+        in html
+    )
     assert "<h1>PTS-0001 · DEMO-1001 · Rev. A</h1>" in html
 
 

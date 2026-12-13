@@ -70,6 +70,7 @@ def test_fr29a_delivery_closes_the_job_with_history(client, app):
 def test_fr29a_a_bad_date_is_refused(client, app, date):
     html = client.post("/jobber/PTS-0001/levert", data={"delivered_date": date}).text
     assert "Leveringen ble ikke lagret." in html and 'role="alert"' in html
+    assert 'aria-invalid="true" aria-describedby="delivered-hint delivered-error"' in html
     assert stored(app) == (None, [])
 
 

@@ -184,6 +184,14 @@ def test_fr24_another_revision_sets_the_flag(sessions, settings):
     assert flags(sessions) == {SEEDED_FLAG, "PTS-0008"}
 
 
+def test_fr24_scenario_an_approved_mismatch_is_cleared_by_a_new_revision(sessions, settings):
+    approve(sessions, upload(sessions, settings, "revision-mismatch.xlsx"))
+    assert "PTS-0008" in flags(sessions)
+    with sessions() as session:
+        register_new_revision(session, "PTS-0008", "D", USER)
+    assert flags(sessions) == {SEEDED_FLAG}
+
+
 def test_fr24_the_current_revision_clears_the_flag(sessions, settings):
     set_job(sessions, "PTS-0001", revision_mismatch_flag=True)
     approve(sessions, upload(sessions, settings, "valid.xlsx"))

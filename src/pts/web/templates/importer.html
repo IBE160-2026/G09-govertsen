@@ -4,7 +4,7 @@
 {% endblock %}
 {% block content %}
 {% if alert or problems %}
-<div class="alert" role="alert">
+<div class="alert" role="alert" tabindex="-1" autofocus>
   {% if alert %}<p>{{ alert }}</p>{% endif %}
   {% if problems %}
   <ul>

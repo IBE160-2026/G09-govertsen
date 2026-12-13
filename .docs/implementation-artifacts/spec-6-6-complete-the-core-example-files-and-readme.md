@@ -2,7 +2,7 @@
 title: 'Story 6.6: Complete the Core example files and README'
 type: 'chore'
 created: '2026-12-14'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 context: ['{project-root}/.docs/implementation-artifacts/epic-6-context.md']
 ---
@@ -28,6 +28,10 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [ ] README, rule coverage test, clean clone run, accessibility record
 
 ## Review Triage Log
+
+One reviewer: no blocking defect; five small findings, all fixed (the mismatch scenario is now tested as one chain, a missing restart step in the README, messages announced after a page load, the delivery date error tied to its field, the group arrow left out of the button name).
+
+Followed on a clean clone: `uv sync`, `pts-reset`, `pytest`, `pts`, UJ-1 (new job, supplier file) and UJ-2 (upload `valid.xlsx`, approve) all worked, driven over HTTP rather than by hand.
 
 ## Verification
 
