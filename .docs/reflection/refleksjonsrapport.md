@@ -36,7 +36,7 @@ Alle data i repoet er fiktive: leverandører som «Leverandør Alfa» og tegning
 **Verktøy for samarbeid.** Git og GitHub er ryggraden. Hver story har sin egen branch og pull request, og PR-beskrivelsen sier hva som er bygget, hva Radmila må sjekke, og hvilke avvik fra spesifikasjonen som finnes. I tillegg finnes tre logger:
 
 - `PROJECT-LOG.md` – alle faser fra start til i dag, med lenker til dokumenter og commits.
-- `.logs/radmila/` – én sesjonslogg per arbeidsøkt med oppgave, plan, valg, resultat og åpne punkter, laget med en egen skill (`sesjonslogg`).
+- `.logs/radmila/` – én sesjonslogg per arbeidsøkt med oppgave, plan, valg, resultat og åpne punkter, laget med skillen `sesjonslogg`, som faglærer la inn i repoet.
 - `issues.md` – åpne og løste punkter på tvers av økter.
 
 **Bruk av KI.** KI ble brukt i alle faser, men på en styrt måte (se 2.4). Kort sagt: KI skriver, uavhengige KI-agenter kontrollerer, og Radmila bestemmer.

@@ -31,7 +31,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - Readiness reviews of the epics, before and after the fixes (`epics-review.md`, `implementation-readiness.md`).
 - Code review of each story in three layers: *Blind Hunter* (looks at the diff only), *Edge Case Hunter* (edge cases, checked against the spec) and *Verification Gap* (whether the tests prove what the code claims). Every finding is verified against the code and logged with a verdict in the story spec.
 
-**Own skill.** `sesjonslogg` logs every working session (task, plan, choices, result, open points) in `.logs/radmila/`, and keeps open points in `issues.md`.
+**Session-log skill.** `sesjonslogg`, provided by the lecturer, logs every working session (task, plan, choices, result, open points) in `.logs/radmila/`, and keeps open points in `issues.md`.
 
 **Control by the project owner.**
 - Every planning step was drafted with AI and approved or corrected by the project owner.
@@ -62,7 +62,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 
 ## 1. Start and product brief v1
 
-- Group repository created for IBE160 (`57e8cee`).
+- Group repository created for IBE160 by the lecturer (`57e8cee`).
 - First product brief for PTS: an internal web app to follow production jobs at external suppliers, who report through a controlled Excel file (`cb4be4a`).
 
 ## 2. Lecturer feedback on the brief
@@ -73,7 +73,7 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 
 ## 3. Tooling
 
-- Added the `sesjonslogg` skill, so each working session is logged with task, plan, result and open points (`f8a90c7`, `962da75`).
+- The lecturer added the `sesjonslogg` skill and its instructions, so each working session is logged with task, plan, result and open points (`f8a90c7`, `962da75`).
 - Installed the BMAD Method for Claude Code (`a0291ee`).
 
 ## 4. Brief v2 and v3
