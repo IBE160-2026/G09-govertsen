@@ -4,9 +4,9 @@ Gruppeprosjekt i **IBE160 Programmering med KI** ved Høgskolen i Molde, høsten
 
 Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og kvalitetssikring med KI.
 
-## Status per 2026-12-12
+## Status per 2026-12-13
 
-**PTS (Production Tracking System): byggingen har så vidt startet. Appen har meny og tomme sider, ingen funksjoner ennå.**
+**PTS (Production Tracking System): hovedflyten virker.** Jobber kan registreres og vises med flagg, leverandørfiler kan lages, og returnerte filer kan leses inn, kontrolleres, godkjennes eller avvises, med historikk og importlogg. Resten av Core bygges nå.
 
 | Steg | Status | Dokument (under `.docs/`) |
 |---|---|---|
@@ -16,7 +16,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 | 4. Arkitektur | Ferdig | `planning-artifacts/architecture/architecture-PTS-2026-12-04/` |
 | 5. Epics og stories | Ferdig og godkjent | `planning-artifacts/epics.md` |
 | 6. Sprintplan | Ferdig | `implementation-artifacts/sprint-status.yaml` |
-| 7. Bygging og testing | **Startet:** Story 1.1 av 36 er bygget og gjennomgått | `implementation-artifacts/` |
+| 7. Bygging og testing | Pågår, se sprintstatus | `implementation-artifacts/` |
 
 Hele forløpet fra start til nå, med lenker til dokumenter, logger og commits, står i [PROJECT-LOG.md](PROJECT-LOG.md).
 
@@ -44,10 +44,10 @@ Første gang appen starter, lages databasen `data/pts.sqlite3` med tre oppdikted
 
 ## Prøv hovedflyten
 
+Demodataene er laget for datoen 27.11.2026. Sett `demo_today = 2026-11-27` i `pts.toml` før du starter, så ser du dem slik de så ut den dagen.
+
 1. Kjør `uv run pts-reset`, deretter `uv run pts`, og åpne http://127.0.0.1:8000.
 2. **Se jobbene:** *Jobber* viser jobbene gruppert etter område og rom, med flagg.
 3. **Les inn en returnert fil:** velg *Importer* og last opp `testdata/valid.xlsx`.
 4. **Kontroller og godkjenn:** se endringene og velg *Godkjenn import* nederst.
 5. **Spor endringen:** åpne en av jobbene og se historikken, eller velg *Importlogg*.
-
-Demodataene er laget for datoen 27.11.2026. Sett `demo_today = 2026-11-27` i `pts.toml` for å se dem slik de så ut den dagen.

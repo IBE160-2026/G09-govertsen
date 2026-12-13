@@ -33,6 +33,22 @@ stages and flags. Two are delivered. Progress figures on the demo date (PRD FR-3
 |---|---|---|---|
 | 17 | 8 | 4 | 2 |
 
+Shares of the 17: welded 47 %, surface treated 24 %, delivered 12 %.
+
+| Material | Sveiset | Kontrollert | Sandblåst | Malt | Sluttkontroll |
+|---|---|---|---|---|---|
+| 12 (71 %) | 8 (47 %) | 6 (35 %) | 5 (29 %) | 4 (24 %) | 3 (18 %) |
+
+| Room | 0101 | 0102 | 0205 | 0310 | 0311 | 0412 |
+|---|---|---|---|---|---|---|
+| Progress | 17 % | 44 % | 44 % | 39 % | 42 % | 50 % |
+
+Open jobs per action filter: stopped 2, ready for inspection 3, delayed 1, new revision or revision mismatch 2. Pending imports after a reset: 0.
+
+`PTS-0012` to `PTS-0017` hold stage dates, and `PTS-0013` a revision mismatch flag, although
+none of them is in a seeded export. The app could not produce this state itself: the seed
+writes these values directly, and these jobs have no history.
+
 ## `valid.xlsx`
 
 | | |
@@ -90,7 +106,7 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | | |
 |---|---|
 | Made from | Leverandør Alfa's first seeded export, `EXP-20261106-0001` (export date 06.11.2026), which is not its latest export, written by the production writer |
-| Rows | The six Alfa jobs, `PTS-0001` to `PTS-0006` |
+| Rows | The six Alfa jobs in that export, `PTS-0001` to `PTS-0006` |
 | Supplier update | `PTS-0002`, Sveiset: empty in the export, 10.11.2026 in the file |
 | Expected result | F5, the whole file rejected |
 | On Importer | Alert «F5: Fila er fra eksport EXP-20261106-0001, men siste eksport til Leverandør Alfa er EXP-20261120-0003.» and «Ingenting er lagret.» |
@@ -100,7 +116,7 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | | |
 |---|---|
 | Made from | Leverandør Beta's seeded export, `EXP-20261113-0002` (export date 13.11.2026), its latest export, written by the production writer |
-| Rows | The three Beta jobs, `PTS-0007` to `PTS-0009` |
+| Rows | The three Beta jobs in that export, `PTS-0007` to `PTS-0009` |
 | Supplier update | `PTS-0007`, Kontrollert: empty in the export, 18.11.2026 in the file |
 | Expected result | F5 when an import from `EXP-20261113-0002` has already been approved |
 | After upload after `uv run pts-reset` | Accepted: the change view opens with the status «Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport EXP-20261113-0002 (Leverandør Beta).» It shows one W8 warning on `PTS-0008`, which got a new revision after the export. The seed has no approved import, so approve one import from this export first to see it |

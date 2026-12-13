@@ -56,3 +56,6 @@
 - source_spec: `.docs/implementation-artifacts/spec-4-1-apply-an-approved-import-safely.md`
   summary: Story 6.2: show closed jobs' rows with their own note, not as «Ingen endring».
   evidence: low. `build_change_view` ignores `row.closed`; no job can be closed before delivery exists.
+- source_spec: `.docs/implementation-artifacts/spec-5-3-load-and-reset-seed-data.md`
+  summary: Story 6.2: show the delivered date in the job list and detail; seeded delivered jobs look open today.
+  evidence: low. `delivered_date` is not a registry field, so no screen shows it.

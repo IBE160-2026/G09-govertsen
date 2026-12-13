@@ -2,7 +2,7 @@
 title: 'Story 5.3: Load and reset seed data'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: ['{project-root}/.docs/implementation-artifacts/epic-5-context.md']
 ---
@@ -32,6 +32,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Seed jobs, tests, testdata and README notes
 
 ## Review Triage Log
+
+One reviewer. Fixed: the FR-33 figures were incomplete, the README status was out of date, stale row wording, weak tests. Recorded in `testdata/README.md`: the later jobs hold values the app could not produce. Deferred: delivered jobs show no delivery date until Story 6.2.
 
 ## Verification
 

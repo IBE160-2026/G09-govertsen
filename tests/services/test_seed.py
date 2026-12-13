@@ -25,6 +25,7 @@ from pts.services.seed import (
     BETA_EXPORT,
     DEMO_JOBS,
     DEMO_TODAY,
+    EXPORTED_JOB_COUNT,
     GAMMA,
     NEW_REVISION,
     NEW_REVISION_JOB,
@@ -247,3 +248,13 @@ def test_fr26_the_documented_progress_figures(sessions):
     )
     readme = (Path(__file__).resolve().parents[2] / "testdata/README.md").read_text("utf-8")
     assert "| {} | {} | {} | {} |".format(*figures) in readme
+
+
+def test_fr29a_seeded_deliveries_follow_the_stages_and_later_jobs_are_in_no_export(sessions):
+    with sessions() as session:
+        listed = {job["job_id"]: job for job in list_jobs(session)}
+    delivered = [job for job in listed.values() if job["delivered_date"]]
+    for job in delivered:
+        assert job["final_inspection"] <= job["delivered_date"] <= DEMO_TODAY
+    for demo in DEMO_JOBS[EXPORTED_JOB_COUNT:]:
+        assert listed[demo.job_id]["last_export_date"] is None
