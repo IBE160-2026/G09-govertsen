@@ -326,6 +326,7 @@ class ImportChangeView:
     row_count: int  # job rows in the file
     view: ChangeView
     fingerprint: str  # sent back on approval (AD-4)
+    problems: tuple[FileProblem, ...]  # F5: why the import cannot be approved
 
 
 def get_change_view(session: Session, import_id: int) -> ImportChangeView:
@@ -352,7 +353,14 @@ def get_change_view(session: Session, import_id: int) -> ImportChangeView:
         if found is None:
             raise AppError(UNKNOWN_IMPORT)
         evaluation = evaluate_pending_import(session, import_id)
-    file_name, supplier_name, export_id, uploaded_at = found
+        file_name, supplier_name, export_id, uploaded_at = found
+        supplier_id = session.get(PendingImport, import_id).supplier_id
+        problems = check_export(
+            export_id,
+            _latest_export_id(session, supplier_id),
+            supplier_name,
+            _has_approved_import(session, export_id),
+        )
     return ImportChangeView(
         import_id=import_id,
         file_name=file_name,
@@ -362,6 +370,38 @@ def get_change_view(session: Session, import_id: int) -> ImportChangeView:
         row_count=len(evaluation.rows),
         view=build_change_view(evaluation),
         fingerprint=fingerprint(evaluation),
+        problems=tuple(problems),
+    )
+
+
+@dataclass(frozen=True)
+class Decision:
+    """The stored outcome of a decided import, from its log entry."""
+
+    import_id: int
+    result: str  # APPROVED or REJECTED
+    file_name: str
+    supplier_name: str
+    decided_at: datetime
+    changed_count: int
+    rejected_count: int
+
+
+def get_decision(session: Session, import_id: int) -> Decision | None:
+    """The decision of the import, or None when it has no log entry. Reads only."""
+    if not 0 < import_id <= MAX_ID:
+        return None
+    entry = session.get(ImportLog, import_id)
+    if entry is None:
+        return None
+    return Decision(
+        import_id,
+        entry.result,
+        entry.file_name,
+        entry.supplier_name,
+        entry.decided_at,
+        entry.changed_count,
+        entry.rejected_count,
     )
 
 

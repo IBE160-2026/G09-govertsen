@@ -294,3 +294,25 @@ RESET_FAILED_MESSAGE = (
 def field_error(code: str, spec: Field) -> str:
     """The Norwegian field error for `code` on the registry field `spec`."""
     return FIELD_ERRORS[code].format(label=spec.label, max_length=spec.max_length)
+
+
+# Approval (Story 4.2)
+APPROVE_BUTTON = "Godkjenn import"
+APPROVE_QUESTION = "Godkjenne importen?"
+APPROVE_CONFIRM = "Ja, godkjenn"
+APPROVE_EFFECT = "{jobs} endres. {rows} importeres ikke."
+APPROVED_TITLE = "Importen er godkjent"
+APPROVED_STATUS = (
+    "«{file_name}» fra {supplier} er godkjent. {jobs} ble endret. {rows} ble ikke importert."
+)
+BACK_TO_IMPORTER = "Til Importer"
+APPROVAL_CHANGED = (
+    "Importen ble ikke godkjent fordi dataene i PTS er endret siden du så visningen. "
+    "Ingenting er lagret. Se over visningen og godkjenn på nytt."
+)
+APPROVAL_REFUSED = "Importen ble ikke godkjent. Ingenting er lagret."
+APPROVAL_FAILED = "Godkjenningen mislyktes. Ingenting er lagret. Prøv igjen."
+
+
+def rows_text(count: int) -> str:
+    return "1 rad" if count == 1 else f"{count} rader"
