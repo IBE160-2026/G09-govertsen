@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from pts.db.tables import JOB_SEQUENCE, Export, ExportRow, HistoryEntry, Job, Supplier
 from pts.domain.comparison import Write
 from pts.domain.fields import FIELDS, STAGE_KEYS, canonical_to_text
-from pts.domain.jobs import format_job_id, validate_new_job
+from pts.domain.jobs import format_job_id, validate_job_edit, validate_new_job
 from pts.domain.revisions import apply_flag_decision, register_revision
 from pts.domain.stages import active_stage
 from pts.services.errors import AppError
@@ -52,6 +52,23 @@ def create_job(session: Session, data: Mapping[str, object], user: str) -> str:
             )
         )
     return job_id
+
+
+def edit_job(session: Session, job_id: str, data: Mapping[str, object]) -> None:
+    """Change room, area, drawing number, supplier and due date (PRD FR-2).
+
+    Not recorded in the history (§7.2). Raises AppError(UNKNOWN_JOB), or
+    AppError(INVALID_JOB) with field error codes and nothing stored.
+    """
+    with session.begin():
+        if session.get(Job, job_id) is None:
+            raise AppError(UNKNOWN_JOB)
+        supplier_ids = set(session.scalars(select(Supplier.id)))
+        values, errors = validate_job_edit(data, supplier_ids)
+        if errors:
+            raise AppError(INVALID_JOB, errors)
+        values["supplier_id"] = values.pop("supplier")
+        session.execute(update(Job).where(Job.job_id == job_id).values(values))
 
 
 def register_new_revision(session: Session, job_id: str, raw: object, user: str) -> bool:

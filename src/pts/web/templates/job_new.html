@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
 {% if first_error %}
-<p class="alert" role="alert">Jobben ble ikke lagret. Rett feltene som er merket.</p>
+<p class="alert" role="alert">{{ not_saved }}</p>
 {% endif %}
-<form class="card form" method="post" action="/jobber/ny" novalidate>
+<form class="card form" method="post" action="{{ action }}" novalidate>
   {% for field in fields %}
   {%- set id = "field-" ~ field.key %}
   {%- set described = [] %}
@@ -34,8 +34,8 @@
   </div>
   {% endfor %}
   <div class="form-actions">
-    <button class="button button-primary" type="submit">Lagre jobb</button>
-    <a class="button" href="/jobber">Avbryt</a>
+    <button class="button button-primary" type="submit">{{ save_label }}</button>
+    <a class="button" href="{{ cancel_href }}">{{ cancel_label }}</a>
   </div>
 </form>
 {% endblock %}
