@@ -277,9 +277,17 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - 763 tests pass, and Ruff reports nothing.
 - The project owner merged it into `main` through pull request #9.
 
+## 21. Build: Story 3.4 — show the change view
+
+- Built on its own branch from spec `.docs/implementation-artifacts/spec-3-4-show-the-change-view.md`.
+- **Built:** the change view at `/importer/{id}`, from one domain structure: header, summary, filter, rejected rows and warnings (filled by Stories 3.5 and 3.6), changes per job with the PTS value and the file value, and jobs with no change. An upload opens its change view; 500 rows show in under a second.
+- **Reviewed** by the three agents: of 21 claims, 6 were fixed and 15 rejected with reasons.
+- 813 tests pass, and Ruff reports nothing.
+- Merged into `main` through pull request #10 at the project owner's request.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 3.4, show the change view.
+- Next: Story 3.5, reject invalid rows.
