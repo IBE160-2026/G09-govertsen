@@ -37,3 +37,5 @@
 - [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Fullføre refleksjonsrapporten (FYLL INN-punktene, kap. 4.3–7) når appen er ferdig
 - [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke Importer med testfilene og si merge for Story 3.1 (løst 2026-12-13)
 - [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Utsatt: grense for tomme formaterte rader i leseren (deferred-work.md), sjekkes med NFR-5 i Story 3.4
+- [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke Importer (F5, ventende import, knapp) og si merge for Story 3.2 (løst 2026-12-13)
+- [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Valgfritt: norsk tekst på filvelgeren («Velg fil») i stedet for nettleserens «Choose file»

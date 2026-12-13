@@ -256,9 +256,21 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - 539 tests pass, and Ruff reports nothing.
 - The project owner checked it in the browser and merged it into `main` through pull request #7.
 
+## 19. Build: Story 3.2 — check the export (F5) and keep a pending import
+
+- Built on its own branch from spec `.docs/implementation-artifacts/spec-3-2-check-the-export-f5-and-keep-a-pending-import.md`.
+- **Built:**
+  - file check F5 in the domain: a file from an older export than the supplier's latest (highest number), or from an export with an approved import, is refused
+  - an accepted file is stored as a pending import with every cell typed and lossless, in one transaction; one pending import per supplier, also for two uploads at once (database index)
+  - Importer lists pending imports; a second upload for the supplier is refused with a link to the waiting one; the upload button is disabled until a file is chosen and shows progress while reading
+  - `older-export.xlsx` and `reused-export.xlsx` in `testdata/`, built from the seed
+- **Reviewed** by the three agents: of 18 claims, 8 were fixed, 9 rejected with reasons, and 1 deferred (a browser test of the button script).
+- 624 tests pass, and Ruff reports nothing.
+- The project owner checked it in the browser and merged it into `main` through pull request #8. She noticed that the file field says «Choose file / No file chosen»: that text comes from the browser's language, not from PTS.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 3.2, check the export (F5) and keep a pending import.
+- Next: Story 3.3, compare the file with the export and job data.
