@@ -137,3 +137,4 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 .flags-cell .flag { margin: 0 0 0.25rem; }
 .flag-stopped, .flag-delayed { background: var(--danger-surface); color: var(--danger); }
 .flag-ready-for-inspection { background: var(--ready-surface); color: var(--ready); }
+.check { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; }

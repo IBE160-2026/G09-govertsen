@@ -4,11 +4,13 @@ import re
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from pts.db.tables import Job
 from pts.domain.fields import CHOICE_LABELS
 from pts.services.seed import DEMO_JOBS, reset_database
 from pts.web.app import NO_AREA_VALUE, create_app
+from pts.web.texts import ACTION_LABELS
 
 ORIGIN = "http://127.0.0.1"
 
@@ -32,7 +34,7 @@ def listed(html: str) -> list[str]:
 
 
 def test_fr23_every_job_is_listed_with_its_fields(client):
-    html = client.get("/jobber").text
+    html = client.get("/jobber", params={"lukkede": "1"}).text
     assert sorted(listed(html)) == [demo.job_id for demo in DEMO_JOBS]
     assert "Område A · Rom 0101 (4 jobber)" in html
     assert html.index("Område A ·") < html.index("Område B ·") < html.index("Uten område ·")
@@ -43,7 +45,7 @@ def test_fr23_every_job_is_listed_with_its_fields(client):
 
 def test_fr23_filters_are_query_parameters(client):
     html = client.get("/jobber", params={"leverandor": "Leverandør Beta"}).text
-    assert listed(html) and set(listed(html)) == {"PTS-0007", "PTS-0008", "PTS-0009", "PTS-0017"}
+    assert listed(html) and set(listed(html)) == {"PTS-0007", "PTS-0008", "PTS-0009"}
     assert '<option value="Leverandør Beta" selected>' in html and "Nullstill" in html
     html = client.get("/jobber", params={"omrade": NO_AREA_VALUE}).text
     assert set(listed(html)) == {"PTS-0006", "PTS-0011", "PTS-0015"}
@@ -94,7 +96,7 @@ def test_fr23_each_value_stands_in_its_column(client):
 
 
 def test_fr24_list_and_detail_show_the_same_flags(client):
-    html = client.get("/jobber").text
+    html = client.get("/jobber", params={"lukkede": "1"}).text
     seen = {}
     for demo in DEMO_JOBS:
         row = re.search(rf'data-href="/jobber/{demo.job_id}">(.*?)</tr>', html, re.S).group(1)
@@ -105,3 +107,21 @@ def test_fr24_list_and_detail_show_the_same_flags(client):
     reason = CHOICE_LABELS["stop_reason"]["drawing_issue"]
     assert f"Stoppet: {reason}" in seen["PTS-0005"]
     assert "Ny revisjon – send oppdatert fil til leverandøren" in seen["PTS-0008"]
+
+
+def test_fr25_each_action_filter_shows_the_counted_jobs(client):
+    html = client.get("/jobber").text
+    assert "PTS-0016" not in html  # closed jobs are hidden by default
+    for key, label in ACTION_LABELS.items():
+        count = int(re.search(rf'<option value="{key}">{label} \((\d+)\)</option>', html)[1])
+        shown = client.get("/jobber", params={"flagg": key}).text
+        assert len(listed(shown)) == count > 0
+        assert f'<option value="{key}" selected>' in shown and "Nullstill" in shown
+
+
+def test_when_every_job_is_closed_the_page_says_so(client, app):
+    with app.state.sessions() as session, session.begin():
+        for job in session.scalars(select(Job)):
+            job.closed_by_hand = True
+    html = client.get("/jobber").text
+    assert "Ingen åpne jobber." in html and "Ingen jobber passer filteret." not in html

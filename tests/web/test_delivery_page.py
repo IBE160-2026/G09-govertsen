@@ -63,7 +63,7 @@ def test_fr29a_delivery_closes_the_job_with_history(client, app):
         "delivered_date",
         "Planlegger (demo)",
     )
-    assert f"Levert {DEMO_TODAY:%d.%m.%Y}" in client.get("/jobber").text
+    assert f"Levert {DEMO_TODAY:%d.%m.%Y}" in client.get("/jobber?lukkede=1").text
 
 
 @pytest.mark.parametrize("date", ["", "i går", "31.12.2999"])

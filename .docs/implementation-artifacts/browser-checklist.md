@@ -46,7 +46,13 @@ Stories merged without a browser check (owner's permission for the evening of 20
 - [ ] Confirm: status shown, the job says «Levert» in the list, a history line, no button any more.
 - [ ] Try a date next year: refused.
 
+## Story 6.3: action filters
+
+- [ ] The *Flagg* choices show counts; each shows that many jobs; delivered jobs appear only with *Vis lukkede jobber*; *Nullstill* clears.
+
 ## Choices marked for your approval
+
+- Story 6.3: the counts follow the other filters.
 
 - Story 5.3: delivered demo jobs and their dates are written directly by the seed, without history entries.
 

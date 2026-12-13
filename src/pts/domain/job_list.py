@@ -4,7 +4,19 @@ A job is a mapping of registry keys to canonical values.
 """
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date
+
+from pts.domain.flags import Flag, job_flags
+from pts.domain.jobs import is_open
+
+# The action filters (PRD FR-25) and the flags each one selects.
+ACTION_FILTERS: dict[str, frozenset[Flag]] = {
+    "stopped": frozenset({Flag.STOPPED}),
+    "ready": frozenset({Flag.READY_FOR_INSPECTION}),
+    "delayed": frozenset({Flag.DELAYED}),
+    "revision": frozenset({Flag.NEW_REVISION, Flag.REVISION_MISMATCH}),
+}
 
 
 @dataclass(frozen=True)
@@ -14,6 +26,8 @@ class JobFilter:
     supplier: str | None = None
     room: str | None = None
     area: str | None = None
+    action: str | None = None  # a key of ACTION_FILTERS; an unknown one matches nothing
+    include_closed: bool = False
 
 
 @dataclass(frozen=True)
@@ -23,13 +37,33 @@ class JobGroup:
     jobs: tuple[Mapping[str, object], ...]
 
 
-def matches(job: Mapping[str, object], wanted: JobFilter) -> bool:
+def matches(job: Mapping[str, object], wanted: JobFilter, today: date) -> bool:
+    """Closed jobs match only with `include_closed` (FR-25)."""
+    if not wanted.include_closed and not is_open(
+        job.get("delivered_date"), bool(job.get("closed_by_hand"))
+    ):
+        return False
+    if wanted.action is not None:
+        flags = ACTION_FILTERS.get(wanted.action, frozenset())
+        if flags.isdisjoint(job_flags(job, today)):
+            return False
     pairs = (
         (wanted.supplier, job["supplier"]),
         (wanted.room, job["room"]),
         (wanted.area, job["area"] or ""),
     )
     return all(value is None or value == actual for value, actual in pairs)
+
+
+def action_counts(
+    jobs: Iterable[Mapping[str, object]], wanted: JobFilter, today: date
+) -> dict[str, int]:
+    """How many jobs each action filter would show beside the other filters (FR-25)."""
+    listed = [job for job in jobs if matches(job, replace(wanted, action=None), today)]
+    return {
+        key: sum(1 for job in listed if not flags.isdisjoint(job_flags(job, today)))
+        for key, flags in ACTION_FILTERS.items()
+    }
 
 
 def group_jobs(jobs: Iterable[Mapping[str, object]]) -> tuple[JobGroup, ...]:

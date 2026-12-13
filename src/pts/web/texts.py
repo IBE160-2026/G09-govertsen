@@ -406,3 +406,14 @@ ALREADY_CLOSED = "Jobben er allerede lukket. Ingenting er lagret."
 FUTURE_DATE_ERROR = "Levert dato kan ikke være frem i tid."
 CLOSED_TITLE = "Lukkede jobber"
 CLOSED_NOTE = "Jobben er lukket. Endringene i fila tas ikke inn."
+
+# Action filters (FR-25)
+ACTION_FILTER = "Flagg"
+ACTION_LABELS = {
+    "stopped": "Stoppet",
+    "ready": "Klar for kontroll",
+    "delayed": "Forsinket",
+    "revision": "Ny revisjon / avvik",
+}
+SHOW_CLOSED = "Vis lukkede jobber"
+NO_OPEN_JOBS_LISTED = "Ingen åpne jobber. Kryss av «Vis lukkede jobber» for å se de lukkede."
