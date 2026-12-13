@@ -21,7 +21,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 JOB_SEQUENCE = "job"
 EXPORT_SEQUENCE = "export"  # the `nnnn` of every Export ID, across suppliers and days
 
-# The states of an import. Only PENDING is written before approval exists (Epic 4).
+# The states of an import. REJECTED is first written by rejection (Story 4.3).
 PENDING, APPROVED, REJECTED = "pending", "approved", "rejected"
 IMPORT_STATES = (PENDING, APPROVED, REJECTED)
 

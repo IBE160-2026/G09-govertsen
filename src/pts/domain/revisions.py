@@ -29,7 +29,8 @@ class FlagDecision(StrEnum):
 
 
 class RevisionEvent(StrEnum):
-    """Events that can change the stored marks. Approved import rows come in Epic 4."""
+    """Events that change the stored marks outside an approval; see
+    `approved_row_flag_decision` for the rows of an approved import."""
 
     NEW_REVISION_REGISTERED = "new_revision_registered"
     EXPORTED = "exported"  # the job was in a generated supplier file

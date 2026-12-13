@@ -1,4 +1,5 @@
-"""Job use cases. Each is one function and one transaction (AD-2)."""
+"""Job use cases. Each is one function and one transaction (AD-2); `change_job` is the
+shared write inside the transaction of a use case."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass

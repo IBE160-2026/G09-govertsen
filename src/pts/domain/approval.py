@@ -27,11 +27,15 @@ def fingerprint(evaluation: ImportEvaluation) -> str:
 
 
 def snapshot(
-    evaluation: ImportEvaluation, labels: Mapping[str, Mapping[str, str]]
+    evaluation: ImportEvaluation,
+    labels: Mapping[str, Mapping[str, str]],
+    counts: Mapping[str, int],
 ) -> dict[str, object]:
-    """The evaluation as JSON values. `labels` maps a Job ID to the job's labels."""
+    """The evaluation as JSON values. `labels` maps a Job ID to the job's labels; `counts`
+    are the change view's summary."""
     return {
         "version": SNAPSHOT_VERSION,
+        "counts": dict(counts),
         "rows": [
             {**_row(row), "labels": dict(labels.get(row.job_id or "", {}))}
             for row in evaluation.rows

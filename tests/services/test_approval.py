@@ -189,7 +189,7 @@ def test_fr24_the_current_revision_clears_the_flag(sessions, settings):
 
 
 @pytest.mark.parametrize("flag", [True, False])
-@pytest.mark.parametrize("case", ["empty revision", "closed job", "rejected row"])
+@pytest.mark.parametrize("case", ["empty revision", "closed job", "closed by hand", "rejected row"])
 def test_fr24_the_flag_is_left(sessions, settings, xlsx_files, case, flag):
     set_job(sessions, "PTS-0001", revision_mismatch_flag=flag)
 
@@ -208,6 +208,8 @@ def test_fr24_the_flag_is_left(sessions, settings, xlsx_files, case, flag):
     import_id = upload(sessions, settings, "x.xlsx", data)
     if case == "closed job":
         set_job(sessions, "PTS-0001", delivered_date=date(2026, 11, 26))
+    elif case == "closed by hand":
+        set_job(sessions, "PTS-0001", closed_by_hand=True)
     before = job_values(sessions)["PTS-0001"]
     approve(sessions, import_id)
     after = job_values(sessions)["PTS-0001"]
@@ -309,3 +311,69 @@ def test_f5_reused_export_is_refused_after_a_real_approval(sessions, settings):
     with pytest.raises(FileRejected) as raised:
         upload(sessions, settings, "reused-export.xlsx")
     assert [p.code for p in raised.value.problems] == [EXPORT_ALREADY_APPROVED]
+
+
+def snapshot_of(sessions) -> dict:
+    (entry,) = log(sessions)
+    return json.loads(entry.snapshot)
+
+
+def test_fr21_the_log_columns_and_warning_count(sessions, settings):
+    import_id = upload(sessions, settings, "delay.xlsx")
+    fingerprint = seen(sessions, import_id).fingerprint
+    later = datetime(2026, 11, 28, 8, 0)
+    with sessions() as session:
+        approve_import(session, import_id, fingerprint, Clock(DEMO_TODAY, later), USER)
+    (entry,) = log(sessions)
+    assert (entry.uploaded_at, entry.decided_at) == (NOW, later)
+    assert entry.export_id == "EXP-20261120-0003"
+    assert entry.warning_count == 1
+    kept = snapshot_of(sessions)
+    assert kept["counts"] == {"changed": 1, "unchanged": 5, "rejected": 0, "warnings": 1}
+    assert kept["rows"][2]["warnings"] == [
+        {
+            "rule": "W11",
+            "code": "delayed",
+            "values": {"expected": {"date": "2026-12-22"}, "due": {"date": "2026-12-18"}},
+        }
+    ]
+
+
+def test_ad3_the_snapshot_keeps_cell_values_and_ignored_reasons(sessions, settings, xlsx_files):
+    def add_a_reason(sheet):
+        headers = [cell.value for cell in sheet[1]]
+        sheet.cell(row=3, column=headers.index("Årsak til stopp") + 1, value="Tegningsfeil")
+
+    data = xlsx_files.edit(xlsx_files.example("locked-field-changed.xlsx"), add_a_reason)
+    approve(sessions, upload(sessions, settings, "x.xlsx", data))
+    rows = snapshot_of(sessions)["rows"]
+    assert rows[0]["warnings"][0] == {
+        "rule": "W10",
+        "code": "locked_changed",
+        "values": {
+            "field": "room",
+            "exported": "0101",
+            "value": {"kind": "text", "value": "0102"},
+        },
+    }
+    assert (rows[1]["ignored_stop_reason"], rows[1]["closed"]) == (True, False)
+
+
+def test_an_import_with_an_unknown_job_can_be_approved(sessions, settings):
+    before = job_values(sessions)
+    approve(sessions, upload(sessions, settings, "unknown-job.xlsx"))
+    assert job_values(sessions) == before
+    rows = snapshot_of(sessions)["rows"]
+    assert rows[5]["job_id"] == "PTS-9999" and rows[5]["labels"] == {}
+
+
+def test_an_import_with_every_row_rejected_can_be_approved(sessions, settings, xlsx_files):
+    data = xlsx_files.workbook([xlsx_files.job_row("PTS-0007", weight=0)])
+    before, entries = job_values(sessions), len(history(sessions))
+    import_id = upload(sessions, settings, "x.xlsx", data)
+    approve(sessions, import_id)
+    assert job_values(sessions) == before and len(history(sessions)) == entries
+    (entry,) = log(sessions)
+    assert (entry.changed_count, entry.rejected_count) == (0, 1)
+    # A rejected row naming an existing job still carries its labels.
+    assert snapshot_of(sessions)["rows"][0]["labels"]["drawing_number"] == "DEMO-1004"

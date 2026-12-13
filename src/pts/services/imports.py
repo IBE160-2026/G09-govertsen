@@ -411,12 +411,23 @@ def approve_import(
                 select(Job).where(Job.job_id.in_({row.job_id for row in matched}))
             )
         }
+        # Every row that names an existing job is labelled, also a rejected one.
         labels = {
-            job.job_id: {"drawing_number": job.drawing_number, "revision": job.revision}
-            for job in jobs.values()
+            job_id: {"drawing_number": drawing_number, "revision": revision}
+            for job_id, drawing_number, revision in session.execute(
+                select(Job.job_id, Job.drawing_number, Job.revision).where(
+                    Job.job_id.in_({row.job_id for row in evaluation.rows} - {None})
+                )
+            )
+        }
+        counts = {
+            "changed": view.changed_count,
+            "unchanged": view.unchanged_count,
+            "rejected": view.rejected_count,
+            "warnings": view.warning_count,
         }
         now = clock.now()
-        kept = json.dumps(snapshot(evaluation, labels), ensure_ascii=False)
+        kept = json.dumps(snapshot(evaluation, labels, counts), ensure_ascii=False)
         for row in matched:
             job = jobs[row.job_id]
             decision = approved_row_flag_decision(

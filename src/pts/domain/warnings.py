@@ -7,7 +7,7 @@ a rule ID, a code and named values; the Norwegian messages live in the web layer
 from collections.abc import Mapping
 from datetime import date, datetime, time
 
-from pts.domain.cells import CellKind, RawCell
+from pts.domain.cells import CellKind, RawCell, raw_to_text
 from pts.domain.fields import (
     EXPORT_ID_FIELD,
     FILE_FIELDS,
@@ -37,10 +37,14 @@ _COMPARED: tuple[Field, ...] = tuple(
 
 
 def reported_revision(cells: Mapping[str, RawCell]) -> str | None:
-    """The revision a row reported (FR-16), or None when its cell holds none."""
+    """The revision a row reported (FR-16), or None when its cell is empty.
+
+    A cell that is no text, for example one Excel turned into a date, still reports a value:
+    the cell's own text, which differs from any revision.
+    """
     cell = cells.get("revision")
     value = None if cell is None else locked_value(FieldType.TEXT, cell)
-    return value if isinstance(value, str) else None
+    return raw_to_text(cell) if value is INVALID else value
 
 
 def row_warnings(
