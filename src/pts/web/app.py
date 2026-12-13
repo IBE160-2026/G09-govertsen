@@ -42,6 +42,7 @@ from pts.services.imports import (
     get_decision,
     list_pending_imports,
     receive_upload,
+    reject_import,
 )
 from pts.services.jobs import (
     INVALID_JOB,
@@ -129,8 +130,15 @@ from pts.web.texts import (
     PENDING_IMPORTS_TITLE,
     PTS_VALUE_COLUMN,
     READING_FILE,
+    REJECT_BUTTON,
+    REJECT_CONFIRM,
+    REJECT_EFFECT,
+    REJECT_QUESTION,
     REJECTED_ROWS_NOTE,
     REJECTED_ROWS_TITLE,
+    REJECTED_STATUS,
+    REJECTED_TITLE,
+    REJECTION_FAILED,
     REVISION_NOT_SAVED,
     REVISION_REGISTERED,
     REVISION_UNCHANGED,
@@ -447,6 +455,37 @@ def _no_unchanged_text(view: ChangeView) -> str:
     return NO_UNCHANGED_BESIDE_REJECTED if view.rejected else NO_UNCHANGED_JOBS
 
 
+def _decisions(found: ImportChangeView, base: str) -> list[dict]:
+    """The two buttons at the bottom with their dialogs: Avvis, then Godkjenn (UX)."""
+    view = found.view
+    return [
+        {
+            "id": "reject",
+            "action": f"{base}/avvis",
+            "fingerprint": None,
+            "blocked": False,  # an older export can still be rejected (AD-4)
+            "button": REJECT_BUTTON,
+            "question": REJECT_QUESTION,
+            "effect": REJECT_EFFECT,
+            "confirm": REJECT_CONFIRM,
+            "primary": False,
+        },
+        {
+            "id": "approve",
+            "action": f"{base}/godkjenn",
+            "fingerprint": found.fingerprint,
+            "blocked": bool(found.problems),
+            "button": APPROVE_BUTTON,
+            "question": APPROVE_QUESTION,
+            "effect": APPROVE_EFFECT.format(
+                jobs=job_count(view.changed_count), rows=rows_text(view.rejected_count)
+            ),
+            "confirm": APPROVE_CONFIRM,
+            "primary": True,
+        },
+    ]
+
+
 def _change_view_page(
     request: Request,
     found: ImportChangeView,
@@ -472,19 +511,10 @@ def _change_view_page(
         status_code,
         alert=alert,
         decision_js_version=DECISION_JS_VERSION,
-        approve={
-            "action": f"{base}/godkjenn",
-            "fingerprint": found.fingerprint,
-            "problems": [file_problem(problem) for problem in found.problems],
-            "button": APPROVE_BUTTON,
-            "question": APPROVE_QUESTION,
-            "effect": APPROVE_EFFECT.format(
-                jobs=job_count(view.changed_count), rows=rows_text(view.rejected_count)
-            ),
-            "confirm": APPROVE_CONFIRM,
-            "cancel": CANCEL,
-            "needs_script": NEEDS_SCRIPT,
-        },
+        problems=[file_problem(problem) for problem in found.problems],
+        decisions=_decisions(found, base),
+        cancel_label=CANCEL,
+        needs_script=NEEDS_SCRIPT,
         title=CHANGE_VIEW_TITLE,
         nav_path="/importer",
         status=(
@@ -723,16 +753,14 @@ def create_app(settings: Settings) -> FastAPI:
             found = get_change_view(session, import_id)
         return _change_view_page(request, found, "", "", alert, status_code)
 
-    @app.post("/importer/{import_id:int}/godkjenn", response_model=None)
-    def approve(
-        request: Request, import_id: int, fingerprint: Text = ""
+    def _decide(
+        request: Request, import_id: int, action, failed: str
     ) -> HTMLResponse | RedirectResponse:
+        """Run one decision, `action(session)`, and show its outcome (NFR-1)."""
         decided = RedirectResponse(f"{_change_view_url(import_id)}/vedtak", status_code=303)
         try:
             with request.app.state.sessions() as session:
-                approve_import(
-                    session, import_id, fingerprint, request.app.state.clock, settings.user_name
-                )
+                action(session)
         except FileRejected:
             return _refused(request, import_id, APPROVAL_REFUSED)  # the view shows F5
         except AppError as error:
@@ -743,29 +771,45 @@ def create_app(settings: Settings) -> FastAPI:
             if error.code != IMPORT_CHANGED:
                 raise
             return _refused(request, import_id, APPROVAL_CHANGED)
-        except Exception:  # anything else rolled back; say so (NFR-1)
-            logger.exception("Import %s could not be approved", import_id)
+        except Exception:  # anything else rolled back; say so
+            logger.exception("Import %s could not be decided", import_id)
             try:
-                return _refused(request, import_id, APPROVAL_FAILED, 500)
+                return _refused(request, import_id, failed, 500)
             except Exception:  # e.g. the database itself failed; say so without the view
                 logger.exception("The change view could not be shown after the failure")
-                return render(
-                    request, "error.html", 500, title=ERROR_TITLE, message=APPROVAL_FAILED
-                )
+                return render(request, "error.html", 500, title=ERROR_TITLE, message=failed)
         return decided
+
+    @app.post("/importer/{import_id:int}/godkjenn", response_model=None)
+    def approve(
+        request: Request, import_id: int, fingerprint: Text = ""
+    ) -> HTMLResponse | RedirectResponse:
+        def action(session):
+            clock = request.app.state.clock
+            approve_import(session, import_id, fingerprint, clock, settings.user_name)
+
+        return _decide(request, import_id, action, APPROVAL_FAILED)
+
+    @app.post("/importer/{import_id:int}/avvis", response_model=None)
+    def reject(request: Request, import_id: int) -> HTMLResponse | RedirectResponse:
+        def action(session):
+            reject_import(session, import_id, request.app.state.clock, settings.user_name)
+
+        return _decide(request, import_id, action, REJECTION_FAILED)
 
     @app.get("/importer/{import_id:int}/vedtak")
     def decision(request: Request, import_id: int) -> HTMLResponse:
         with request.app.state.sessions() as session:
             found = get_decision(session, import_id)
-        if found is None or found.result != APPROVED:
+        if found is None:
             raise HTTPException(404)
+        approved = found.result == APPROVED
         return render(
             request,
             "decision.html",
-            title=APPROVED_TITLE,
+            title=APPROVED_TITLE if approved else REJECTED_TITLE,
             nav_path="/importer",
-            status=APPROVED_STATUS.format(
+            status=(APPROVED_STATUS if approved else REJECTED_STATUS).format(
                 file_name=found.file_name,
                 supplier=found.supplier_name,
                 jobs=job_count(found.changed_count),
