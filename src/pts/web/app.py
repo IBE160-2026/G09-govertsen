@@ -214,6 +214,7 @@ from pts.web.texts import (
     WARNINGS_TITLE,
     and_list,
     changed_jobs,
+    closed_jobs,
     delivery_error,
     field_error,
     file_problem,
@@ -501,17 +502,19 @@ def _job_detail_page(
     delivered_value: str | None = None,
 ) -> HTMLResponse:
     values = detail.values
+    delivered = detail.flag_inputs["delivered_date"]
+    is_job_open = is_open(delivered, detail.flag_inputs["closed_by_hand"])
     steps = [
         {
             "label": field_label(key),
             "date": show_date(values[key]),
             "done": values[key] is not None,
-            "active": key == detail.active_stage,
+            "active": is_job_open and key == detail.active_stage,
         }
         for key in STAGE_KEYS
     ]
     fields = [
-        (ACTIVE_STAGE_LABEL, ACTIVE_STAGES[detail.active_stage]),
+        *([(ACTIVE_STAGE_LABEL, ACTIVE_STAGES[detail.active_stage])] if is_job_open else []),
         *(
             (spec.label, show_value(spec.key, values[spec.key]))
             for spec in FIELDS
@@ -519,7 +522,6 @@ def _job_detail_page(
         ),
         (LAST_EXPORT_LABEL, show_date(detail.last_export_date)),
     ]
-    delivered = detail.flag_inputs["delivered_date"]
     if delivered is not None:
         fields.insert(0, (field_label("delivered_date"), show_date(delivered)))
     history = [
@@ -551,6 +553,7 @@ def _job_detail_page(
         no_history=NO_HISTORY,
         new_revision_label=NEW_REVISION_LABEL,
         edit_label=EDIT_BUTTON,
+        is_open=is_job_open,
     )
 
 
@@ -703,6 +706,8 @@ def _importer_page(
 
 def _no_unchanged_text(view: ChangeView) -> str:
     """Why «Ingen endring» is empty: rows are rejected, all jobs change, or none at all."""
+    if view.closed:  # «all have changes» would not be true
+        return NO_UNCHANGED_BESIDE_REJECTED
     if not view.changed:
         return NO_COMPARED_JOBS
     return NO_UNCHANGED_BESIDE_REJECTED if view.rejected else NO_UNCHANGED_JOBS
@@ -808,6 +813,7 @@ def _view_context(view: ChangeView, base: str, shown: str) -> dict:
             unchanged_jobs(view.unchanged_count),
             rejected_rows(view.rejected_count),
             warnings(view.warning_count),
+            *([closed_jobs(len(view.closed))] if view.closed else []),
         ],
         filter_label=FILTER_LABEL,
         filters=[
@@ -1055,6 +1061,9 @@ def create_app(settings: Settings) -> FastAPI:
         except AppError as error:
             if error.code == UNKNOWN_JOB:
                 raise HTTPException(404) from None
+            if error.code == JOB_CLOSED:
+                detail = _read_detail(request, job_id)
+                return _job_detail_page(request, detail, None, ALREADY_CLOSED)
             if error.code != INVALID_REVISION:
                 raise
             detail = _read_detail(request, job_id)

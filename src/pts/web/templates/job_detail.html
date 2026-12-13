@@ -14,14 +14,16 @@
   {% for name, label in flags %}<li class="flag flag-{{ name }}">{{ label }}</li>{% endfor %}
 </ul>
 {% endif %}
+{% if is_open %}
 <p class="actions"><a class="button" href="/jobber/{{ job_id }}/ny-revisjon">{{ new_revision_label }}</a></p>
+{% endif %}
 <p class="actions"><a class="button" href="/jobber/{{ job_id }}/rediger">{{ edit_label }}</a></p>
 {% if delivery %}
 <p class="actions">
   <button class="button button-primary" type="button" data-opens="deliver-dialog" disabled>{{ delivery.button }}</button>
   <noscript><span class="hint">{{ delivery.needs_script }}</span></noscript>
 </p>
-<dialog class="card dialog" id="deliver-dialog" aria-labelledby="deliver-question">
+<dialog class="card dialog" id="deliver-dialog" aria-labelledby="deliver-question"{% if delivery.missing %} aria-describedby="deliver-missing"{% endif %}>
   <h2 id="deliver-question">{{ delivery.question }}</h2>
   {% if delivery.missing %}<p id="deliver-missing">{{ delivery.missing }}</p>{% endif %}
   <form method="post" action="{{ delivery.action }}">

@@ -51,6 +51,7 @@ Stories merged without a browser check (owner's permission for the evening of 20
 - Story 5.3: delivered demo jobs and their dates are written directly by the seed, without history entries.
 
 - Story 5.2: «Forsinket» is only shown for open jobs (the PRD glossary; the FR-24 bullet could be read wider).
-- Story 5.2: should a delivered job with an empty inspection date show «Klar for kontroll»? It does today, as FR-24 is written.
+- Story 6.2: a delivered job has no active stage and is never «Klar for kontroll» (PRD glossary).
+- Story 6.2: a delivered job cannot get a new revision (the PRD does not say; its mark could never clear).
 
 - Story 4.3: the import log counts 0 changed jobs for a rejected import.

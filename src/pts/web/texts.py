@@ -225,6 +225,10 @@ def changed_jobs(count: int) -> tuple[int, str]:
     return _counted(count, "endret jobb", "endrede jobber")
 
 
+def closed_jobs(count: int) -> tuple[int, str]:
+    return _counted(count, "lukket jobb", "lukkede jobber")
+
+
 def unchanged_jobs(count: int) -> tuple[int, str]:
     return _counted(count, "uendret jobb", "uendrede jobber")
 

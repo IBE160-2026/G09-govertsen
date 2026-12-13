@@ -96,10 +96,12 @@ def build_change_view(evaluation: ImportEvaluation) -> ChangeView:
         warnings.extend(JobWarning(row.job_id, result, number) for result in row.warnings)
         if row.ignored_stop_reason:
             ignored.append(row.job_id)
+        if row.closed:  # also when rejected: the planner must see it is closed (FR-29a)
+            closed.append(row.job_id)
         if row.rejected:
             rejected.append(RejectedRow(row.row_number, row.job_id, row.rejections))
         elif row.closed:
-            closed.append(row.job_id)
+            continue
         elif row.writes:
             changed.append(JobChanges(row.job_id, row.writes, row.warnings))
         else:

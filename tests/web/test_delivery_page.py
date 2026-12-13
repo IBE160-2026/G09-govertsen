@@ -105,3 +105,27 @@ def test_fr29a_the_row_of_a_closed_job_is_shown_and_never_applied(client, app):
         assert session.get(Job, "PTS-0002").welded is not None
     logged = client.get(url.replace("/importer/", "/importlogg/")).text
     assert "Jobben er lukket." in logged
+
+
+def test_a_delivered_job_has_no_active_stage_and_no_new_revision(client, app):
+    assert 'aria-describedby="deliver-missing"' in client.get("/jobber/PTS-0001").text
+    deliver(client)
+    html = client.get("/jobber/PTS-0001").text
+    assert "Aktivt trinn" not in html and "ny-revisjon" not in html
+    assert "Klar for kontroll" not in html
+    response = client.post("/jobber/PTS-0001/ny-revisjon", data={"revision": "Z"})
+    assert "Jobben er allerede lukket." in response.text
+    with app.state.sessions() as session:
+        job = session.get(Job, "PTS-0001")
+        assert (job.revision, job.new_revision_mark) == ("A", False)
+
+
+def test_fr29a_a_rejected_row_of_a_closed_job_also_says_closed(client):
+    name = "invalid-weight.xlsx"
+    files = {"fil": (name, (TESTDATA / name).read_bytes())}
+    url = client.post("/importer", files=files, follow_redirects=False).headers["location"]
+    deliver(client, "PTS-0002")
+    html = client.get(url.split("?")[0]).text
+    assert re.search(r"PTS-0002</a></strong> Jobben er lukket\.", html)
+    assert "lukket jobb" in html and "R8" in html
+    assert "Alle jobbene i fila har endringer." not in html

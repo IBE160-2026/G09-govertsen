@@ -2,7 +2,7 @@
 title: 'Story 6.2: Register delivery'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: ['{project-root}/.docs/implementation-artifacts/epic-6-context.md']
 ---
@@ -40,6 +40,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Domain check, service, dialog, change view, list and detail, tests
 
 ## Review Triage Log
+
+One reviewer, all five fixed: a delivered job showed an active stage and «Klar for kontroll»; it could get a new revision (`[ASSUMPTION]`: refused); a rejected row of a closed job had no closed note; a misleading «all have changes» text; the missing stages were not announced.
 
 ## Verification
 

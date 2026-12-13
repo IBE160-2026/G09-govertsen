@@ -127,17 +127,24 @@ def register_new_revision(session: Session, job_id: str, raw: object, user: str)
     revision changes nothing. Only the revision, the mark and the flag are read or
     written: no stage dates, no other field and no history entry (PRD §7.2), so `user`
     is not stored.
-    Raises AppError(UNKNOWN_JOB), or AppError(INVALID_REVISION) with field error codes.
+    A closed job gets no new revision. Raises AppError(UNKNOWN_JOB), AppError(JOB_CLOSED),
+    or AppError(INVALID_REVISION) with field error codes.
     """
     with session.begin():
         row = session.execute(
-            select(Job.revision, Job.new_revision_mark, Job.revision_mismatch_flag).where(
-                Job.job_id == job_id
-            )
+            select(
+                Job.revision,
+                Job.new_revision_mark,
+                Job.revision_mismatch_flag,
+                Job.delivered_date,
+                Job.closed_by_hand,
+            ).where(Job.job_id == job_id)
         ).first()
         if row is None:
             raise AppError(UNKNOWN_JOB)
-        current_revision, mark, mismatch_flag = row
+        current_revision, mark, mismatch_flag, delivered, closed_by_hand = row
+        if not is_open(delivered, closed_by_hand):  # no supplier file would carry the mark
+            raise AppError(JOB_CLOSED)
         result = register_revision(current_revision, raw)
         if not result.ok:
             raise AppError(INVALID_REVISION, {"revision": result.error})
