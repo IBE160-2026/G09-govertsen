@@ -30,9 +30,17 @@
 <section class="section card" id="rejected" aria-labelledby="rejected-title">
   <h2 id="rejected-title">{{ rejected_title }}</h2>
   {% if rejected %}
-  <ul>
-    {% for item in rejected %}
-    <li>{{ item }}</li>
+  <p>{{ rejected_note }}</p>
+  <ul class="rejected-rows">
+    {% for row in rejected %}
+    <li>
+      <strong>{{ row.job_id }}</strong>{% if row.row %} {{ row.row }}{% endif %}
+      <ul>
+        {% for rule, message in row.rules %}
+        <li><span class="rule-tag">{{ rule }}</span> {{ message }}</li>
+        {% endfor %}
+      </ul>
+    </li>
     {% endfor %}
   </ul>
   {% else %}

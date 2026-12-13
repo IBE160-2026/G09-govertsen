@@ -97,4 +97,8 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 .filter ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .filter a[aria-current="true"] { border-color: var(--primary); background: var(--primary); color: var(--on-primary);
   font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+.rejected-rows, .rejected-rows ul { margin: 0; padding: 0; list-style: none; }
+.rejected-rows > li { padding: 0.5rem 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.rule-tag { display: inline-block; margin-right: 0.25rem; padding: 0 0.5rem; border-radius: 0.75rem;
+  background: var(--danger-surface); color: var(--danger); font-weight: 600; }
 .job-list { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; }

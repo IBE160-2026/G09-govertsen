@@ -1,7 +1,7 @@
 """FR-26, FR-27a, AD-16: the example files come from the seed and cannot drift from it."""
 
 import importlib.util
-from datetime import datetime
+from datetime import datetime, time
 from decimal import Decimal
 from pathlib import Path
 from zipfile import ZipFile
@@ -10,9 +10,11 @@ import pytest
 from openpyxl import load_workbook
 from sqlalchemy import select
 
+from pts.clock import Clock
 from pts.db.tables import Export, ExportRow
 from pts.domain.fields import FILE_FIELDS, STAGE_KEYS, canonical_from_text
 from pts.excel.supplier_file import cell_value
+from pts.services.imports import get_change_view, receive_upload
 from pts.services.seed import (
     ALFA,
     ALFA_FIRST_EXPORT,
@@ -152,6 +154,9 @@ XLSX_EXAMPLES = [
     build_examples.EMPTY,
     build_examples.OLDER_EXPORT,
     build_examples.REUSED_EXPORT,
+    *build_examples.INVALID_UPDATES,
+    build_examples.UNKNOWN_JOB,
+    build_examples.DUPLICATE_JOB_ID,
 ]
 
 
@@ -309,3 +314,60 @@ def test_fr27a_readme_states_the_f5_results():
     assert ALFA_FIRST_EXPORT.export_id in readme
     assert BETA_EXPORT.export_id in readme
     assert "pts-reset" in readme and "Epic 4" in readme  # no undo before Epic 4
+
+
+# The example files of the row rules (Story 3.5): the rules of each rejected row, the jobs
+# with changes and the unchanged jobs, when uploaded after a reset.
+ROW_RESULTS = {
+    build_examples.VALID: (
+        {},
+        ["PTS-0001", "PTS-0002", "PTS-0003", "PTS-0004"],
+        ["PTS-0005", "PTS-0006"],
+    ),
+    build_examples.INVALID_STOPPED: (
+        {(2, "PTS-0001"): ["R1"], (3, "PTS-0002"): ["R2"]},
+        [],
+        ["PTS-0003", "PTS-0004", "PTS-0005", "PTS-0006"],
+    ),
+    build_examples.INVALID_DATE: (
+        {(2, "PTS-0001"): ["R5"]},
+        ["PTS-0002"],
+        ["PTS-0003", "PTS-0004", "PTS-0005", "PTS-0006"],
+    ),
+    build_examples.INVALID_WEIGHT: (
+        {(3, "PTS-0002"): ["R8"], (4, "PTS-0003"): ["R8"], (5, "PTS-0004"): ["R8"]},
+        ["PTS-0006"],
+        ["PTS-0001", "PTS-0005"],
+    ),
+    build_examples.INVALID_COMMENT: (
+        {(2, "PTS-0001"): ["R9"]},
+        ["PTS-0002"],
+        ["PTS-0003", "PTS-0004", "PTS-0005", "PTS-0006"],
+    ),
+    build_examples.UNKNOWN_JOB: (
+        {(7, "PTS-9999"): ["R6"]},
+        [],
+        ["PTS-0001", "PTS-0002", "PTS-0003", "PTS-0004", "PTS-0005"],
+    ),
+    build_examples.DUPLICATE_JOB_ID: (
+        {(6, "PTS-0005"): ["R7"], (7, "PTS-0005"): ["R7"]},
+        [],
+        ["PTS-0001", "PTS-0002", "PTS-0003", "PTS-0004"],
+    ),
+}
+
+
+@pytest.mark.parametrize("name", ROW_RESULTS)
+def test_fr27a_example_gives_its_result_per_row(seeded, settings, name):
+    clock = Clock(DEMO_TODAY, datetime.combine(DEMO_TODAY, time(9, 0)))
+    data = (TESTDATA / name).read_bytes()
+    with seeded() as session:
+        accepted = receive_upload(session, settings, clock, name, data, "Tester")
+    with seeded() as session:
+        view = get_change_view(session, accepted.import_id).view
+    rejected, changed, unchanged = ROW_RESULTS[name]
+    assert {
+        (row.row_number, row.job_id): [result.rule for result in row.rules] for row in view.rejected
+    } == rejected
+    assert [job.job_id for job in view.changed] == changed
+    assert list(view.unchanged) == unchanged

@@ -6,14 +6,14 @@ from the log snapshot (AD-3). Changes and counts come only from the write list (
 a *changed job* is a job with a non-empty write list, and every other compared job is
 unchanged.
 
-Rows that are not matched get their rejection in Story 3.5, and the warnings come with
-Story 3.6, so they are neither counted nor listed here yet: `rejected` and `warnings`
-are empty until then.
+A rejected row is listed with its broken rules, and its job counts neither as changed nor
+as unchanged. The warnings come with Story 3.6: `warnings` is empty until then.
 """
 
 from dataclasses import dataclass
 
 from pts.domain.comparison import ImportEvaluation, Write
+from pts.domain.row_rules import R7, RuleResult
 
 
 @dataclass(frozen=True)
@@ -25,13 +25,27 @@ class JobChanges:
 
 
 @dataclass(frozen=True)
+class RejectedRow:
+    """A row that is never applied, with every rule it breaks (FR-13)."""
+
+    row_number: int  # the Excel row
+    job_id: str | None
+    rules: tuple[RuleResult, ...]
+
+    @property
+    def needs_row_number(self) -> bool:
+        """The Job ID alone does not tell which row: there is none, or it is repeated."""
+        return self.job_id is None or any(result.rule == R7 for result in self.rules)
+
+
+@dataclass(frozen=True)
 class ChangeView:
     """What an import would change. The counts are the lengths of the lists, so they
     always agree with what is shown."""
 
     changed: tuple[JobChanges, ...]  # in file order
     unchanged: tuple[str, ...]  # Job IDs, in file order
-    rejected: tuple[object, ...] = ()  # rejected rows: Story 3.5
+    rejected: tuple[RejectedRow, ...] = ()  # in file order
     warnings: tuple[object, ...] = ()  # warning results: Story 3.6
 
     @property
@@ -52,19 +66,19 @@ class ChangeView:
 
 
 def build_change_view(evaluation: ImportEvaluation) -> ChangeView:
-    """The change view of `evaluation`, from its write list only (AD-14).
+    """The change view of `evaluation`, from its write list and rejections (AD-14).
 
-    Only matched rows are shown. A job counts once: all its writes are listed under its
-    first row, and it is unchanged only when none of its rows writes anything. (A Job ID
-    in more than one row is rejected by R7 in Story 3.5.)
+    A row without a broken rule is matched, and its Job ID is in no other row (R6, R7), so
+    each such row is one changed or unchanged job.
     """
-    writes: dict[str, list[Write]] = {}
+    changed: list[JobChanges] = []
+    unchanged: list[str] = []
+    rejected: list[RejectedRow] = []
     for row in evaluation.rows:
-        if row.matched and row.job_id is not None:
-            writes.setdefault(row.job_id, []).extend(row.writes)
-    return ChangeView(
-        changed=tuple(
-            JobChanges(job_id, tuple(found)) for job_id, found in writes.items() if found
-        ),
-        unchanged=tuple(job_id for job_id, found in writes.items() if not found),
-    )
+        if row.rejected:
+            rejected.append(RejectedRow(row.row_number, row.job_id, row.rejections))
+        elif row.writes:
+            changed.append(JobChanges(row.job_id, row.writes))
+        else:
+            unchanged.append(row.job_id)
+    return ChangeView(tuple(changed), tuple(unchanged), tuple(rejected))

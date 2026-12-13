@@ -2,10 +2,11 @@
 title: 'Story 3.5: Reject invalid rows'
 type: 'feature'
 created: '2026-12-13'
-status: 'draft'
+status: 'in-progress'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-3-context.md']
+baseline_commit: '2a776a3c6749498ee098c89cd06bf8e889833bc9'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -68,16 +69,22 @@ context: ['{project-root}/.docs/implementation-artifacts/epic-3-context.md']
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `src/pts/domain/` -- add the row rules to the evaluation and the change view -- FR-13
-- [ ] `src/pts/web/` -- add messages and show the rejected rows -- NFR-6
-- [ ] `testdata/` -- add the six example files and document each row's result -- FR-27a
-- [ ] `tests/` -- domain tests for every matrix row, both text date formats, R5 on the expected date, formula and number-as-text weight; web and example-file tests
+- [x] `src/pts/domain/` -- add the row rules to the evaluation and the change view -- FR-13
+- [x] `src/pts/web/` -- add messages and show the rejected rows -- NFR-6
+- [x] `testdata/` -- add the six example files and document each row's result -- FR-27a
+- [x] `tests/` -- domain tests for every matrix row, both text date formats, R5 on the expected date, formula and number-as-text weight; web and example-file tests
 
 **Acceptance Criteria:**
 - Given any example file, when its change view is opened, then job data is unchanged.
 - Given a rejected row, when shown, then it names Job ID, rule ID and a Norwegian message.
 
 ## Implementation Notes
+
+- Built in the main session, not by an implementation subagent; the three review subagents run in step 4.
+- New module `domain/row_rules.py` holds the rule codes and the value rules; R6 and R7 are decided in `comparison.py`, which knows the jobs and the other rows.
+- A rejected matched row keeps its field comparisons but has no writes.
+- R1, R2, R5, R8 and R9 read the canonical values of `normalize_file_cell`, so the rules and the write list cannot disagree.
+- Three tests from Stories 3.3 and 3.4 described the behaviour before row rules and were updated.
 
 ## Spec Change Log
 

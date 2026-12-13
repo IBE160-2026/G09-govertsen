@@ -389,10 +389,11 @@ def test_invalid_is_not_empty():
     assert result.writes == ()
 
 
-def test_invalid_field_does_not_stop_the_rest_of_the_row():
+def test_a_rejected_row_writes_nothing_but_keeps_its_comparisons():
     row = file_row(weight=text("64.5"), welded=text("24.11.2026"))
     result = evaluate(row)
-    assert result.writes == (Write("welded", None, date(2026, 11, 24)),)
+    assert result.rejected and result.writes == ()
+    assert result.fields["welded"].case is Case.APPLIED
 
 
 @pytest.mark.parametrize(

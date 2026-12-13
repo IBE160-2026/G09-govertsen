@@ -11,8 +11,8 @@ number `0004` (for example `EXP-20261127-0004`). The seed data is made for the d
 
 Each file below states the result shown when it is uploaded after `uv run pts-reset`: a
 rejected file stays on the Importer screen with its alert, and an accepted file opens its
-change view (Endringsvisning). A rejected file is never stored. The other files of FR-27a are added with
-the import rule they test (Epic 3).
+change view (Endringsvisning), where rows that break a rule are listed under «Avviste rader». A
+rejected file is never stored. The files for the warnings W8, W10 and W11 are added with their rules.
 
 An accepted file becomes a pending import. The upload opens its change view, with the status
 «Fila … er lastet opp og venter på gjennomgang …» at the top, and the import is listed under
@@ -95,6 +95,62 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | Expected result | F5 when an import from `EXP-20261113-0002` has already been approved |
 | After upload after `uv run pts-reset` | Accepted: the change view opens with the status «Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport EXP-20261113-0002 (Leverandør Beta).» The seed has no approved import, because approval does not exist yet (Epic 4) |
 | On Importer with an approved import | Alert «F5: Eksport EXP-20261113-0002 har allerede en godkjent import.» and «Ingenting er lagret.» The tests set up the approved import in their own test data |
+
+## `invalid-stopped.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | `PTS-0001`, Stoppet: «Kanskje». `PTS-0002`, Stoppet: «Ja» without a stop reason |
+| Expected result | `PTS-0001` rejected (R1), `PTS-0002` rejected (R2) |
+| In the change view | 0 changed, 4 unchanged, 2 rejected rows. «R1: Stoppet har verdien «Kanskje». …» and «R2: Stoppet er Ja, men årsak til stopp mangler.» |
+
+## `invalid-date.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | `PTS-0001`, Kontrollert: «neste uke». `PTS-0002`, Sveiset: the text «24.11.2026» |
+| Expected result | `PTS-0001` rejected (R5), `PTS-0002` accepted |
+| In the change view | 1 changed, 4 unchanged, 1 rejected row. «R5: Kontrollert har verdien «neste uke», som ikke er en gyldig dato. …» |
+
+## `invalid-weight.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | Vekt (kg): `PTS-0002` the text «64,5», `PTS-0003` 0, `PTS-0004` -5, `PTS-0006` 42.5 |
+| Expected result | `PTS-0002`, `PTS-0003` and `PTS-0004` rejected (R8), `PTS-0006` accepted |
+| In the change view | 1 changed, 2 unchanged, 3 rejected rows |
+
+## `invalid-comment.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | Kommentar: `PTS-0001` a text of 1007 characters, `PTS-0002` «Sveising starter i uke 48.» |
+| Expected result | `PTS-0001` rejected (R9), `PTS-0002` accepted |
+| In the change view | 1 changed, 4 unchanged, 1 rejected row. «R9: Kommentaren har 1007 tegn. Maks er 1000.» |
+
+## `unknown-job.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | The Jobb-ID of `PTS-0006`'s row replaced with `PTS-9999` |
+| Expected result | The `PTS-9999` row rejected (R6) |
+| In the change view | 0 changed, 5 unchanged, 1 rejected row. «R6: Jobben finnes ikke i PTS.» |
+
+## `duplicate-job-id.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | `PTS-0005`'s row written over `PTS-0006`'s, so `PTS-0005` is on rows 6 and 7 |
+| Expected result | Both rows rejected (R7) |
+| In the change view | 0 changed, 4 unchanged, 2 rejected rows, each with its row number. «R7: Jobb-ID står på flere rader (rad 6 og 7).» |
+
+Only one import per supplier can be pending, so run `uv run pts-reset` between these files.
 
 ## Building the files again
 

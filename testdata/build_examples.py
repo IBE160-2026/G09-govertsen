@@ -18,6 +18,14 @@ These start from another seeded export, each with one supplier update:
 - `reused-export.xlsx`: Beta's export, with `REUSED_UPDATES`. It is accepted after a plain
   reset; F5 only when an approved import of that export exists (set up in the tests).
 
+These start from Alfa's latest export and are accepted as files, but have rows that are
+rejected:
+
+- `invalid-stopped.xlsx` (R1, R2), `invalid-date.xlsx` (R5), `invalid-weight.xlsx` (R8)
+  and `invalid-comment.xlsx` (R9): the values in `INVALID_UPDATES`.
+- `unknown-job.xlsx`: one Jobb-ID replaced with one that does not exist (R6).
+- `duplicate-job-id.xlsx`: one job row written over the next (R7).
+
 Run from the repository root:
 
     uv run python testdata/build_examples.py
@@ -58,7 +66,26 @@ WRONG_TEMPLATE = "wrong-template.xlsx"
 EMPTY = "empty.xlsx"
 OLDER_EXPORT = "older-export.xlsx"
 REUSED_EXPORT = "reused-export.xlsx"
-EXAMPLES = (VALID, NOT_XLSX, WRONG_TEMPLATE, EMPTY, OLDER_EXPORT, REUSED_EXPORT)
+INVALID_STOPPED = "invalid-stopped.xlsx"
+INVALID_DATE = "invalid-date.xlsx"
+INVALID_WEIGHT = "invalid-weight.xlsx"
+INVALID_COMMENT = "invalid-comment.xlsx"
+UNKNOWN_JOB = "unknown-job.xlsx"
+DUPLICATE_JOB_ID = "duplicate-job-id.xlsx"
+EXAMPLES = (
+    VALID,
+    NOT_XLSX,
+    WRONG_TEMPLATE,
+    EMPTY,
+    OLDER_EXPORT,
+    REUSED_EXPORT,
+    INVALID_STOPPED,
+    INVALID_DATE,
+    INVALID_WEIGHT,
+    INVALID_COMMENT,
+    UNKNOWN_JOB,
+    DUPLICATE_JOB_ID,
+)
 
 # Correct supplier updates by Job ID and registry key, as the cells the supplier types.
 # Stage dates follow the stage order and lie after the export and not after DEMO_TODAY
@@ -81,6 +108,34 @@ UPDATES: dict[str, dict[str, object]] = {
 OLDER_UPDATES: dict[str, dict[str, object]] = {"PTS-0002": {"welded": date(2026, 11, 10)}}
 REUSED_UPDATES: dict[str, dict[str, object]] = {"PTS-0007": {"inspected": date(2026, 11, 18)}}
 
+# The cells of the files that test the value rules, by Job ID and registry key. Values
+# the supplier could type or paste; the other cells are as exported.
+INVALID_UPDATES: dict[str, dict[str, dict[str, object]]] = {
+    INVALID_STOPPED: {
+        "PTS-0001": {"stopped": "Kanskje"},  # R1
+        "PTS-0002": {"stopped": "Ja"},  # R2: no stop reason
+    },
+    INVALID_DATE: {
+        "PTS-0001": {"inspected": "neste uke"},  # R5
+        "PTS-0002": {"welded": "24.11.2026"},  # a date as text is accepted
+    },
+    INVALID_WEIGHT: {
+        "PTS-0002": {"weight": "64,5"},  # R8: a number stored as text
+        "PTS-0003": {"weight": 0},  # R8
+        "PTS-0004": {"weight": -5},  # R8
+        "PTS-0006": {"weight": Decimal("42.5")},
+    },
+    INVALID_COMMENT: {
+        "PTS-0001": {"comment": ("Avvik på sveis. " * 63).strip()},  # R9: 1007 characters
+        "PTS-0002": {"comment": "Sveising starter i uke 48."},
+    },
+}
+
+# `unknown-job.xlsx`: this job's row gets a Job ID that does not exist.
+REPLACED_JOB, MISSING_JOB = "PTS-0006", "PTS-9999"
+# `duplicate-job-id.xlsx`: the first job's row is written over the second.
+COPIED_JOB, OVERWRITTEN_JOB = "PTS-0005", "PTS-0006"
+
 # The seeded export each file is made from.
 SOURCES: dict[str, DemoExport] = {
     VALID: ALFA_LATEST_EXPORT,
@@ -89,6 +144,7 @@ SOURCES: dict[str, DemoExport] = {
     EMPTY: ALFA_LATEST_EXPORT,
     OLDER_EXPORT: ALFA_FIRST_EXPORT,
     REUSED_EXPORT: BETA_EXPORT,
+    **dict.fromkeys((*INVALID_UPDATES, UNKNOWN_JOB, DUPLICATE_JOB_ID), ALFA_LATEST_EXPORT),
 }
 
 # `wrong-template.xlsx`: the column renamed, as a supplier might retype its header.
@@ -122,6 +178,25 @@ def apply_updates(sheet, updates: dict[str, dict[str, object]]) -> None:
 def _column(sheet, key: str) -> int:
     label = next(spec.label for spec in FILE_FIELDS if spec.key == key)
     return next(cell.column for cell in sheet[1] if cell.value == label)
+
+
+def _row(sheet, job_id: str) -> int:
+    column = _column(sheet, "job_id")
+    return next(
+        row for row in range(2, sheet.max_row + 1) if sheet.cell(row, column).value == job_id
+    )
+
+
+def replace_job_id(sheet) -> None:
+    """Give the row of REPLACED_JOB a Job ID that PTS has never made."""
+    set_cell(sheet.cell(_row(sheet, REPLACED_JOB), _column(sheet, "job_id")), MISSING_JOB)
+
+
+def duplicate_job_row(sheet) -> None:
+    """Write every value of COPIED_JOB's row over OVERWRITTEN_JOB's row."""
+    source, target = _row(sheet, COPIED_JOB), _row(sheet, OVERWRITTEN_JOB)
+    for column in range(1, sheet.max_column + 1):
+        sheet.cell(target, column).value = sheet.cell(source, column).value
 
 
 def break_template(sheet) -> None:
@@ -199,6 +274,16 @@ def build_examples(folder: Path) -> None:
         for name, updates in ((OLDER_EXPORT, OLDER_UPDATES), (REUSED_EXPORT, REUSED_UPDATES)):
             workbook = export_file(SOURCES[name])
             apply_updates(workbook[texts.JOBS_SHEET], updates)
+            save_fixed(workbook, folder / name)
+
+        for name, updates in INVALID_UPDATES.items():
+            workbook = export_file()
+            apply_updates(workbook[texts.JOBS_SHEET], updates)
+            save_fixed(workbook, folder / name)
+
+        for name, change in ((UNKNOWN_JOB, replace_job_id), (DUPLICATE_JOB_ID, duplicate_job_row)):
+            workbook = export_file()
+            change(workbook[texts.JOBS_SHEET])
             save_fixed(workbook, folder / name)
 
 

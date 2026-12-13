@@ -661,7 +661,17 @@ def test_unknown_import_id_is_refused(sessions):
     assert refused.value.code == UNKNOWN_IMPORT
 
 
-ACCEPTED_EXAMPLES = ("valid.xlsx", "reused-export.xlsx")
+# Files accepted as imports: the two correct ones and those whose rows the row rules reject.
+ACCEPTED_EXAMPLES = (
+    "valid.xlsx",
+    "reused-export.xlsx",
+    "invalid-stopped.xlsx",
+    "invalid-date.xlsx",
+    "invalid-weight.xlsx",
+    "invalid-comment.xlsx",
+    "unknown-job.xlsx",
+    "duplicate-job-id.xlsx",
+)
 
 
 EXAMPLES = sorted(path for path in TESTDATA.iterdir() if path.suffix in (".xlsx", ".csv"))
