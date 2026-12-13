@@ -243,9 +243,22 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - 446 tests pass, and Ruff reports nothing.
 - The project owner checked it and merged it into `main` through pull request #6. This completes Epic 2.
 
+## 18. Build: Story 3.1 — read a returned file safely (F1–F4)
+
+- Built on its own branch from spec `.docs/implementation-artifacts/spec-3-1-read-a-file-safely-and-run-f1-to-f4.md`. Epic 3's requirements were first compiled into `.docs/implementation-artifacts/epic-3-context.md`.
+- **Built:**
+  - an upload on Importer; a safe reader checks size (5 MB), unpacked size (50 MB), zip and macro content before parsing, and reads sheet «Jobber» as typed raw cells without evaluating formulas or following links
+  - the file checks in the order F1, F2 (reported with a missing Export ID), F4, F3, each with its rule ID and the problem in Norwegian; a rejected file is never stored
+  - an accepted file is kept under a generated name in the data folder; `pts-reset` also empties it
+  - `not-xlsx.csv`, `wrong-template.xlsx` and `empty.xlsx` in `testdata/`, built from the seeded exports, with their expected results documented and tested
+- **Assumed by Claude, marked `[ASSUMPTION]`:** until Story 3.2 an accepted file only gets a confirmation message; extra columns in the file are ignored.
+- **Reviewed** by the three agents: of 18 claims, 9 were fixed (among them a size cap that now stops a too large upload before it is read), 8 rejected with reasons, and 1 deferred (very many blank formatted rows).
+- 539 tests pass, and Ruff reports nothing.
+- The project owner checked it in the browser and merged it into `main` through pull request #7.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Epic 3, review a returned file.
+- Next: Story 3.2, check the export (F5) and keep a pending import.

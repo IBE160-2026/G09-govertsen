@@ -35,3 +35,5 @@
 - [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Avklare om annen konto eller PC ble brukt i starten (prompter til rapporten)
 - [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke demodata og «NY REVISJON» i Excel, si merge for Story 2.3 (løst 2026-12-13)
 - [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Fullføre refleksjonsrapporten (FYLL INN-punktene, kap. 4.3–7) når appen er ferdig
+- [x] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Sjekke Importer med testfilene og si merge for Story 3.1 (løst 2026-12-13)
+- [ ] 2026-12-13 [story-1-3-apne-jobb](992-2026-12-12-23-12-03-story-1-3-apne-jobb.md) — Utsatt: grense for tomme formaterte rader i leseren (deferred-work.md), sjekkes med NFR-5 i Story 3.4
