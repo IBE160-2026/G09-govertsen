@@ -62,3 +62,20 @@ def test_file_that_is_not_a_database_stops_pts_with_the_reset_message(
     assert "ikke en PTS-database" in message
     assert "uv run pts-reset" in message
     assert settings.database_path.read_bytes() == before
+
+
+def test_failed_reset_says_so_in_norwegian_and_exits_1(monkeypatch, settings, capsys):
+    def failing_reset(settings):
+        raise RuntimeError("seed failed")
+
+    monkeypatch.setattr(entry, "load_settings", lambda: settings)
+    monkeypatch.setattr(entry, "reset_database", failing_reset)
+    with pytest.raises(SystemExit) as stopped:
+        entry.reset()
+    assert stopped.value.code == 1
+    captured = capsys.readouterr()
+    assert "Databasen er laget på nytt" not in captured.out
+    assert "Kunne ikke lage databasen" in captured.err
+    assert "ingen brukbar database" in captured.err
+    assert "uv run pts-reset" in captured.err
+    assert "Traceback" not in captured.err

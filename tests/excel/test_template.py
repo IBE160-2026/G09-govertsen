@@ -29,9 +29,10 @@ EXPORT_DATE = date(2026, 12, 13)
 LOCKED_COLUMNS = "ABCDEFGHI"
 EDITABLE_COLUMNS = "JKLMNOPQRST"
 GREY, YELLOW, RED, ORANGE = "E7E6E6", "FFF2CC", "FFC7CE", "FFD966"
+NEW_REVISION = "F8CBAD"  # light red, as in the template draft
 
 
-def job(**values) -> dict:
+def job(new_revision=False, **values) -> dict:
     base = {
         "job_id": "PTS-0001",
         "room": "0101",
@@ -44,7 +45,7 @@ def job(**values) -> dict:
         "weight": Decimal("125.5"),
         "stopped": False,
     }
-    return export_row({**base, **values}, EXPORT_ID, EXPORT_DATE)
+    return export_row({**base, **values}, EXPORT_ID, EXPORT_DATE, new_revision=new_revision)
 
 
 ROWS = [
@@ -283,3 +284,31 @@ def test_styling_leaves_the_stored_values_unchanged():
     expected = load_workbook(BytesIO(workbook_bytes(plain))).active
     as_read = [[(cell.value, cell.data_type) for cell in row] for row in sheet.iter_rows()]
     assert as_read == [[(cell.value, cell.data_type) for cell in row] for row in expected]
+
+
+def test_fr10_new_revision_cells_are_light_red_bold_dark_red_and_locked():
+    rows = [job(), job(new_revision=True, job_id="PTS-0002")]
+    sheet = load_workbook(BytesIO(supplier_file(rows)))["Jobber"]
+    revision, note = column_of("Revisjon"), column_of("Revisjonsmerknad")
+    assert (sheet[f"{note}2"].value, sheet[f"{note}3"].value) == (None, "NY REVISJON")
+    for column in (revision, note):
+        marked, plain = sheet[f"{column}3"], sheet[f"{column}2"]
+        assert (fill(marked), marked.font.bold, marked.font.color.rgb[-6:]) == (
+            NEW_REVISION,
+            True,
+            "9C0006",
+        )
+        assert marked.protection.locked
+        assert (fill(plain), bool(plain.font.bold), plain.protection.locked) == (GREY, False, True)
+    # The rest of the marked row keeps the normal style.
+    assert fill(sheet[f"{column_of('Jobb-ID')}3"]) == GREY
+    assert not sheet[f"{column_of('Jobb-ID')}3"].font.bold
+
+
+def test_fr10_only_the_new_revision_note_gets_the_red_style():
+    other = job(job_id="PTS-0002")
+    other["revision_note"] = "noe annet"
+    sheet = load_workbook(BytesIO(supplier_file([other])))["Jobber"]
+    for label in ("Revisjon", "Revisjonsmerknad"):
+        cell = sheet[f"{column_of(label)}2"]
+        assert (fill(cell), bool(cell.font.bold)) == (GREY, False), label

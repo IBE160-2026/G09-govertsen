@@ -93,6 +93,9 @@ YES_NO_LABELS = {True: "Ja", False: "Nei"}
 EXPORT_ID_FIELD = Field("export_id", "Eksport-ID", FieldType.TEXT, True, _L)
 EXPORT_DATE_FIELD = Field("export_date", "Eksportdato", FieldType.DATE, True, _L)
 REVISION_NOTE_FIELD = Field("revision_note", "Revisjonsmerknad", FieldType.TEXT, False, _L)
+# The revision note of a job with a new-revision mark (PRD FR-10): shown in the file and
+# stored in the export as it is.
+NEW_REVISION_NOTE = "NY REVISJON"
 
 
 def _file_fields() -> tuple[Field, ...]:

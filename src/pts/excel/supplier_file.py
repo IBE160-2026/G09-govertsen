@@ -24,6 +24,7 @@ from pts.domain.fields import (
     FILE_FIELDS,
     MAX_DATE,
     MIN_DATE,
+    NEW_REVISION_NOTE,
     STAGE_KEYS,
     STOP_REASONS,
     YES_NO_LABELS,
@@ -44,6 +45,10 @@ EDITABLE_FILL = PatternFill("solid", fgColor="FFF2CC")  # yellow
 # Conditional fills set both colours: Excel reads a solid conditional fill from bgColor.
 MISSING_FILL = PatternFill("solid", start_color="FFC7CE", end_color="FFC7CE")  # red: missing
 OUT_OF_ORDER_FILL = PatternFill("solid", start_color="FFD966", end_color="FFD966")  # orange
+# A job with a new revision (FR-10): Revisjon and Revisjonsmerknad stand out, still locked.
+NEW_REVISION_FILL = PatternFill("solid", fgColor="F8CBAD")  # light red
+NEW_REVISION_FONT = Font(bold=True, color="9C0006")  # dark red
+NEW_REVISION_KEYS = ("revision", "revision_note")
 _SIDE = Side(style="thin", color="BFBFBF")
 BORDER = Border(left=_SIDE, right=_SIDE, top=_SIDE, bottom=_SIDE)
 HEADER_FONT = Font(bold=True, color="FFFFFF")
@@ -101,6 +106,7 @@ def supplier_file(rows: Sequence[Mapping[str, object]]) -> bytes:
 
     lists = _write_lists(workbook)
     _style_jobs(jobs, last_row)
+    _mark_new_revisions(jobs, rows)
     if last_row > 1:
         _add_validation(jobs, lists, last_row)
         _add_highlighting(jobs, last_row)
@@ -137,6 +143,17 @@ def _style_jobs(sheet, last_row: int) -> None:
     sheet.row_dimensions[1].height = HEADER_HEIGHT
     frozen = list(COLUMNS).index(LAST_FROZEN_KEY) + 2  # the first column that scrolls
     sheet.freeze_panes = f"{get_column_letter(frozen)}2"
+
+
+def _mark_new_revisions(sheet, rows: Sequence[Mapping[str, object]]) -> None:
+    """FR-10: a row with the new-revision note gets the new-revision style in both cells."""
+    for row_number, row in enumerate(rows, start=2):
+        if row["revision_note"] != NEW_REVISION_NOTE:
+            continue
+        for key in NEW_REVISION_KEYS:
+            cell = sheet[f"{COLUMNS[key]}{row_number}"]
+            cell.fill = NEW_REVISION_FILL
+            cell.font = NEW_REVISION_FONT
 
 
 def _list_values() -> dict[str, list[str]]:

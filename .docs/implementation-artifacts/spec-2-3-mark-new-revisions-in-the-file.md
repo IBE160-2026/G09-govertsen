@@ -2,11 +2,11 @@
 title: 'Story 2.3: Mark new revisions in the file'
 type: 'feature'
 created: '2026-12-13'
-status: 'draft'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-2-context.md']
-baseline_commit: ''
+baseline_commit: 'ecfa41043625e31ef79bcf47aee05d4920854a75'
 ---
 
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
@@ -50,11 +50,11 @@ baseline_commit: ''
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] domain and excel: note, highlight -- FR-10
-- [ ] services: clear marks in the export transaction -- FR-10, AD-5, AD-7
-- [ ] seed: fixed demo jobs and exports through the production code -- FR-26 (part), AD-16
-- [ ] testdata: `valid.xlsx`, README, builder -- FR-27a (`valid.xlsx` only)
-- [ ] tests: one per matrix row
+- [x] domain and excel: note, highlight -- FR-10
+- [x] services: clear marks in the export transaction -- FR-10, AD-5, AD-7
+- [x] seed: fixed demo jobs and exports through the production code -- FR-26 (part), AD-16
+- [x] testdata: `valid.xlsx`, README, builder -- FR-27a (`valid.xlsx` only)
+- [x] tests: one per matrix row
 
 **Acceptance Criteria:**
 - Given a fresh clone, when the README steps are followed and `uv run pts-reset` is run, then Leverandører shows Alfa's last sent date and `testdata/valid.xlsx` matches Alfa's latest export.
@@ -75,6 +75,33 @@ baseline_commit: ''
 
 ## Implementation Notes
 
+- The demo data is loaded by `uv run pts-reset` only (`reset_database` → `seed_demo`). The first start (`init_database`) still seeds only the three suppliers; that is the way for tests to get a database with only the suppliers, so no existing test fixture changed. `[ASSUMPTION]` for the project owner to confirm: the alternative was to load the demo data on the first start too.
+- `seed_demo` runs each step as its own production transaction (`create_job`, `generate_supplier_file`, `register_new_revision`), checks that every job and export got its fixed ID, and on any failure `reset_database` deletes the database and the export files again.
+- Seeded timeline: 11 jobs `PTS-0001`–`PTS-0011` (Alfa 6, Beta 3, Gamma 2; rooms 0101–0412; areas A, B and none) → first supplier values → `EXP-20261106-0001` (Alfa) and `EXP-20261113-0002` (Beta) → more values → `EXP-20261120-0003` (Alfa) → `PTS-0008` (Beta) revision B → C, so it carries the mark. Next IDs: `PTS-0012`, export `…-0004`.
+- The mark decision: `RevisionEvent.EXPORTED` and `new_revision_mark_decision` (SET on a new revision, CLEARED on export) next to `mismatch_flag_decision` (LEFT on export). The export applies both through `apply_flag_decision` to the ORM jobs inside the export transaction; no history entry.
+- `NEW_REVISION_NOTE = "NY REVISJON"` lives in `domain/fields.py` beside `REVISION_NOTE_FIELD`, because it is the canonical stored value; `excel/texts.py` uses it.
+- `Clock` got an optional `fixed_now`; seeded exports are made at 12:00 on their export date, so `created_at` matches the export date. `DEMO_TODAY` (27.11.2026) and `ALFA`, `BETA`, `GAMMA` are defined once in `services/seed.py`.
+- A failed `pts-reset` prints a Norwegian message and exits 1. The cleanup after a failed demo seed logs its own `OSError` and re-raises the original error.
+- `testdata/build_valid.py` edits the saved export file with openpyxl (values via `set_cell`); round trip keeps protection, validation, conditional formatting, comments and the very hidden «Lister».
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Review 2026-12-13, three layers on the diff since `ecfa410` (without the binary `valid.xlsx`): Blind Hunter (BH), Edge Case Hunter (EC), Verification Gap (VG).
+
+| # | Source | Location | Claim | Verdict | Route | Evidence |
+|---|--------|----------|-------|---------|-------|----------|
+| 1 | VG, BH, EC | `tests/test_testdata.py` | The drift check compares values only; a stripped or stale `valid.xlsx` passes | medium | patch | `cells()` reads `values_only=True`; the README claimed more. |
+| 2 | BH | `excel/supplier_file.py` | The red style follows any non-empty note | low | patch | Holds today only because the note has one value. |
+| 3 | BH, EC | `services/seed.py` | Seed values bypass the domain rules; a mistyped Job ID gives `AttributeError` | medium | patch | Beta and Gamma values are never checked. |
+| 4 | EC | `services/seed.py` | Seeded `created_at` uses the real time, weeks after the export date | low | patch | `Clock.now()` is not pinned. |
+| 5 | EC | `services/seed.py` | A cleanup failure masks the original seed error | low | patch | Same pattern as Story 2.1 #4. |
+| 6 | BH | `__main__.py` | A failed reset prints a raw traceback | medium | patch | `reset()` catches nothing. |
+| 7 | BH | `tests/services` | Missing: a closed job keeps its mark; mark set again after an export | low | patch | Only the other-supplier case was tested. |
+| 8 | BH | seed and tests | Demo date and supplier IDs are repeated literals | low | patch | One source. |
+| 9 | BH, EC | `tests/services/test_seed.py` | Order asserted without `ORDER BY` | low | patch | Relies on SQLite row order. |
+| 10 | BH | `tests/web` | Leverandører dates not tied to their rows | low | patch | Swapped dates would pass. |
+| 11 | BH | `testdata/README.md` | Next IDs after reset missing; two wordings of the delivery rule | low | patch | |
+| 12 | BH, VG | `testdata/` | `valid.xlsx` not in the diff | false | reject | Untracked at review time; staged with the commit. |
+| 13 | BH | `sprint-status.yaml` | Status mismatch with the spec | false | reject | Step 5 sets `review`. |

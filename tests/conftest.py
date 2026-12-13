@@ -1,12 +1,9 @@
 """Shared fixtures. No test may write to the repository's `data/` folder."""
 
-from datetime import date
-
 import pytest
 
+from pts.services.seed import DEMO_TODAY
 from pts.settings import Settings
-
-DEMO_TODAY = date(2026, 11, 27)
 
 
 @pytest.fixture(autouse=True)

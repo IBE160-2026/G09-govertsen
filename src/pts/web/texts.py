@@ -111,6 +111,11 @@ OLD_SCHEMA_MESSAGE = (
     "Databasen {path} er laget av en annen versjon av PTS og kan ikke brukes. " + _RESET_HINT
 )
 NOT_A_DATABASE_MESSAGE = "Filen {path} er ikke en PTS-database. " + _RESET_HINT
+RESET_FAILED_MESSAGE = (
+    "Kunne ikke lage databasen {path} på nytt med demodata. "
+    "Databasen og leverandørfilene er slettet, så ingen brukbar database ble laget. "
+    "Stopp appen og kjør «uv run pts-reset» på nytt."
+)
 
 
 def field_error(code: str, spec: Field) -> str:

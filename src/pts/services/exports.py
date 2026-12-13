@@ -14,6 +14,12 @@ from pts.db.tables import EXPORT_SEQUENCE, Export, ExportRow, HistoryEntry, Job,
 from pts.domain.exports import export_row, export_sort_key, format_export_id
 from pts.domain.fields import FIELDS, canonical_to_text
 from pts.domain.jobs import is_open
+from pts.domain.revisions import (
+    RevisionEvent,
+    apply_flag_decision,
+    mismatch_flag_decision,
+    new_revision_mark_decision,
+)
 from pts.excel.supplier_file import supplier_file
 from pts.services.errors import AppError
 from pts.services.sequences import next_value
@@ -44,8 +50,9 @@ def generate_supplier_file(
 
     One transaction allocates the Export ID, reads the jobs, writes the file to a
     temporary name in the export folder and renames it, then stores the export and its
-    rows from the same in-memory values and commits. On any failure the files this call
-    wrote are removed and nothing is stored. A file that already has the export's name is
+    rows from the same in-memory values, clears the new-revision mark of every job in the
+    file (FR-10) and commits. On any failure the files this call
+    wrote are removed and nothing is stored or cleared. A file that already has the export's name is
     never overwritten: the export fails. Raises AppError(UNKNOWN_SUPPLIER),
     AppError(NO_OPEN_JOBS), or AppError(EXPORT_FAILED) with the cause chained.
     """
@@ -71,7 +78,13 @@ def generate_supplier_file(
             export_date = clock.today()
             export_id = format_export_id(export_date, sequence_number)
             rows = [
-                export_row(_job_values(job, supplier_name), export_id, export_date) for job in jobs
+                export_row(
+                    _job_values(job, supplier_name),
+                    export_id,
+                    export_date,
+                    new_revision=job.new_revision_mark,
+                )
+                for job in jobs
             ]
             content = supplier_file(rows)
 
@@ -112,6 +125,7 @@ def generate_supplier_file(
                 for row in rows
                 for key, value in row.items()
             )
+            _mark_exported(jobs)
     except BaseException as error:
         for path in (temporary, saved):
             if path is not None:
@@ -123,6 +137,15 @@ def generate_supplier_file(
             raise
         raise AppError(EXPORT_FAILED) from error
     return GeneratedExport(export_id, supplier_name, len(rows))
+
+
+def _mark_exported(jobs: list[Job]) -> None:
+    """The jobs are in the file: the domain decides their marks (FR-10, AD-7). No history."""
+    mark = new_revision_mark_decision(RevisionEvent.EXPORTED)
+    mismatch_flag = mismatch_flag_decision(RevisionEvent.EXPORTED)
+    for job in jobs:
+        job.new_revision_mark = apply_flag_decision(mark, job.new_revision_mark)
+        job.revision_mismatch_flag = apply_flag_decision(mismatch_flag, job.revision_mismatch_flag)
 
 
 def _job_values(job: Job, supplier_name: str) -> dict[str, object]:

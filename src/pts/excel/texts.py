@@ -4,7 +4,7 @@ Column labels and allowed values come from the field registry; this module holds
 sheet names, the header comments, the cell check messages and the instructions.
 """
 
-from pts.domain.fields import FIELDS_BY_KEY, MAX_DATE, MIN_DATE, STAGE_KEYS
+from pts.domain.fields import FIELDS_BY_KEY, MAX_DATE, MIN_DATE, NEW_REVISION_NOTE, STAGE_KEYS
 
 JOBS_SHEET = "Jobber"
 INSTRUCTIONS_SHEET = "Instruksjoner"
@@ -18,7 +18,7 @@ STAGE_ORDER = ", ".join(FIELDS_BY_KEY[key].label for key in STAGE_KEYS)
 # Header comments, keyed by registry key.
 HEADER_COMMENTS = {
     "revision_note": (
-        "NY REVISJON = tegningsrevisjonen er endret siden forrige fil til denne "
+        f"{NEW_REVISION_NOTE} = tegningsrevisjonen er endret siden forrige fil til denne "
         "leverandøren. Bruk den nye tegningen."
     ),
     "material": "Dato for når materialet er på plass. Tomt = ikke klart.",
@@ -99,7 +99,7 @@ def instructions(
         (f"- Årsak til stopp kan være {stop_reasons}.", False),
         ("- Årsaken «Annet» krever en kommentar (rød celle hvis den mangler).", False),
         (
-            "- Rader merket NY REVISJON (rødt) har en ny tegningsrevisjon. "
+            f"- Rader merket {NEW_REVISION_NOTE} (rødt) har en ny tegningsrevisjon. "
             "Bruk den nye tegningen i den delte mappa.",
             False,
         ),

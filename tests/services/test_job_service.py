@@ -11,7 +11,7 @@ from pts.domain.fields import FIELDS, STAGE_KEYS
 from pts.domain.jobs import REQUIRED, UNKNOWN_SUPPLIER
 from pts.services.errors import AppError
 from pts.services.jobs import INVALID_JOB, create_job
-from pts.services.seed import SUPPLIERS, init_database, reset_database
+from pts.services.seed import DEMO_JOBS, SUPPLIERS, init_database, reset_database
 from pts.settings import Settings
 
 USER = "Planlegger (demo)"
@@ -113,16 +113,18 @@ def test_fr26_existing_database_is_not_seeded_again(sessions, settings):
 
 def test_fr26_reset_recreates_the_seed_and_restarts_job_ids(sessions, settings):
     with sessions() as session:
-        create_job(session, VALID, USER)
+        create_job(session, {**VALID, "drawing_number": "DEMO-9999"}, USER)
     sessions.kw["bind"].dispose()
     reset_database(settings)
     fresh = init_database(settings)
     try:
-        assert _jobs(fresh) == []
+        # Only the demo jobs: the job created before the reset is gone.
+        assert [job.job_id for job in _jobs(fresh)] == [demo.job_id for demo in DEMO_JOBS]
+        assert "DEMO-9999" not in {job.drawing_number for job in _jobs(fresh)}
         with fresh() as session:
             assert session.scalar(select(func.count()).select_from(Supplier)) == len(SUPPLIERS)
         with fresh() as session:
-            assert create_job(session, VALID, USER) == "PTS-0001"
+            assert create_job(session, VALID, USER) == f"PTS-{len(DEMO_JOBS) + 1:04d}"
     finally:
         fresh.kw["bind"].dispose()
 
