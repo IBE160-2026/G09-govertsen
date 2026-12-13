@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 
 from fastapi import FastAPI, Form, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException
@@ -17,6 +17,15 @@ from pts.clock import Clock
 from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
 from pts.domain.jobs import NEW_JOB_FIELDS
 from pts.services.errors import AppError
+from pts.services.exports import (
+    EXPORT_FAILED,
+    NO_OPEN_JOBS,
+    UNKNOWN_SUPPLIER,
+    export_file_path,
+    generate_supplier_file,
+    get_export,
+    list_suppliers_with_last_export,
+)
 from pts.services.jobs import (
     INVALID_JOB,
     INVALID_REVISION,
@@ -34,20 +43,39 @@ from pts.web.security import SECURITY_HEADERS, local_only, security_headers
 from pts.web.texts import (
     ACTIVE_STAGE_LABEL,
     ACTIVE_STAGES,
+    BACK_TO_SUPPLIERS,
     CANCEL,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
+    DOWNLOAD_FILE,
+    DOWNLOAD_STARTS,
+    ERROR_TITLE,
+    EXPORT_DATE_LABEL,
+    EXPORT_DONE,
+    EXPORT_DONE_TITLE,
+    EXPORT_FAILED_MESSAGE,
+    EXPORT_FILE_MISSING,
+    EXPORT_ID_LABEL,
+    EXPORT_NOT_CREATED,
     HISTORY_SOURCES,
+    JOB_COUNT_LABEL,
     JOB_CREATED,
     LAST_EXPORT_LABEL,
+    MAKE_SUPPLIER_FILE,
+    MAKE_SUPPLIER_FILE_FOR,
     NEW_REVISION_LABEL,
     NEW_REVISION_TITLE,
     NO_HISTORY,
+    NO_OPEN_JOBS_MESSAGE,
     REVISION_NOT_SAVED,
     REVISION_REGISTERED,
     REVISION_UNCHANGED,
     SAVE_REVISION,
+    SUPPLIER_COLUMN,
+    SUPPLIER_FILE_COLUMN,
+    SUPPLIERS_TITLE,
     field_error,
+    job_count,
 )
 
 WEB_DIR = Path(__file__).parent
@@ -210,6 +238,44 @@ def _read_detail(request: Request, job_id: str) -> JobDetail:
     return detail
 
 
+XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _export_file_url(export_id: str) -> str:
+    return f"/eksporter/{export_id}/fil"
+
+
+def _suppliers_page(
+    request: Request, alert_for: int | None = None, alert: str = "", status_code: int = 200
+) -> HTMLResponse:
+    """Leverandører; `alert` names the supplier `alert_for` through `{supplier}`."""
+    with request.app.state.sessions() as session:
+        suppliers = list_suppliers_with_last_export(session)
+    names = {supplier.id: supplier.name for supplier in suppliers}
+    if alert_for is not None and alert_for not in names:
+        raise HTTPException(404)
+    return render(
+        request,
+        "suppliers.html",
+        status_code,
+        title=SUPPLIERS_TITLE,
+        alert=alert.format(supplier=names[alert_for]) if alert else None,
+        supplier_column=SUPPLIER_COLUMN,
+        last_export_column=LAST_EXPORT_LABEL,
+        file_column=SUPPLIER_FILE_COLUMN,
+        button_label=MAKE_SUPPLIER_FILE,
+        suppliers=[
+            {
+                "id": supplier.id,
+                "name": supplier.name,
+                "last_sent": show_date(supplier.last_export_date),
+                "button_name": MAKE_SUPPLIER_FILE_FOR.format(supplier=supplier.name),
+            }
+            for supplier in suppliers
+        ],
+    )
+
+
 def _placeholder(title: str):
     def page(request: Request) -> HTMLResponse:
         return render(request, "placeholder.html", title=title)
@@ -232,7 +298,7 @@ def create_app(settings: Settings) -> FastAPI:
         return RedirectResponse("/jobber")
 
     for path, title in PAGES:
-        if path != "/jobber":
+        if path not in ("/jobber", "/leverandorer"):
             app.add_api_route(path, _placeholder(title), methods=["GET"])
 
     @app.get("/jobber")
@@ -302,6 +368,78 @@ def create_app(settings: Settings) -> FastAPI:
         query = urlencode({"revisjon": flag, "rev": normalize_text(revision)})
         return RedirectResponse(f"/jobber/{job_id}?{query}", status_code=303)
 
+    @app.get("/leverandorer")
+    def suppliers(request: Request) -> HTMLResponse:
+        return _suppliers_page(request)
+
+    @app.post("/leverandorer/{supplier_id}/leverandorfil", response_model=None)
+    def make_supplier_file(request: Request, supplier_id: int) -> HTMLResponse | RedirectResponse:
+        try:
+            with request.app.state.sessions() as session:
+                export = generate_supplier_file(
+                    session, supplier_id, settings, request.app.state.clock, settings.user_name
+                )
+        except AppError as error:
+            if error.code == UNKNOWN_SUPPLIER:
+                raise HTTPException(404) from None
+            if error.code == NO_OPEN_JOBS:
+                return _suppliers_page(request, supplier_id, NO_OPEN_JOBS_MESSAGE)
+            if error.code != EXPORT_FAILED:
+                raise
+            logger.error("Supplier file failed", exc_info=error.__cause__)
+            try:
+                return _suppliers_page(request, supplier_id, EXPORT_FAILED_MESSAGE, 500)
+            except HTTPException:
+                raise
+            except Exception:  # e.g. the database itself failed; say so without it
+                logger.exception("Leverandører could not be shown after the failure")
+                return render(
+                    request, "error.html", 500, title=ERROR_TITLE, message=EXPORT_NOT_CREATED
+                )
+        return RedirectResponse(f"/eksporter/{export.export_id}", status_code=303)
+
+    @app.get("/eksporter/{export_id}")
+    def export_done(request: Request, export_id: str) -> HTMLResponse:
+        with request.app.state.sessions() as session:
+            export = get_export(session, settings, export_id)
+        if export is None:
+            raise HTTPException(404)
+        return render(
+            request,
+            "export_done.html",
+            title=EXPORT_DONE_TITLE,
+            nav_path="/leverandorer",
+            status=" ".join(
+                [
+                    EXPORT_DONE.format(
+                        export_id=export.export_id,
+                        supplier=export.supplier_name,
+                        jobs=job_count(export.job_count),
+                    ),
+                    *([DOWNLOAD_STARTS] if export.file_available else []),
+                ]
+            ),
+            file_available=export.file_available,
+            file_missing=EXPORT_FILE_MISSING.format(file_name=export.file_name),
+            fields=[
+                (SUPPLIER_COLUMN, export.supplier_name),
+                (EXPORT_ID_LABEL, export.export_id),
+                (EXPORT_DATE_LABEL, show_date(export.export_date)),
+                (JOB_COUNT_LABEL, str(export.job_count)),
+            ],
+            file_url=_export_file_url(export.export_id),
+            download_label=DOWNLOAD_FILE.format(file_name=export.file_name),
+            back_label=BACK_TO_SUPPLIERS,
+        )
+
+    @app.get("/eksporter/{export_id}/fil")
+    def export_file(request: Request, export_id: str) -> FileResponse:
+        with request.app.state.sessions() as session:
+            path = export_file_path(session, settings, export_id)
+        if path is None:
+            raise HTTPException(404)
+        return FileResponse(path, media_type=XLSX_MEDIA_TYPE, filename=f"{export_id}.xlsx")
+
     @app.exception_handler(HTTPException)
     def http_error(request: Request, exc: HTTPException) -> HTMLResponse:
         if exc.status_code == 404:
@@ -335,7 +473,7 @@ def create_app(settings: Settings) -> FastAPI:
             request,
             "error.html",
             500,
-            title="Noe gikk galt",
+            title=ERROR_TITLE,
             message="Ingenting ble endret. Prøv igjen.",
         )
         # Starlette serves this handler outside the user middleware, so set the headers here.

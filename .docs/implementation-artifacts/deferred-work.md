@@ -31,3 +31,6 @@
 - source_spec: `.docs/implementation-artifacts/spec-1-4-register-a-new-drawing-revision.md`
   summary: Limit revision length and reject invisible characters, together with the Epic 2 text-length rule.
   evidence: low. A revision with a zero-width character counts as new and sets the mark.
+- source_spec: `.docs/implementation-artifacts/spec-2-1-generate-and-download-a-supplier-file.md`
+  summary: Reject or remove control characters in job text (openpyxl refuses them), together with the Story 2.2 text rules.
+  evidence: medium. A pasted `\x0b` in a comment makes every export for that supplier fail with nothing stored.

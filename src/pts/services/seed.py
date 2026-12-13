@@ -2,16 +2,27 @@
 
 from pathlib import Path
 
-from sqlalchemy import Engine, inspect
+from sqlalchemy import Engine, inspect, select
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session, sessionmaker
 
-from pts.db.tables import JOB_SEQUENCE, Base, Sequence, Supplier, create_tables, make_engine
+from pts.db.tables import (
+    EXPORT_SEQUENCE,
+    JOB_SEQUENCE,
+    Base,
+    Sequence,
+    Supplier,
+    create_tables,
+    make_engine,
+)
 from pts.services.errors import AppError
 from pts.settings import Settings
 
 # Fixed IDs, so seeded data and later example files always agree.
 SUPPLIERS = ((1, "Leverandør Alfa"), (2, "Leverandør Beta"), (3, "Leverandør Gamma"))
+
+# Sequences this version needs; a database seeded without one of them is old.
+REQUIRED_SEQUENCES = {JOB_SEQUENCE, EXPORT_SEQUENCE}
 
 # The database's tables differ from this version of PTS. There are no migrations in v1.
 OLD_SCHEMA = "old_schema"
@@ -20,13 +31,15 @@ NOT_A_DATABASE = "not_a_database"
 
 
 def seed(session: Session) -> None:
-    """Load the demo suppliers and set the Job ID sequence so the next job is PTS-0001.
+    """Load the demo suppliers and set the sequences so the next job is PTS-0001 and the
+    next export number is 0001.
 
     Runs on an empty database, in one transaction.
     """
     with session.begin():
         session.add_all(Supplier(id=id, name=name) for id, name in SUPPLIERS)
         session.merge(Sequence(name=JOB_SEQUENCE, last_value=0))
+        session.merge(Sequence(name=EXPORT_SEQUENCE, last_value=0))
 
 
 def _is_seeded(engine: Engine) -> bool:
@@ -35,7 +48,8 @@ def _is_seeded(engine: Engine) -> bool:
 
 
 def _check_schema(engine: Engine) -> None:
-    """Raise AppError(OLD_SCHEMA) when an existing table's columns differ from the code.
+    """Raise AppError(OLD_SCHEMA) when an existing table's columns differ from the code,
+    or when a seeded database lacks a sequence that this version needs.
 
     Runs before anything is created, so an old database is left exactly as it was.
     Missing tables are fine: `create_tables` adds them.
@@ -47,6 +61,12 @@ def _check_schema(engine: Engine) -> None:
             continue
         columns = {column["name"] for column in inspector.get_columns(table.name)}
         if columns != {column.name for column in table.columns}:
+            raise AppError(OLD_SCHEMA)
+    # A seeded database (it has sequences) must have every sequence this version uses.
+    if Sequence.__tablename__ in existing:
+        with Session(engine) as session:
+            names = set(session.scalars(select(Sequence.name)))
+        if names and not REQUIRED_SEQUENCES <= names:
             raise AppError(OLD_SCHEMA)
 
 
@@ -89,6 +109,14 @@ def init_database(settings: Settings) -> sessionmaker[Session]:
 
 
 def reset_database(settings: Settings) -> None:
-    """Delete the database file and create it again with the seed. Stop the app first."""
+    """Delete the database file and the generated supplier files, and create the database
+    again with the seed. Stop the app first.
+
+    The export sequence starts again, so an old file would carry a new export's name.
+    """
     _delete_database_files(settings.database_path)
+    if settings.export_dir.is_dir():
+        for path in settings.export_dir.iterdir():
+            if path.is_file():
+                path.unlink()
     _open_database(settings).dispose()

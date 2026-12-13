@@ -1,8 +1,8 @@
 """AD-8: every stored choice value and every history source has a Norwegian label."""
 
-from pts.domain.fields import FIELDS, FieldType
+from pts.domain.fields import CHOICE_LABELS, FIELDS, FieldType
 from pts.domain.history import SOURCES
-from pts.web.texts import CHOICE_LABELS, HISTORY_SOURCES
+from pts.web.texts import HISTORY_SOURCES
 
 
 def test_ad8_every_choice_value_has_a_label():

@@ -4,10 +4,20 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import URL, Engine, ForeignKey, String, TypeDecorator, create_engine, event
+from sqlalchemy import (
+    URL,
+    Engine,
+    ForeignKey,
+    String,
+    TypeDecorator,
+    UniqueConstraint,
+    create_engine,
+    event,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 JOB_SEQUENCE = "job"
+EXPORT_SEQUENCE = "export"  # the `nnnn` of every Export ID, across suppliers and days
 
 
 class DecimalText(TypeDecorator[Decimal]):
@@ -93,6 +103,44 @@ class Sequence(Base):
 
     name: Mapped[str] = mapped_column(primary_key=True)
     last_value: Mapped[int]
+
+
+class Export(Base):
+    """One generated supplier file (AD-5). Never updated or deleted.
+
+    `number` counts the supplier's exports: "latest export" of a supplier is the highest
+    number. `sequence_number` is the global `nnnn` of the Export ID, so it orders all
+    exports, also of a job that moved to another supplier.
+    `last_history_seq` is the highest history `seq` at export time (0 when there was
+    none); "after the export" means a higher `seq` (AD-15).
+    """
+
+    __tablename__ = "export"
+    __table_args__ = (UniqueConstraint("supplier_id", "number"),)
+
+    export_id: Mapped[str] = mapped_column(primary_key=True)
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("supplier.id"))
+    number: Mapped[int]
+    sequence_number: Mapped[int] = mapped_column(unique=True)
+    export_date: Mapped[date]
+    created_at: Mapped[datetime]
+    user: Mapped[str]
+    last_history_seq: Mapped[int]
+    file_name: Mapped[str]  # in `Settings.export_dir`
+
+
+class ExportRow(Base):
+    """One cell of an export: a job's value for one file column, as canonical text (AD-13).
+
+    `field` is a key of `FILE_FIELDS`. Never updated or deleted.
+    """
+
+    __tablename__ = "export_row"
+
+    export_id: Mapped[str] = mapped_column(ForeignKey("export.export_id"), primary_key=True)
+    job_id: Mapped[str] = mapped_column(ForeignKey("job.job_id"), primary_key=True, index=True)
+    field: Mapped[str] = mapped_column(primary_key=True)
+    value: Mapped[str | None]
 
 
 def make_engine(database_path: Path) -> Engine:

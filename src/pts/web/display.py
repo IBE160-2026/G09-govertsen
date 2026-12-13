@@ -3,8 +3,14 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pts.domain.fields import FIELDS_BY_KEY, FieldType, canonical_from_text
-from pts.web.texts import CHOICE_LABELS, EMPTY, OTHER_FIELD_LABELS, YES_NO
+from pts.domain.fields import (
+    CHOICE_LABELS,
+    FIELDS_BY_KEY,
+    YES_NO_LABELS,
+    FieldType,
+    canonical_from_text,
+)
+from pts.web.texts import EMPTY, OTHER_FIELD_LABELS
 
 # Types of fields that can appear in history but are not in the registry.
 _OTHER_FIELD_TYPES = {"delivered_date": FieldType.DATE}
@@ -23,7 +29,7 @@ def show_value(key: str, value: object) -> str:
     if value is None or value == "":
         return EMPTY
     if isinstance(value, bool):
-        return YES_NO[value]
+        return YES_NO_LABELS[value]
     if isinstance(value, datetime):
         return show_time(value)
     if isinstance(value, date):

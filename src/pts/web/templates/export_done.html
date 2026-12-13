@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block head %}
+{% if file_available %}
+  <meta http-equiv="refresh" content="0; url={{ file_url }}">
+{% endif %}
+{% endblock %}
+{% block content %}
+<p class="status" role="status">{{ status }}</p>
+{% if not file_available %}
+<p class="alert" role="alert">{{ file_missing }}</p>
+{% endif %}
+<section class="card section">
+  <dl class="details">
+    {% for label, value in fields %}
+    <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+<p class="actions">
+  {% if file_available %}<a class="button" href="{{ file_url }}" download>{{ download_label }}</a>{% endif %}
+  <a class="button" href="/leverandorer">{{ back_label }}</a>
+</p>
+{% endblock %}
