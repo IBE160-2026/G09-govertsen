@@ -54,6 +54,10 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] Search for part of a drawing number or a word in a comment, with and without a filter; *Nullstill* clears both.
 
+## Story 6.5: overview
+
+- [ ] The app starts on *Oversikt*: three rings, five action cards, bars per stage and room. Each card opens the right list. Check it looks right at 200 % zoom.
+
 ## Choices marked for your approval
 
 - Story 6.3: the counts follow the other filters.

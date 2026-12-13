@@ -371,9 +371,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: no functional defect; small fixes.
 - All tests pass, and Ruff reports nothing.
 
+## 35. Build: Story 6.5 — progress overview
+
+- **Built:** *Oversikt*, the new start page: three rings, five action cards, and progress per stage and room.
+- **Reviewed** by one agent with screenshots in a headless browser at 1920 px and 200 %; small fixes.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 6.5, progress overview.
+- Next: Story 6.6, example files and README.
