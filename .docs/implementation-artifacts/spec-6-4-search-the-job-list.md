@@ -2,7 +2,7 @@
 title: 'Story 6.4: Search the job list'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: ['{project-root}/.docs/implementation-artifacts/epic-6-context.md']
 ---
@@ -28,6 +28,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Domain rule, field, tests
 
 ## Review Triage Log
+
+One reviewer: no functional defect; two weak tests tightened, and a search of spaces only no longer counts as a filter.
 
 ## Verification
 

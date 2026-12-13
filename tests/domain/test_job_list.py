@@ -79,5 +79,5 @@ def test_fr34_search_matches_part_of_four_fields_ignoring_case():
     assert found("0001") == ["PTS-0001"]
     assert found("") == ["PTS-0001", "PTS-0002"]
     assert found("finnes ikke") == []
-    both = JobFilter(search="pts", room="0101")
-    assert [j["job_id"] for j in jobs if matches(j, both, TODAY)] == ["PTS-0001"]
+    both = JobFilter(search="øvre", room="0101")  # each matches one job, together none
+    assert [j["job_id"] for j in jobs if matches(j, both, TODAY)] == []

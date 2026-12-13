@@ -421,6 +421,7 @@ def _jobs_page(
     show_closed: bool,
     search: str,
 ) -> HTMLResponse:
+    search = search.strip()
     with request.app.state.sessions() as session:
         jobs = list_jobs(session)
     wanted = JobFilter(
