@@ -316,9 +316,16 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - 1069 tests pass, and Ruff reports nothing. The dialog has not been tried in a browser yet; see `.docs/implementation-artifacts/browser-checklist.md`.
 - Merged without the owner's browser check, as she agreed for this evening.
 
+## 26. Build: Story 4.3 — reject an import
+
+- **Built:** *Avvis import* beside *Godkjenn import*, with its own dialog and result page; the decision, snapshot, time and user are stored and no job changes.
+- **Reviewed** by one agent: no defects in the code, three test gaps closed.
+- All tests pass, and Ruff reports nothing. Not yet tried in a browser.
+- One assumption for the owner: the log counts 0 changed jobs for a rejected import.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 4.3, reject an import.
+- Next: Story 4.4, the import log.

@@ -2,7 +2,7 @@
 title: 'Story 4.3: Reject an import'
 type: 'feature'
 created: '2026-12-13'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 context: ['{project-root}/.docs/implementation-artifacts/epic-4-context.md']
@@ -44,6 +44,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] `reject_import`, route, button and dialog, texts, tests
 
 ## Review Triage Log
+
+One reviewer: no product defects; three test gaps, all closed (one transaction, the dialog's form action, the stored counts).
 
 ## Verification
 

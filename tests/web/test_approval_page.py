@@ -179,20 +179,26 @@ def test_an_older_export_can_be_rejected(client, app, settings):
     new_export(app, settings)
     html = client.get(url).text
     assert 'id="reject-dialog"' in html and "Ja, avvis" in html
+    assert 'data-opens="reject-dialog"' in html and f'action="{url}/avvis"' in html
     assert reject(client, url).status_code == 303
 
 
 def test_a_failed_rejection_keeps_the_import_pending(client, monkeypatch):
     url = upload(client)
 
-    def fail(*args, **kwargs):
+    real = imports_module._log_decision
+
+    def fail(session, *args):  # after the log entry is written, before the commit
+        real(session, *args)
+        session.flush()
         raise RuntimeError("disk full")
 
-    monkeypatch.setattr(imports_module, "snapshot", fail)
+    monkeypatch.setattr(imports_module, "_log_decision", fail)
     response = reject(client, url)
     assert response.status_code == 500 and ALERT in response.text
     assert "Avvisningen mislyktes. Ingenting er lagret." in response.text
     assert "valid.xlsx" in client.get("/importer").text
+    assert client.get(f"{url}/vedtak").status_code == 404  # no log entry was left
 
 
 def test_rejecting_an_unknown_import_is_not_found(client):
