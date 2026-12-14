@@ -68,6 +68,7 @@ from pts.services.imports import (
     UPLOAD_FAILED,
     ImportChangeView,
     approve_import,
+    count_pending_imports,
     get_change_view,
     get_decision,
     list_pending_imports,
@@ -256,6 +257,7 @@ from pts.web.texts import (
     NOT_SAVED_FIELDS,
     NOTHING_STORED,
     OF_TOTAL,
+    ONLY_REJECT,
     OVERVIEW_TITLE,
     PACKAGE_CELL_VALUE,
     PACKAGE_CHANGED_MESSAGE,
@@ -718,7 +720,7 @@ def _overview_page(request: Request) -> HTMLResponse:
     with request.app.state.sessions() as session:
         jobs = list_jobs(session)
     with request.app.state.sessions() as session:
-        pending = len(list_pending_imports(session))
+        pending = count_pending_imports(session)
     figures = progress(jobs)
     counts = action_counts(jobs, JobFilter(), request.app.state.clock.today())
     cards = [
@@ -1214,7 +1216,7 @@ def _importer_page(
                 "export_id": item.export_id,
                 "file_name": item.file_name,
                 "uploaded_at": show_time(item.uploaded_at),
-                "unresolved": item.unresolved,
+                "unresolved": ONLY_REJECT if item.blocked else item.unresolved,
             }
             for item in pending
         ],
@@ -1296,7 +1298,8 @@ def _change_view_page(
         problems=[file_problem(problem) for problem in found.problems]
         + ([CONFLICTS_BLOCK] if found.view.unresolved_count else []),
         decisions=_decisions(found, base),
-        conflict_form=f"{base}/valg",
+        # No choices on an import that can only be rejected.
+        conflict_form=None if found.problems else f"{base}/valg",
         unsaved_note=CHOICES_UNSAVED,
         cancel_label=CANCEL,
         needs_script=NEEDS_SCRIPT,
@@ -1393,9 +1396,10 @@ def _view_context(view: ChangeView, base: str, shown: str) -> dict:
         ],
         no_rejected=NO_REJECTED_ROWS,
         warnings_title=WARNINGS_TITLE,
+        whole_file=WHOLE_FILE,
         warnings=[
             (
-                item.job_id or WHOLE_FILE,
+                item.job_id,  # None: the whole file (W9)
                 ROW_NUMBER.format(number=item.row_number) if item.row_number else None,
                 item.result.rule,
                 row_problem(item.result),

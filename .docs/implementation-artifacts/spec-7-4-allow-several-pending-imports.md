@@ -2,7 +2,7 @@
 title: 'Story 7.4: Allow several pending imports'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -30,6 +30,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Rules, upload, list, example files, tests
 
 ## Review Triage Log
+
+One reviewer, all fixed: «Hele fila» (W9) was shown as a link to a job; the overview evaluated every pending import to count them; an import that can only be rejected looked like any other; approving an older file after a newer one had no test.
 
 ## Verification
 

@@ -591,3 +591,4 @@ CHOICES_UNSAVED = "Valgene er endret. Trykk «Lagre valgene» før du godkjenner
 # Several pending imports (FR-19)
 WHOLE_FILE = "Hele fila"
 UNRESOLVED_COLUMN = "Uavklarte konflikter"
+ONLY_REJECT = "Kan bare avvises"

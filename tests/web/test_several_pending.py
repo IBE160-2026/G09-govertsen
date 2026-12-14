@@ -1,5 +1,6 @@
 """Story 7.4: several pending imports (FR-19, FR-20, FR-14b)."""
 
+import html as html_module
 import io
 import re
 from datetime import date
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 from sqlalchemy import create_engine, text
 
+from pts.db.tables import Job
 from pts.services.exports import generate_supplier_file
 from pts.services.seed import ALFA, init_database, reset_database
 from pts.web.app import create_app
@@ -74,7 +76,32 @@ def test_fr19_an_older_and_a_newer_file_can_both_be_approved(client, app):
     assert "Hele fila" in client.get("/importer/1").text  # W9 since the new export
     assert "Hele fila" not in client.get("/importer/2").text
     assert "Importen er godkjent" in approve(client, 2)
-    assert "Importen er godkjent" not in client.get("/importer/1").text  # still pending
+    page = client.get("/importer/1").text
+    assert 'href="/jobber/Hele' not in page and "Hele fila" in page
+    # The older file now meets the newer approval: PTS has 22.11, the file 23.11.
+    sent = {}
+    for name, seen in re.findall(r'name="sett-([^"]+)" value="([^"]*)"', page):
+        sent |= {f"sett-{name}": html_module.unescape(seen), f"valg-{name}": "pts"}
+    assert sent
+    client.post("/importer/1/valg", data=sent)
+    assert "Importen er godkjent" in approve(client, 1)
+    with app.state.sessions() as session:
+        assert session.get(Job, "PTS-0001").inspected == date(2026, 11, 22)  # kept
+        assert session.get(Job, "PTS-0002").welded == date(2026, 11, 24)  # from the file
+    log = client.get("/importlogg/1").text
+    assert "Fila er fra eksport" in log and 'href="/jobber/Hele' not in log
+
+
+def test_fr19_a_second_file_of_an_approved_export_can_only_be_rejected(client, app):
+    upload(client, "valid.xlsx")
+    upload(client, "newer.xlsx", newer_file(app, date(2026, 11, 22)))
+    upload(client, "valid.xlsx")
+    approve(client, 1)
+    listed = client.get("/importer").text
+    assert re.search(r'id="import-3">.*?Kan bare avvises', listed, re.S)
+    page = client.get("/importer/3").text
+    assert "F5: " in page and "Lagre valgene" not in page
+    assert re.search(r"Importer som venter.{0,200}>2<", client.get("/oversikt").text, re.S)
 
 
 def test_fr19_an_old_database_with_the_one_pending_index_accepts_two(settings):

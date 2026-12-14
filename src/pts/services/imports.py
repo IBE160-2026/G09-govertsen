@@ -214,6 +214,13 @@ class PendingImportSummary:
     uploaded_at: datetime
     row_count: int  # job rows in the file
     unresolved: int = 0  # conflict fields without a choice
+    blocked: bool = False  # its export has an approved import: it can only be rejected (F5)
+
+
+def count_pending_imports(session: Session) -> int:
+    """How many imports wait for a decision, without evaluating any. Reads only."""
+    query = select(func.count()).select_from(PendingImport)
+    return session.scalar(query.where(PendingImport.state == PENDING))
 
 
 def list_pending_imports(session: Session) -> list[PendingImportSummary]:
@@ -235,7 +242,11 @@ def list_pending_imports(session: Session) -> list[PendingImportSummary]:
     )
     found = [PendingImportSummary(*row) for row in rows]
     return [
-        replace(item, unresolved=_unresolved(evaluate_pending_import(session, item.id)))
+        replace(
+            item,
+            unresolved=_unresolved(evaluate_pending_import(session, item.id)),
+            blocked=_has_approved_import(session, item.export_id),
+        )
         for item in found
     ]
 
