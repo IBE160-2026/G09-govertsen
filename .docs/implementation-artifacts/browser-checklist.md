@@ -87,7 +87,13 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] After the preview, press *Opprett*; check the jobs in *Jobber*; go back and press again (nothing more is created).
 
+## Story 7.1: manual update
+
+- [ ] On a job: *Manuell oppdatering*; change a date and the weight; try *Stoppet* Ja without a reason; check the history.
+
 ## Choices marked for your approval
+
+- Story 7.1: only open jobs can be updated by hand, and a form opened before another change is not saved.
 
 - Story 8.2: nothing is created if PTS has changed for those drawing numbers since the preview.
 

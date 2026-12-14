@@ -525,3 +525,18 @@ PACKAGE_CHANGED_MESSAGE = (
     "Denne forhåndsvisningen kan ikke brukes, fordi PTS er endret siden den ble laget. Se i "
     "Jobber om de allerede er opprettet, eller last opp fila på nytt."
 )
+
+# Manual update (FR-28)
+UPDATE_BUTTON = "Manuell oppdatering"
+UPDATE_TITLE = "Manuell oppdatering · {job_id} · {drawing_number}"
+UPDATE_SAVE = "Lagre oppdateringen"
+UPDATE_REFUSED_MESSAGE = "Oppdateringen ble ikke lagret."
+UPDATE_CHANGED = (
+    "Oppdateringen ble ikke lagret, fordi jobben er endret siden du åpnet skjemaet. "
+    "Skjemaet viser verdiene slik de er nå."
+)
+UPDATE_CLOSED = "Jobben er lukket og kan ikke oppdateres."
+UPDATE_SAVED = "Jobben er oppdatert: {fields}."
+UPDATE_NOTHING = "Ingenting var endret."
+NOT_CHOSEN = "Ikke valgt"
+UPDATE_REASON_IGNORED = "Årsak til stopp ble ikke lagret, fordi Stoppet er Nei."

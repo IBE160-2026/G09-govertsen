@@ -18,6 +18,9 @@
 <p class="actions"><a class="button" href="/jobber/{{ job_id }}/ny-revisjon">{{ new_revision_label }}</a></p>
 {% endif %}
 <p class="actions"><a class="button" href="/jobber/{{ job_id }}/rediger">{{ edit_label }}</a></p>
+{% if is_open %}
+<p class="actions"><a class="button" href="/jobber/{{ job_id }}/oppdater">{{ update_label }}</a></p>
+{% endif %}
 {% if delivery %}
 <p class="actions">
   <button class="button button-primary" type="button" data-opens="deliver-dialog" disabled>{{ delivery.button }}</button>
