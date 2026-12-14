@@ -21,3 +21,5 @@ Sjekke at den ferdige appen virker, lagre og pushe alt, og kontrollere repoet mo
 - Rapporten: utdaterte tall, «Ingen JavaScript» i 2.3 er feil, og 5.1, 5.2, 5.3 og 5.5 svarer ikke på alle spørsmålene i malen.
 - Rapportmalen ber om at promptene lagres. Avgjøre om en gjennomgått utgave skal legges ved.
 - Leveringskravene er ikke funnet.
+
+Senere samme økt: eieren har bestemt at promptene ikke legges ved.

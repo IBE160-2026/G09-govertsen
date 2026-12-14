@@ -47,4 +47,4 @@
 - [ ] 2026-12-14 [uovervåket-bygging](990-2026-12-14-04-01-34-uovervaket-bygging-av-resten-av-storyene.md) — Gjøre tilgjengelighetskontrollen i accessibility-check.md (revisjon, bare tastatur, 200 % zoom)
 - [ ] 2026-12-14 [uovervåket-bygging](990-2026-12-14-04-01-34-uovervaket-bygging-av-resten-av-storyene.md) — Finne leveringskravene og levere
 - [ ] 2026-12-14 [sjekk-og-kravgjennomgang](989-2026-12-14-18-20-24-sjekk-og-kravgjennomgang.md) — Rette rapporten: utdaterte tall, «Ingen JavaScript» i 2.3, ubesvarte spørsmål i 5.1–5.3 og 5.5
-- [ ] 2026-12-14 [sjekk-og-kravgjennomgang](989-2026-12-14-18-20-24-sjekk-og-kravgjennomgang.md) — Lagre/legge ved promptene (kopi utenfor repoet; må renses for ekte firmanavn før eventuell commit)
+- [x] 2026-12-14 [sjekk-og-kravgjennomgang](989-2026-12-14-18-20-24-sjekk-og-kravgjennomgang.md) — Lagre/legge ved promptene (kopi utenfor repoet; må renses for ekte firmanavn før eventuell commit) (avsluttet 2026-12-14: eieren legger ikke ved promptene)
