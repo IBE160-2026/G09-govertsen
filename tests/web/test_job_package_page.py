@@ -4,7 +4,7 @@ import html as html_module
 import io
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -136,7 +136,7 @@ def test_fr31_confirming_creates_all_rows_that_are_not_skipped(client, settings)
     assert "DEMO-5002" in client.get("/jobber").text
     # The same preview sent again creates nothing.
     again = client.post("/jobbpakke/opprett", data={"data": data}).text
-    assert "PTS er endret siden forhåndsvisningen" in again
+    assert "PTS er endret siden den ble laget" in again
     assert len(job_numbers(settings)) == 20
 
 
@@ -169,8 +169,27 @@ def test_fr31_anything_else_creates_nothing(client, settings, data):
 
 
 def test_fr31_the_largest_package_can_be_confirmed(client, settings):
-    rows = [["R" * 50, "Å" * 50, f"DEMO-{n:05}" + "Ø" * 40, "A", "18.12.2026"] for n in range(500)]
+    wide = "𝔸"  # four bytes, twelve when percent-encoded
+    rows = [
+        [wide * 50, wide * 50, f"{n:05}" + wide * 45, wide * 10, "18.12.2026"] for n in range(500)
+    ]
     data = confirmation(client, package(rows))
     html = client.post("/jobbpakke/opprett", data={"data": data}).text
     assert "500 jobber er opprettet." in html
     assert len(job_numbers(settings)) == 517
+
+
+def test_fr31_the_created_jobs_hold_the_previewed_values(client, settings):
+    rows = [['01"&<', None, "DEMO-<7>", "B&", "18.12.2026"]]
+    client.post("/jobbpakke/opprett", data={"data": confirmation(client, package(rows))})
+    engine = create_engine(f"sqlite:///{settings.database_path}")
+    with Session(engine) as session:
+        job = session.get(Job, "PTS-0018")
+        stored = (job.room, job.area, job.drawing_number, job.revision, job.supplier_id)
+        assert stored == ('01"&<', None, "DEMO-<7>", "B&", 1)
+        assert (job.due_date, job.stopped, job.created_by) == (
+            date(2026, 12, 18),
+            False,
+            "Planlegger (demo)",
+        )
+    engine.dispose()

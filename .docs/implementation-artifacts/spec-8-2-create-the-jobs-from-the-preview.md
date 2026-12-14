@@ -2,7 +2,7 @@
 title: 'Story 8.2: Create the jobs from the preview'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -30,6 +30,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Service, button, tests
 
 ## Review Triage Log
+
+One reviewer: no defect in all-or-nothing or the round trip; fixed a double click that reported "nothing created" after creating, and two weak tests.
 
 ## Verification
 

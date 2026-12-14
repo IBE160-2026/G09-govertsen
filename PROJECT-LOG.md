@@ -414,9 +414,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: the template lost leading zeros below row 7; fixed with three smaller findings.
 - All tests pass, and Ruff reports nothing.
 
+## 42. Build: Story 8.2 — create jobs from a package (Extension)
+
+- **Built:** the preview can be confirmed; all rows that are not skipped are created in one operation.
+- **Reviewed** by one agent: a double click showed a misleading message; fixed.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 8.2, create the jobs from the preview.
+- Next: Story 7.1, record a manual update.

@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+{% block head %}
+<script src="/static/once.js?v={{ once_js_version }}" defer></script>
+{% endblock %}
 {% block content %}
 {% if alert or problems %}
 <div class="alert" role="alert" tabindex="-1" autofocus>
@@ -50,7 +53,7 @@
   {% endif %}
 </section>
 {% if preview.created %}
-<form class="section" method="post" action="/jobbpakke/opprett">
+<form class="section" method="post" action="/jobbpakke/opprett" data-once>
   <input type="hidden" name="data" value="{{ preview.confirmation }}">
   <button class="button button-primary" type="submit">{{ preview.create_button }}</button>
 </form>

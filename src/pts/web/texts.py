@@ -522,6 +522,6 @@ PACKAGE_CREATED = "{jobs} er opprettet. {skipped} ble hoppet over."
 PACKAGE_SEE_JOBS = "Til Jobber"
 PACKAGE_NOT_CREATED = "Ingen jobber ble opprettet. Last opp fila på nytt."
 PACKAGE_CHANGED_MESSAGE = (
-    "Ingen jobber ble opprettet, fordi PTS er endret siden forhåndsvisningen. Se i Jobber om "
-    "de allerede er opprettet, eller last opp fila på nytt."
+    "Denne forhåndsvisningen kan ikke brukes, fordi PTS er endret siden den ble laget. Se i "
+    "Jobber om de allerede er opprettet, eller last opp fila på nytt."
 )

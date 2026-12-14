@@ -358,6 +358,7 @@ CSS_VERSION = _static_version("pts.css")
 IMPORTER_JS_VERSION = _static_version("importer.js")
 DECISION_JS_VERSION = _static_version("decision.js")
 JOBS_JS_VERSION = _static_version("jobs.js")
+ONCE_JS_VERSION = _static_version("once.js")
 REPORT_JS_VERSION = _static_version("report.js")
 
 
@@ -1310,6 +1311,7 @@ def _package_page(
         "job_package.html",
         nav_path="/jobber",
         title=PACKAGE_TITLE,
+        once_js_version=ONCE_JS_VERSION,
         alert=alert,
         problems=problems or [],
         nothing_stored=NOTHING_STORED,
