@@ -43,6 +43,7 @@ from pts.domain.job_list import (
 from pts.domain.jobs import EDIT_JOB_FIELDS, NEW_JOB_FIELDS, is_open
 from pts.domain.manual_update import MANUAL_FIELDS
 from pts.domain.progress import Share, progress
+from pts.domain.warnings import stage_warnings
 from pts.services.errors import (
     AppError,
     FileRejected,
@@ -62,6 +63,7 @@ from pts.services.import_log import get_log_entry, list_log
 from pts.services.imports import (
     IMPORT_CHANGED,
     IMPORT_DECIDED,
+    IMPORT_HAS_CONFLICTS,
     UNKNOWN_IMPORT,
     UPLOAD_FAILED,
     ImportChangeView,
@@ -157,6 +159,7 @@ from pts.web.texts import (
     CLOSED_NOTE,
     CLOSED_SHOWN,
     CLOSED_TITLE,
+    CONFLICTS_BLOCK,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
     DATES_OF_TOTAL,
@@ -314,6 +317,7 @@ from pts.web.texts import (
     SHOW_CLOSED,
     SHOW_REPORT,
     STAGE_PROGRESS_TITLE,
+    STAGE_WARNINGS_HEADING,
     STATUS_LABEL,
     STOPPED_WITH_REASON,
     SUMMARY_TITLE,
@@ -989,6 +993,19 @@ def _job_detail_page(
             request, detail, delivered_value, None if delivered_value is None else alert
         ),
         decision_js_version=DECISION_JS_VERSION,
+        # After a manual update, say what is out of order (W12).
+        stage_warnings=(
+            [
+                f"W12: {row_problem(result)}"
+                for result in stage_warnings(
+                    {key: detail.values[key] for key in STAGE_KEYS},
+                    request.app.state.clock.today(),
+                )
+            ]
+            if request.query_params.get("oppdatert")
+            else []
+        ),
+        stage_warnings_heading=STAGE_WARNINGS_HEADING,
         event=_close_or_reopen(detail.job_id, is_job_open, delivered is not None),
         update_label=UPDATE_BUTTON,
         flags=_flags(values | detail.flag_inputs, request.app.state.clock.today()),
@@ -1257,7 +1274,10 @@ def _change_view_page(
         alert=alert,
         decision_js_version=DECISION_JS_VERSION,
         problems=[file_problem(problem) for problem in found.problems],
-        decisions=_decisions(found, base),
+        decisions=[
+            d for d in _decisions(found, base) if not (found.has_conflicts and d["primary"])
+        ],
+        conflict_note=CONFLICTS_BLOCK if found.has_conflicts else None,
         cancel_label=CANCEL,
         needs_script=NEEDS_SCRIPT,
         title=CHANGE_VIEW_TITLE,
@@ -1760,7 +1780,7 @@ def create_app(settings: Settings) -> FastAPI:
     ) -> HTMLResponse:
         try:
             with request.app.state.sessions() as session:
-                found = get_change_view(session, import_id)
+                found = get_change_view(session, import_id, request.app.state.clock.today())
         except AppError as error:
             if error.code != UNKNOWN_IMPORT:
                 raise
@@ -1785,7 +1805,7 @@ def create_app(settings: Settings) -> FastAPI:
         if redirect := _decision_redirect(request, import_id):
             return redirect
         with request.app.state.sessions() as session:
-            found = get_change_view(session, import_id)
+            found = get_change_view(session, import_id, request.app.state.clock.today())
         return _change_view_page(request, found, "", "", alert, status_code)
 
     def _decide(
@@ -1803,6 +1823,8 @@ def create_app(settings: Settings) -> FastAPI:
                 raise HTTPException(404) from None
             if error.code == IMPORT_DECIDED:
                 return decided
+            if error.code == IMPORT_HAS_CONFLICTS:
+                return _refused(request, import_id, CONFLICTS_BLOCK)
             if error.code != IMPORT_CHANGED:
                 raise
             return _refused(request, import_id, APPROVAL_CHANGED)

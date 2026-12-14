@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from pts.domain.comparison import ImportEvaluation, Write
 from pts.domain.row_rules import R7, RuleResult
+from pts.domain.warnings import MISSING_JOB, W13
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,9 @@ def build_change_view(evaluation: ImportEvaluation) -> ChangeView:
             changed.append(JobChanges(row.job_id, row.writes, row.warnings))
         else:
             unchanged.append(row.job_id)
+    warnings.extend(
+        JobWarning(job_id, RuleResult(W13, MISSING_JOB)) for job_id in evaluation.missing
+    )
     return ChangeView(
         tuple(changed),
         tuple(unchanged),

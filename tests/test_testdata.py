@@ -326,10 +326,14 @@ ALFA_JOBS = [f"PTS-000{number}" for number in range(1, 7)]
 BETA_JOBS = ["PTS-0007", "PTS-0008", "PTS-0009"]
 # (job, rule) per warning; a file that is not named gives none.
 WARNINGS = {
+    "missing-job.xlsx": [("PTS-0005", "W13")],
+    "stage-out-of-order.xlsx": [(f"PTS-000{n}", "W12") for n in (1, 3, 4, 5)],
     build_examples.REUSED_EXPORT: [("PTS-0008", "W8")],
     build_examples.REVISION_MISMATCH: [("PTS-0008", "W8")],
     build_examples.LOCKED_CHANGED: [("PTS-0001", "W10"), ("PTS-0001", "W10")],
     build_examples.DELAY: [("PTS-0003", "W11")],
+    "unknown-job.xlsx": [("PTS-0006", "W13")],  # its row was replaced
+    "duplicate-job-id.xlsx": [("PTS-0006", "W13")],  # its row was replaced
 }
 ROW_RESULTS = {
     build_examples.REUSED_EXPORT: ({}, ["PTS-0007"], ["PTS-0008", "PTS-0009"]),
@@ -371,6 +375,12 @@ ROW_RESULTS = {
         [],
         ["PTS-0001", "PTS-0002", "PTS-0003", "PTS-0004"],
     ),
+    "stage-out-of-order.xlsx": (
+        {},
+        ["PTS-0001", "PTS-0003", "PTS-0004", "PTS-0005"],
+        ["PTS-0002", "PTS-0006"],
+    ),
+    "missing-job.xlsx": ({}, [], ["PTS-0001", "PTS-0002", "PTS-0003", "PTS-0004", "PTS-0006"]),
 }
 
 

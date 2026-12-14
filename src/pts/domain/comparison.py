@@ -25,6 +25,7 @@ from pts.domain.fields import (
     CHOICE_LABELS,
     FILE_FIELDS,
     INVALID,
+    STAGE_KEYS,
     YES_NO_LABELS,
     Field,
     FieldType,
@@ -36,7 +37,17 @@ from pts.domain.fields import (
     text_error,
 )
 from pts.domain.row_rules import RuleResult
-from pts.domain.warnings import reported_revision, row_warnings
+from pts.domain.warnings import (
+    CHANGED_BY_HAND,
+    CHANGED_BY_IMPORT,
+    STAGE_REMOVED,
+    W12,
+    W14,
+    W15,
+    reported_revision,
+    row_warnings,
+    stage_warnings,
+)
 
 # The fields a supplier may change, in file column order (AD-6).
 EDITABLE_FIELDS: tuple[Field, ...] = tuple(
@@ -55,6 +66,15 @@ class Case(IntEnum):
     PTS_KEPT = 3  # D ≠ E, F = E: the PTS value is kept
     CONFLICT = 4  # D ≠ E, F ≠ E, F ≠ D: the planner chooses (Extension); nothing written
     ALREADY_EQUAL = 5  # D ≠ E, F = D: nothing to write
+
+
+@dataclass(frozen=True)
+class Cause:
+    """The latest change of one field of a job: what W14 or W15 names (FR-14b)."""
+
+    by_hand: bool  # a manual update; otherwise an approved import
+    day: date
+    user: str
 
 
 class Match(StrEnum):
@@ -108,6 +128,7 @@ class RowEvaluation:
     closed: bool = False  # the job is closed: nothing is written (FR-29a)
     reported_revision: str | None = None  # FR-16
     revision_cell: RawCell | None = None  # the cell itself, to show what it held
+    has_conflicts: bool = False  # a case 4 field that approval would have to decide
 
     @property
     def matched(self) -> bool:
@@ -123,6 +144,11 @@ class ImportEvaluation:
     """Every job row of an import, in Excel row order."""
 
     rows: tuple[RowEvaluation, ...]
+    missing: tuple[str, ...] = ()  # open jobs of the export without a row (W13)
+
+    @property
+    def has_conflicts(self) -> bool:
+        return any(row.has_conflicts for row in self.rows)
 
 
 class FileRowCells(Protocol):
@@ -265,6 +291,8 @@ def evaluate_import(
     jobs: Mapping[str, Mapping[str, object]],
     supplier: str,
     closed: Collection[str] = (),
+    today: date | None = None,
+    causes: Mapping[tuple[str, str], Cause] | None = None,
 ) -> ImportEvaluation:
     """The case per editable field, the broken rules and the write list of every row
     (FR-13, FR-15a, AD-14).
@@ -282,10 +310,19 @@ def evaluate_import(
     for job_id, row_number in ((row_job_id(row), row.row_number) for row in rows):
         if job_id is not None:
             rows_by_job.setdefault(job_id, []).append(row_number)
+    missing = tuple(
+        job_id
+        for job_id in sorted(export_values)
+        if job_id not in rows_by_job
+        and job_id not in closed
+        and jobs.get(job_id, {}).get(SUPPLIER_KEY) == supplier
+    )
     return ImportEvaluation(
         tuple(
-            _evaluate_row(row, export_values, jobs, supplier, rows_by_job, closed) for row in rows
-        )
+            _evaluate_row(row, export_values, jobs, supplier, rows_by_job, closed, today, causes)
+            for row in rows
+        ),
+        missing,
     )
 
 
@@ -317,6 +354,8 @@ def _evaluate_row(
     supplier: str,
     rows_by_job: Mapping[str, Sequence[int]],
     closed_jobs: Collection[str],
+    today: date | None,
+    causes: Mapping[tuple[str, str], Cause] | None,
 ) -> RowEvaluation:
     job_id = row_job_id(row)
     values = {
@@ -360,10 +399,22 @@ def _evaluate_row(
         if case is Case.APPLIED and applied:
             writes.append(Write(key, d, f))
     _clear_stop_reason(writes, current)
-    if broken := _stop_rules_after(writes, current):
+    # With a conflict in the group, what the job would become is not decided yet.
+    undecided = any(
+        key in _STOP_GROUP and compared.case is Case.CONFLICT for key, compared in fields.items()
+    )
+    if not undecided and (broken := _stop_rules_after(writes, current)):
         rejections.extend(broken)
         rejections.sort(key=lambda result: result.rule)
         writes = []
+    conflicts = False
+    if not closed:
+        for key, compared in fields.items():
+            conflicts = conflicts or (compared.case is Case.CONFLICT and not rejections)
+            if compared.case in (Case.PTS_KEPT, Case.CONFLICT):
+                warnings.append(_later_change(key, compared, (causes or {}).get((job_id, key))))
+        if not rejections:
+            warnings.extend(_stage_order(fields, writes, current, today))
     return RowEvaluation(
         row.row_number,
         job_id,
@@ -376,7 +427,44 @@ def _evaluate_row(
         closed,
         reported_revision(row.cells),
         row.cells.get("revision"),
+        conflicts,
     )
+
+
+def _later_change(key: str, compared: FieldComparison, cause: Cause | None) -> RuleResult:
+    """W14 or W15 for a field PTS changed after the export (FR-14b)."""
+    by_hand = cause is None or cause.by_hand
+    values = {
+        "field": key,
+        "current": compared.current,
+        "value": compared.file,
+        "time": None if cause is None else cause.day,
+        "user": "ukjent" if cause is None else cause.user,
+    }
+    if by_hand:
+        return RuleResult(W15, CHANGED_BY_HAND, values)
+    return RuleResult(W14, CHANGED_BY_IMPORT, values)
+
+
+def _stage_order(
+    fields: Mapping[str, FieldComparison],
+    writes: list[Write],
+    current: Mapping[str, object],
+    today: date | None,
+) -> list[RuleResult]:
+    """W12 on the job as it would look after the import, and for a removed stage date."""
+    after = dict(current) | {write.field: write.new for write in writes}
+    found = stage_warnings(after, today)
+    for key in STAGE_KEYS:
+        compared = fields.get(key)
+        if compared is None or compared.file is not None or compared.current is None:
+            continue
+        if compared.case is Case.CONFLICT:  # W15 names it; nothing is removed unchosen
+            continue
+        if compared.export is not None:  # the supplier emptied the cell
+            values = {"field": key, "current": compared.current}
+            found.append(RuleResult(W12, STAGE_REMOVED, values))
+    return found
 
 
 _STOP_GROUP = frozenset({"stopped", "stop_reason", "comment"})

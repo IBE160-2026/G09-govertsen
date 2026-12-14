@@ -28,6 +28,7 @@ from pts.db.tables import (
     REJECTED,
     Export,
     ExportRow,
+    HistoryEntry,
     ImportCell,
     ImportLog,
     Job,
@@ -37,11 +38,11 @@ from pts.db.tables import (
 from pts.domain.approval import fingerprint, snapshot
 from pts.domain.cells import raw_from_text, raw_to_text
 from pts.domain.change_view import ChangeView, build_change_view
-from pts.domain.comparison import ImportEvaluation, evaluate_import, row_job_id
+from pts.domain.comparison import Cause, ImportEvaluation, evaluate_import, row_job_id
 from pts.domain.exports import export_row
 from pts.domain.fields import FILE_FIELDS, canonical_from_text
 from pts.domain.file_checks import F3, UNKNOWN_EXPORT_ID, FileProblem, check_export
-from pts.domain.history import IMPORT
+from pts.domain.history import IMPORT, MANUAL_UPDATE
 from pts.domain.jobs import is_open
 from pts.domain.revisions import apply_flag_decision, approved_row_flag_decision
 from pts.excel.reader import FileRow, read_supplier_file
@@ -287,7 +288,9 @@ def get_import_rows(session: Session, import_id: int) -> tuple[FileRow, ...]:
     )
 
 
-def evaluate_pending_import(session: Session, import_id: int) -> ImportEvaluation:
+def evaluate_pending_import(
+    session: Session, import_id: int, today: date | None = None
+) -> ImportEvaluation:
     """Compare an import's rows with its export (E) and the current jobs (D) (FR-15a, AD-3).
 
     Loads the import, its raw cells, its export's rows and the jobs its rows name, each in
@@ -305,14 +308,40 @@ def evaluate_pending_import(session: Session, import_id: int) -> ImportEvaluatio
         raise AppError(UNKNOWN_IMPORT)
     export_id, supplier_name, export_date = found
     rows = get_import_rows(session, import_id)
-    job_ids = {row_job_id(row) for row in rows} - {None}
+    exported = _export_values(session, export_id)
+    # The jobs of the export too: one without a row gives W13.
+    job_ids = ({row_job_id(row) for row in rows} - {None}) | set(exported)
     return evaluate_import(
         rows,
-        _export_values(session, export_id),
+        exported,
         _current_values(session, job_ids, export_id, export_date),
         supplier_name,
         _closed_jobs(session, job_ids),
+        today,
+        _latest_changes(session, job_ids),
     )
+
+
+def _latest_changes(session: Session, job_ids: set[str]) -> dict[tuple[str, str], Cause]:
+    """The latest import or manual update of each field of the jobs (FR-14b)."""
+    entries = session.execute(
+        select(
+            HistoryEntry.job_id,
+            HistoryEntry.field,
+            HistoryEntry.source,
+            HistoryEntry.time,
+            HistoryEntry.user,
+        )
+        .where(
+            HistoryEntry.job_id.in_(job_ids),
+            HistoryEntry.source.in_((IMPORT, MANUAL_UPDATE)),
+        )
+        .order_by(HistoryEntry.seq)
+    )
+    return {
+        (job_id, field): Cause(source == MANUAL_UPDATE, time.date(), user)
+        for job_id, field, source, time, user in entries
+    }
 
 
 @dataclass(frozen=True)
@@ -328,9 +357,12 @@ class ImportChangeView:
     view: ChangeView
     fingerprint: str  # sent back on approval (AD-4)
     problems: tuple[FileProblem, ...]  # F5: why the import cannot be approved
+    has_conflicts: bool = False  # a conflict field stops approval until it is decided
 
 
-def get_change_view(session: Session, import_id: int) -> ImportChangeView:
+def get_change_view(
+    session: Session, import_id: int, today: date | None = None
+) -> ImportChangeView:
     """The change view of a pending import, computed live on every call (AD-3).
 
     The header names the file, supplier, Export ID and upload time; the view comes from
@@ -353,7 +385,7 @@ def get_change_view(session: Session, import_id: int) -> ImportChangeView:
         ).one_or_none()
         if found is None:
             raise AppError(UNKNOWN_IMPORT)
-        evaluation = evaluate_pending_import(session, import_id)
+        evaluation = evaluate_pending_import(session, import_id, today)
         file_name, supplier_name, export_id, uploaded_at = found
         supplier_id = session.get(PendingImport, import_id).supplier_id
         problems = check_export(
@@ -372,6 +404,7 @@ def get_change_view(session: Session, import_id: int) -> ImportChangeView:
         view=build_change_view(evaluation),
         fingerprint=fingerprint(evaluation),
         problems=tuple(problems),
+        has_conflicts=evaluation.has_conflicts,
     )
 
 
@@ -406,6 +439,9 @@ def get_decision(session: Session, import_id: int) -> Decision | None:
     )
 
 
+IMPORT_HAS_CONFLICTS = "import_has_conflicts"
+
+
 def approve_import(
     session: Session, import_id: int, seen_fingerprint: str, clock: Clock, user: str
 ) -> None:
@@ -419,7 +455,7 @@ def approve_import(
     """
     with session.begin():
         pending, supplier_name = _claim_pending(session, import_id)
-        evaluation = evaluate_pending_import(session, import_id)
+        evaluation = evaluate_pending_import(session, import_id, clock.today())
         problems = check_export(
             pending.export_id,
             _latest_export_id(session, pending.supplier_id),
@@ -430,6 +466,8 @@ def approve_import(
             raise FileRejected(problems)
         if fingerprint(evaluation) != seen_fingerprint:
             raise AppError(IMPORT_CHANGED)
+        if evaluation.has_conflicts:
+            raise AppError(IMPORT_HAS_CONFLICTS)
 
         matched = [row for row in evaluation.rows if row.matched]
         jobs = {
@@ -459,7 +497,7 @@ def reject_import(session: Session, import_id: int, clock: Clock, user: str) -> 
     """
     with session.begin():
         pending, supplier_name = _claim_pending(session, import_id)
-        evaluation = evaluate_pending_import(session, import_id)
+        evaluation = evaluate_pending_import(session, import_id, clock.today())
         _log_decision(session, pending, supplier_name, evaluation, REJECTED, user, clock.now())
         pending.state = REJECTED
 

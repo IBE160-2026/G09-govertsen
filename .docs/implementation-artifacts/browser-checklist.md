@@ -91,7 +91,14 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] On a job: *Manuell oppdatering*; change a date and the weight; try *Stoppet* Ja without a reason; check the history.
 
+## Story 7.2: warnings W12 to W15
+
+- [ ] After a reset, upload `testdata/stage-out-of-order.xlsx`, then (after reject) `missing-job.xlsx`.
+- [ ] Update a job by hand so a stage is out of order; the job page shows W12.
+
 ## Choices marked for your approval
+
+- Story 7.2: W12 is one warning per stage, and not given for rejected or closed rows.
 
 - Story 7.1: only open jobs can be updated by hand, and a form opened before another change is not saved.
 

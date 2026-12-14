@@ -90,11 +90,26 @@ def _shorten(text: str) -> str:
     return text if len(text) <= _SHOWN_LENGTH else text[:_SHOWN_LENGTH] + "…"
 
 
+def _or_empty(field: str, value: object) -> str:
+    """A value inside a sentence: «tom» rather than the dash of a table cell."""
+    return "tom" if value is None else show_value(field, value)
+
+
 def row_problem(result: RuleResult) -> str:
     """The Norwegian message of one broken rule or warning, without the rule ID."""
     values = dict(result.values)
-    if "value" in values:
+    field = values.get("field")
+    if "current" in values and field is not None:  # W12, W14, W15: canonical values
+        values["current"] = _or_empty(field, values["current"])
+        if "value" in values:
+            values["value"] = _or_empty(field, values["value"])
+    elif "value" in values:
         values["value"] = show_cell(values["value"])
+    for key in ("date", "earlier_date", "time"):
+        if key in values:
+            values[key] = show_date(values[key]) if values[key] else "ukjent dato"
+    if "earlier" in values:
+        values["earlier_label"] = _FILE_LABELS[values["earlier"]]
     if "field" in values:
         values["label"] = _FILE_LABELS[values["field"]]
     if "exported" in values:

@@ -659,5 +659,6 @@ def test_a_rejected_row_is_listed_with_its_warning(client, xlsx_files):
         "PTS-0001 (rad 2) W10",
         "PTS-0001 (rad 3) W8",
         "PTS-0001 (rad 3) W10",
+        "PTS-0002 W13 Jobben mangler i fila. Den endres ikke.",  # its row was written over
     ]
-    assert summary(html)[2:] == ["2 avviste rader", "4 advarsler"]
+    assert summary(html)[2:] == ["2 avviste rader", "5 advarsler"]

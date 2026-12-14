@@ -1,4 +1,4 @@
-"""The Core warnings of a returned file: W8, W10 and W11 (PRD FR-14a, AD-8).
+"""The warnings of a returned file: W8, W10 and W11 (Core) and W12 to W15 (PRD FR-14, AD-8).
 
 Pure. A warning never rejects a row or changes what is written. Each is a `RuleResult`:
 a rule ID, a code and named values; the Norwegian messages live in the web layer.
@@ -12,6 +12,7 @@ from pts.domain.fields import (
     EXPORT_ID_FIELD,
     FILE_FIELDS,
     INVALID,
+    STAGE_KEYS,
     Field,
     FieldType,
     FileColumn,
@@ -22,6 +23,18 @@ from pts.domain.revisions import same_revision
 from pts.domain.row_rules import RuleResult
 
 W8, W10, W11 = "W8", "W10", "W11"
+W12, W13, W14, W15 = "W12", "W13", "W14", "W15"
+
+# W12: {"field", "earlier"}, {"field", "date", "earlier", "earlier_date"},
+# {"field", "date"} and {"field", "current"}. Fields are registry keys.
+STAGE_WITHOUT_EARLIER = "stage_without_earlier"
+STAGE_BEFORE_EARLIER = "stage_before_earlier"
+STAGE_IN_FUTURE = "stage_in_future"
+STAGE_REMOVED = "stage_removed"
+MISSING_JOB = "missing_job"  # W13, no values
+# W14 and W15: {"field", "current", "value", "time", "user"}.
+CHANGED_BY_IMPORT = "changed_by_import"
+CHANGED_BY_HAND = "changed_by_hand"
 
 REVISION_MISMATCH = "revision_mismatch"  # {"value": RawCell, "current": revision}
 LOCKED_CHANGED = "locked_changed"  # {"field": key, "exported": value, "value": RawCell}
@@ -34,6 +47,30 @@ _COMPARED: tuple[Field, ...] = tuple(
     for spec in FILE_FIELDS
     if spec.file_column is FileColumn.LOCKED and spec.key not in (EXPORT_ID_FIELD.key, "job_id")
 )
+
+
+def stage_warnings(dates: Mapping[str, object], today: date | None) -> list[RuleResult]:
+    """W12 on the stage dates as they would be (FR-14b): a stage without an earlier one, a
+    date before an earlier stage's date, or a date after `today`."""
+    found: list[RuleResult] = []
+    empty: str | None = None  # the first stage without a date so far
+    latest: tuple[date, str] | None = None
+    for key in STAGE_KEYS:
+        value = dates.get(key)
+        if not isinstance(value, date):
+            empty = empty or key
+            continue
+        if empty is not None:
+            values = {"field": key, "earlier": empty}
+            found.append(RuleResult(W12, STAGE_WITHOUT_EARLIER, values))
+        if latest is not None and value < latest[0]:
+            values = {"field": key, "date": value, "earlier": latest[1], "earlier_date": latest[0]}
+            found.append(RuleResult(W12, STAGE_BEFORE_EARLIER, values))
+        else:
+            latest = (value, key)
+        if today is not None and value > today:
+            found.append(RuleResult(W12, STAGE_IN_FUTURE, {"field": key, "date": value}))
+    return found
 
 
 def reported_revision(cells: Mapping[str, RawCell]) -> str | None:
