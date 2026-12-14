@@ -438,9 +438,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: approval ignored unsaved choices on screen; fixed with two smaller findings and more tests.
 - All tests pass, and Ruff reports nothing.
 
+## 46. Build: Story 7.4 — several pending imports (Extension)
+
+- **Built:** several pending imports, also for one supplier; an earlier export gives W9 instead of rejection; the list shows open conflicts; `outdated-export.xlsx`.
+- **Reviewed** by one agent: an import that can only be rejected looked like any other; fixed with three smaller findings.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 7.4, several pending imports.
+- Next: All stories are built; the owner's browser check and delivery remain.

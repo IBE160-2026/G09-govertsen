@@ -13,11 +13,8 @@
     {% endfor %}
   </ul>
   {% endif %}
-  {% if problems or alert_link %}
+  {% if problems %}
   <p>{{ nothing_stored }}</p>
-  {% endif %}
-  {% if alert_link %}
-  <p><a href="{{ alert_link.href }}">{{ alert_link.label }}</a></p>
   {% endif %}
 </div>
 {% endif %}
@@ -51,6 +48,7 @@
           <td class="nowrap">{{ item.export_id }}</td>
           <td><a href="{{ item.href }}">{{ item.file_name }}</a></td>
           <td class="nowrap">{{ item.uploaded_at }}</td>
+          <td>{{ item.unresolved }}</td>
         </tr>
         {% endfor %}
       </tbody>

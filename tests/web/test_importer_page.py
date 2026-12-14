@@ -37,12 +37,11 @@ REUSED_ACCEPTED = (
     "Fila «reused-export.xlsx» er lastet opp og venter på gjennomgang: 3 jobbrader fra eksport "
     "EXP-20261113-0002 (Leverandør Beta)."
 )
-OLDER = (
-    "F5: Fila er fra eksport EXP-20261106-0001, men siste eksport til Leverandør Alfa er "
-    "EXP-20261120-0003."
+OLDER_ACCEPTED = (
+    "Fila «older-export.xlsx» er lastet opp og venter på gjennomgang: 6 jobbrader fra eksport "
+    "EXP-20261106-0001 (Leverandør Alfa)."
 )
 ALREADY_APPROVED = "F5: Eksport EXP-20261113-0002 har allerede en godkjent import."
-REFUSED = "Leverandør Alfa har allerede en import som venter. Godkjenn eller avvis den først."
 
 # What the screen shows for each example file, as documented in testdata/README.md.
 DOCUMENTED = {
@@ -54,10 +53,10 @@ DOCUMENTED = {
         NOTHING_STORED,
     ],
     "empty.xlsx": ["F4: Fila har ingen jobbrader.", NOTHING_STORED],
-    "older-export.xlsx": [OLDER, NOTHING_STORED],
+    "older-export.xlsx": [OLDER_ACCEPTED],
     "reused-export.xlsx": [REUSED_ACCEPTED],  # after a plain reset: no approved import
 }
-ACCEPTED_EXAMPLES = {"valid.xlsx", "reused-export.xlsx"}
+ACCEPTED_EXAMPLES = {"valid.xlsx", "reused-export.xlsx", "older-export.xlsx"}
 
 
 @pytest.fixture
@@ -222,11 +221,10 @@ def test_status_only_with_the_uploaded_flag(client, settings, value):
     assert status(client.get("/importer", params={"lastet": value}).text) is None
 
 
-def test_f5_older_export_on_the_screen(client, settings):
-    """OLDER."""
+def test_fr19_older_export_is_accepted_with_w9(client, settings):
     response = upload(client, "older-export.xlsx", (TESTDATA / "older-export.xlsx").read_bytes())
-    assert_rejected(response, settings, [OLDER])
-    assert pending_rows(response.text) == []
+    text = html_module.unescape(response.text)
+    assert "Hele fila" in text and "Fila er fra eksport EXP-20261106-0001" in text
 
 
 def test_f5_reused_export_with_an_approved_import_on_the_screen(
@@ -240,32 +238,13 @@ def test_f5_reused_export_with_an_approved_import_on_the_screen(
     assert pending_rows(response.text) == []
 
 
-def test_fr11_second_upload_is_refused_with_a_link_to_the_pending_import(client, settings):
-    """SECOND: the alert links to the pending import's change view."""
+def test_fr19_a_second_upload_is_listed_beside_the_first(client, settings):
     data = (TESTDATA / "valid.xlsx").read_bytes()
     upload(client, "valid.xlsx", data)
-    files_before = stored(settings)
-    response = upload(client, "valid.xlsx", data)
-    assert response.status_code == 200
-    assert 'role="status"' not in response.text
-    text = alert(response.text)
-    assert REFUSED in html_module.unescape(text)
-    assert NOTHING_STORED in text
-    link = re.search(r'<a href="/importer/([0-9]+)">([^<]*)</a>', text)
-    assert link and link.group(2) == "Se importen som venter"
-    rows = pending_rows(response.text)
-    assert [row_id for row_id, _ in rows] == [f"import-{link.group(1)}"]  # the pending one
-    view = client.get(f"/importer/{link.group(1)}")
-    assert view.status_code == 200 and "<h1>Endringsvisning</h1>" in view.text
-    assert stored(settings) == files_before
-
-
-def test_fr12_file_rule_is_shown_before_the_pending_refusal(client, settings):
-    """ORDER."""
-    upload(client, "valid.xlsx", (TESTDATA / "valid.xlsx").read_bytes())
-    response = upload(client, "older-export.xlsx", (TESTDATA / "older-export.xlsx").read_bytes())
-    assert messages(response.text) == [OLDER]
-    assert REFUSED not in html_module.unescape(response.text)
+    upload(client, "valid.xlsx", data)
+    page = client.get("/importer").text
+    assert len(pending_rows(page)) == 2 and "Uavklarte konflikter" in page
+    assert len(stored(settings)) == 2
 
 
 def test_failed_commit_says_nothing_is_stored(app, client, settings):

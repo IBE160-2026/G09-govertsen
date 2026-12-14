@@ -27,7 +27,6 @@ MISSING_EXPORT_ID = "missing_export_id"
 DIFFERING_EXPORT_IDS = "differing_export_ids"  # values: export_ids (tuple, in file order)
 UNKNOWN_EXPORT_ID = "unknown_export_id"  # values: export_id
 # F5: the file answers an export that may no longer be imported.
-OLDER_EXPORT = "older_export"  # values: export_id, latest_export_id, supplier
 EXPORT_ALREADY_APPROVED = "export_already_approved"  # values: export_id
 
 # Limits (AD-10). The size limits are checked before the file is parsed.
@@ -45,29 +44,11 @@ class FileProblem:
     values: dict[str, object] = field(default_factory=dict)
 
 
-def check_export(
-    export_id: str, latest_export_id: str, supplier: str, has_approved_import: bool
-) -> list[FileProblem]:
-    """F5 for a file that answers `export_id` of `supplier` (FR-12).
-
-    `latest_export_id` is the supplier's export with the highest number, never the latest
-    date (AD-5). The file is refused when it answers an earlier export, and when an import
-    from its export has already been approved. Both problems are reported when both hold.
+def check_export(export_id: str, has_approved_import: bool) -> list[FileProblem]:
+    """F5: a file is refused when an import from its export has already been approved
+    (FR-12, FR-19). A file from an earlier export is accepted with warning W9 instead.
     An empty list means the file passes F5.
     """
-    problems = []
-    if export_id != latest_export_id:
-        problems.append(
-            FileProblem(
-                F5,
-                OLDER_EXPORT,
-                {
-                    "export_id": export_id,
-                    "latest_export_id": latest_export_id,
-                    "supplier": supplier,
-                },
-            )
-        )
-    if has_approved_import:
-        problems.append(FileProblem(F5, EXPORT_ALREADY_APPROVED, {"export_id": export_id}))
-    return problems
+    if not has_approved_import:
+        return []
+    return [FileProblem(F5, EXPORT_ALREADY_APPROVED, {"export_id": export_id})]

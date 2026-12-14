@@ -7,7 +7,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
 
-from sqlalchemy import Engine, inspect, select
+from sqlalchemy import Engine, inspect, select, text
 from sqlalchemy.exc import DatabaseError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -291,6 +291,8 @@ def _open_database(settings: Settings) -> Engine:
         except DatabaseError as error:
             raise AppError(NOT_A_DATABASE) from error
         create_tables(engine)
+        with engine.begin() as connection:  # Core's rule, lifted by FR-19
+            connection.execute(text("DROP INDEX IF EXISTS one_pending_import_per_supplier"))
         if not _is_seeded(engine):
             with Session(engine) as session:
                 seed(session)

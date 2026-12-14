@@ -8,13 +8,11 @@ from sqlalchemy import (
     URL,
     Engine,
     ForeignKey,
-    Index,
     String,
     TypeDecorator,
     UniqueConstraint,
     create_engine,
     event,
-    text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -151,21 +149,11 @@ class PendingImport(Base):
     """One uploaded supplier file that passed F1–F5 (FR-11, AD-3).
 
     The file is kept in `Settings.upload_dir` as `stored_name`; `file_name` is the name the
-    planner uploaded, shown only. Its cells are in `import_cell`. In Core a supplier has at
-    most one import in state PENDING: the partial unique index holds that even for two
-    uploads that commit at the same time.
+    planner uploaded, shown only. Its cells are in `import_cell`.
+    Several imports of a supplier may be pending (FR-19).
     """
 
     __tablename__ = "pending_import"
-    __table_args__ = (
-        Index(
-            "one_pending_import_per_supplier",
-            "supplier_id",
-            unique=True,
-            sqlite_where=text(f"state = '{PENDING}'"),
-        ),
-    )
-
     id: Mapped[int] = mapped_column(primary_key=True)
     export_id: Mapped[str] = mapped_column(ForeignKey("export.export_id"), index=True)
     supplier_id: Mapped[int] = mapped_column(ForeignKey("supplier.id"))

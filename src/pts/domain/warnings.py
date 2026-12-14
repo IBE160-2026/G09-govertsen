@@ -23,7 +23,12 @@ from pts.domain.revisions import same_revision
 from pts.domain.row_rules import RuleResult
 
 W8, W10, W11 = "W8", "W10", "W11"
+W9 = "W9"
 W12, W13, W14, W15 = "W12", "W13", "W14", "W15"
+OUTDATED_FILE = "outdated_file"  # W9: {"export_id", "latest_export_id", "supplier"}
+# W15 when no history entry names the change: {"field", "current", "value"}.
+CHANGED_IN_PTS = "changed_in_pts"
+KEPT_IN_PTS = "kept_in_pts"
 
 # W12: {"field", "earlier"}, {"field", "date", "earlier", "earlier_date"},
 # {"field", "date"} and {"field", "current"}. Fields are registry keys.
@@ -73,6 +78,14 @@ def stage_warnings(dates: Mapping[str, object], today: date | None) -> list[Rule
         if today is not None and value > today:
             found.append(RuleResult(W12, STAGE_IN_FUTURE, {"field": key, "date": value}))
     return found
+
+
+def outdated_warnings(export_id: str, latest_export_id: str, supplier: str) -> list[RuleResult]:
+    """W9 for a whole import: a newer export exists for the supplier (FR-14b)."""
+    if export_id == latest_export_id:
+        return []
+    values = {"export_id": export_id, "latest_export_id": latest_export_id, "supplier": supplier}
+    return [RuleResult(W9, OUTDATED_FILE, values)]
 
 
 def reported_revision(cells: Mapping[str, RawCell]) -> str | None:

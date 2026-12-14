@@ -112,7 +112,7 @@ EXAMPLES = (
     "delay.xlsx",
 )
 REVISION_MISMATCH, LOCKED_CHANGED, DELAY = EXAMPLES[-3:]
-EXAMPLES += ("stage-out-of-order.xlsx", "missing-job.xlsx")
+EXAMPLES += ("stage-out-of-order.xlsx", "missing-job.xlsx", "outdated-export.xlsx")
 
 # Correct supplier updates by Job ID and registry key, as the cells the supplier types.
 # Stage dates follow the stage order and lie after the export and not after DEMO_TODAY
@@ -183,6 +183,14 @@ STAGE_UPDATES: dict[str, dict[str, object]] = {
 OMITTED_JOB = "PTS-0005"
 STAGE_ORDER, MISSING_ROW = "stage-out-of-order.xlsx", "missing-job.xlsx"
 
+# `outdated-export.xlsx`: from Alfa's first export, which is older than the latest. PTS has
+# changed some of these jobs since, so one value is in conflict (W9, W15).
+OUTDATED = "outdated-export.xlsx"
+OUTDATED_UPDATES: dict[str, dict[str, object]] = {
+    "PTS-0001": {"inspected": date(2026, 11, 10)},  # applied
+    "PTS-0004": {"inspected": date(2026, 11, 9)},  # PTS has 10.11: a conflict
+}
+
 # The seeded export each file is made from.
 SOURCES: dict[str, DemoExport] = {
     VALID: ALFA_LATEST_EXPORT,
@@ -190,6 +198,7 @@ SOURCES: dict[str, DemoExport] = {
     WRONG_TEMPLATE: ALFA_LATEST_EXPORT,
     EMPTY: ALFA_LATEST_EXPORT,
     OLDER_EXPORT: ALFA_FIRST_EXPORT,
+    OUTDATED: ALFA_FIRST_EXPORT,
     REUSED_EXPORT: BETA_EXPORT,
     REVISION_MISMATCH: BETA_EXPORT,
     **dict.fromkeys((LOCKED_CHANGED, DELAY, STAGE_ORDER, MISSING_ROW), ALFA_LATEST_EXPORT),
@@ -373,6 +382,10 @@ def build_examples(folder: Path) -> None:
         delayed = export_file()
         apply_updates(delayed[texts.JOBS_SHEET], DELAY_UPDATES)
         save_fixed(delayed, folder / DELAY)
+
+        outdated = export_file(ALFA_FIRST_EXPORT)
+        apply_updates(outdated[texts.JOBS_SHEET], OUTDATED_UPDATES)
+        save_fixed(outdated, folder / OUTDATED)
 
         ordered = export_file()
         apply_updates(ordered[texts.JOBS_SHEET], STAGE_UPDATES)

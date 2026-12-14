@@ -16,12 +16,10 @@ rejected file is never stored. Warnings are listed under «Advarsler» and never
 
 An accepted file becomes a pending import. The upload opens its change view, with the status
 «Fila … er lastet opp og venter på gjennomgang …» at the top, and the import is listed under
-«Importer som venter» with a link back to that view. A supplier can
-have only one pending import: approve or reject it at the bottom of the change view. Until
-then a second accepted file for the same supplier is
-refused with «Leverandør Alfa har allerede en import som venter. Godkjenn eller avvis den
-først.» and a link to the pending import's change view. Run `uv run pts-reset` (with the app stopped) to
-start again; it deletes the pending imports and their files.
+«Importer som venter» with a link back to that view and its number of unresolved conflicts.
+Several imports can be pending, also for the same supplier; each view shows the current values.
+Run `uv run pts-reset` (with the app stopped) to start again; it deletes the pending imports
+and their files.
 
 ## Seed data
 
@@ -108,8 +106,18 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | Made from | Leverandør Alfa's first seeded export, `EXP-20261106-0001` (export date 06.11.2026), which is not its latest export, written by the production writer |
 | Rows | The six Alfa jobs in that export, `PTS-0001` to `PTS-0006` |
 | Supplier update | `PTS-0002`, Sveiset: empty in the export, 10.11.2026 in the file |
-| Expected result | F5, the whole file rejected |
-| On Importer | Alert «F5: Fila er fra eksport EXP-20261106-0001, men siste eksport til Leverandør Alfa er EXP-20261120-0003.» and «Ingenting er lagret.» |
+| Expected result | Accepted with W9. PTS has newer values for some jobs, which are kept (W15) |
+| After upload | The change view opens with the status «Fila «older-export.xlsx» er lastet opp og venter på gjennomgang: 6 jobbrader fra eksport EXP-20261106-0001 (Leverandør Alfa).» |
+| In the change view | 1 changed, 5 unchanged, 4 warnings: W9, «Fila er fra eksport EXP-20261106-0001, men siste eksport til Leverandør Alfa er EXP-20261120-0003.», and W15 twice on `PTS-0004` and once on `PTS-0006` |
+
+## `outdated-export.xlsx`
+
+| | |
+|---|---|
+| Made from | Leverandør Alfa's first seeded export, `EXP-20261106-0001`, written by the production writer |
+| In the file | `PTS-0001`, Kontrollert 10.11.2026. `PTS-0004`, Kontrollert 09.11.2026, while PTS has 10.11.2026 |
+| Expected result | W9. `PTS-0001` changed. `PTS-0004`: one conflict to decide (W15), and Sandblåst kept (W15). `PTS-0006`: the expected delivery date is kept (W15) |
+| In the change view | 1 changed, 4 unchanged, 1 unresolved conflict, 4 warnings. *Godkjenn* is locked until the conflict is decided |
 
 ## `reused-export.xlsx`
 
@@ -221,7 +229,7 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | Expected result | W13 on `PTS-0005`; the job is not changed |
 | In the change view | 0 changed, 5 unchanged, 1 warning. «W13: Jobben mangler i fila. Den endres ikke.» |
 
-Only one import per supplier can be pending, so run `uv run pts-reset` between these files.
+Run `uv run pts-reset` between these files to get the results stated.
 
 ## Building the files again
 

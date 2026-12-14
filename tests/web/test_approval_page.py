@@ -97,14 +97,14 @@ def test_changed_data_shows_the_new_view_with_an_alert(client, app):
     assert fingerprint(response.text) != seen
 
 
-def test_an_older_export_disables_the_button(client, app, settings):
-    url = upload(client)
-    seen = fingerprint(client.get(url).text)
-    new_export(app, settings)
-    html = client.get(url).text
+def test_fr19_an_export_approved_meanwhile_disables_the_button(client, app, settings):
+    url, other = upload(client), upload(client)
+    seen = fingerprint(client.get(other).text)
+    approve(client, url, fingerprint(client.get(url).text))
+    html = client.get(other).text
     assert re.search(r'data-opens="approve-dialog" disabled', html)
     assert "F5: " in html and 'id="approve-dialog"' not in html
-    response = approve(client, url, seen)
+    response = approve(client, other, seen)
     assert "Importen ble ikke godkjent. Ingenting er lagret." in response.text
 
 

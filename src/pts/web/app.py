@@ -48,7 +48,6 @@ from pts.domain.warnings import stage_warnings
 from pts.services.errors import (
     AppError,
     FileRejected,
-    SupplierHasPendingImport,
     UpdateRefused,
 )
 from pts.services.exports import (
@@ -69,6 +68,7 @@ from pts.services.imports import (
     UPLOAD_FAILED,
     ImportChangeView,
     approve_import,
+    count_pending_imports,
     get_change_view,
     get_decision,
     list_pending_imports,
@@ -257,6 +257,7 @@ from pts.web.texts import (
     NOT_SAVED_FIELDS,
     NOTHING_STORED,
     OF_TOTAL,
+    ONLY_REJECT,
     OVERVIEW_TITLE,
     PACKAGE_CELL_VALUE,
     PACKAGE_CHANGED_MESSAGE,
@@ -329,7 +330,6 @@ from pts.web.texts import (
     SAVE_REVISION,
     SEARCH_LABEL,
     SEE_LOG_ENTRY,
-    SEE_PENDING_IMPORT,
     SHOW_CLOSED,
     SHOW_REPORT,
     STAGE_PROGRESS_TITLE,
@@ -341,7 +341,6 @@ from pts.web.texts import (
     SUPPLIER_CREATED,
     SUPPLIER_FILE_COLUMN,
     SUPPLIER_FILTER,
-    SUPPLIER_HAS_PENDING_IMPORT_MESSAGE,
     SUPPLIER_NAME_ERRORS,
     SUPPLIER_NAME_LABEL,
     SUPPLIER_NOT_SAVED,
@@ -352,6 +351,7 @@ from pts.web.texts import (
     THEME_LABEL,
     THEMES,
     UNCHANGED_TITLE,
+    UNRESOLVED_COLUMN,
     UPDATE_BUTTON,
     UPDATE_CHANGED,
     UPDATE_CLOSED,
@@ -368,6 +368,7 @@ from pts.web.texts import (
     USE_FILE_VALUE,
     USER_LABEL,
     WARNINGS_TITLE,
+    WHOLE_FILE,
     and_list,
     changed_jobs,
     closed_jobs,
@@ -719,7 +720,7 @@ def _overview_page(request: Request) -> HTMLResponse:
     with request.app.state.sessions() as session:
         jobs = list_jobs(session)
     with request.app.state.sessions() as session:
-        pending = len(list_pending_imports(session))
+        pending = count_pending_imports(session)
     figures = progress(jobs)
     counts = action_counts(jobs, JobFilter(), request.app.state.clock.today())
     cards = [
@@ -1180,10 +1181,9 @@ def _importer_page(
     request: Request,
     alert: str | None = None,
     problems: list[str] | None = None,
-    pending_link: int | None = None,
     status_code: int = 200,
 ) -> HTMLResponse:
-    """Importer. `pending_link` is the pending import a refused upload links to."""
+    """Importer."""
     with request.app.state.sessions() as session:
         pending = list_pending_imports(session)
     return render(
@@ -1194,14 +1194,6 @@ def _importer_page(
         importer_js_version=IMPORTER_JS_VERSION,
         alert=alert,
         problems=problems or [],
-        alert_link=(
-            {
-                "href": _change_view_url(pending_link),
-                "label": SEE_PENDING_IMPORT,
-            }
-            if pending_link is not None
-            else None
-        ),
         nothing_stored=NOTHING_STORED,
         upload_label=UPLOAD_LABEL,
         upload_button=UPLOAD_BUTTON,
@@ -1209,7 +1201,13 @@ def _importer_page(
         choose_file_first=CHOOSE_FILE_FIRST,
         pending_title=PENDING_IMPORTS_TITLE,
         no_pending=NO_PENDING_IMPORTS,
-        columns=(SUPPLIER_COLUMN, EXPORT_ID_LABEL, FILE_NAME_LABEL, UPLOADED_AT_LABEL),
+        columns=(
+            SUPPLIER_COLUMN,
+            EXPORT_ID_LABEL,
+            FILE_NAME_LABEL,
+            UPLOADED_AT_LABEL,
+            UNRESOLVED_COLUMN,
+        ),
         pending=[
             {
                 "anchor": _pending_import_anchor(item.id),
@@ -1218,6 +1216,7 @@ def _importer_page(
                 "export_id": item.export_id,
                 "file_name": item.file_name,
                 "uploaded_at": show_time(item.uploaded_at),
+                "unresolved": ONLY_REJECT if item.blocked else item.unresolved,
             }
             for item in pending
         ],
@@ -1241,7 +1240,7 @@ def _decisions(found: ImportChangeView, base: str) -> list[dict]:
             "id": "reject",
             "action": f"{base}/avvis",
             "fingerprint": None,
-            "blocked": False,  # an older export can still be rejected (AD-4)
+            "blocked": False,  # a blocked import can still be rejected (AD-4)
             "button": REJECT_BUTTON,
             "question": REJECT_QUESTION,
             "effect": REJECT_EFFECT,
@@ -1299,7 +1298,8 @@ def _change_view_page(
         problems=[file_problem(problem) for problem in found.problems]
         + ([CONFLICTS_BLOCK] if found.view.unresolved_count else []),
         decisions=_decisions(found, base),
-        conflict_form=f"{base}/valg",
+        # No choices on an import that can only be rejected.
+        conflict_form=None if found.problems else f"{base}/valg",
         unsaved_note=CHOICES_UNSAVED,
         cancel_label=CANCEL,
         needs_script=NEEDS_SCRIPT,
@@ -1396,9 +1396,10 @@ def _view_context(view: ChangeView, base: str, shown: str) -> dict:
         ],
         no_rejected=NO_REJECTED_ROWS,
         warnings_title=WARNINGS_TITLE,
+        whole_file=WHOLE_FILE,
         warnings=[
             (
-                item.job_id,
+                item.job_id,  # None: the whole file (W9)
                 ROW_NUMBER.format(number=item.row_number) if item.row_number else None,
                 item.result.rule,
                 row_problem(item.result),
@@ -1994,12 +1995,6 @@ def create_app(settings: Settings) -> FastAPI:
                 request,
                 alert=FILE_REJECTED_MESSAGE.format(file_name=file_name),
                 problems=[file_problem(problem) for problem in rejection.problems],
-            )
-        except SupplierHasPendingImport as refusal:
-            return _importer_page(
-                request,
-                alert=SUPPLIER_HAS_PENDING_IMPORT_MESSAGE.format(supplier=refusal.supplier_name),
-                pending_link=refusal.import_id,
             )
         except AppError as error:
             if error.code != UPLOAD_FAILED:
