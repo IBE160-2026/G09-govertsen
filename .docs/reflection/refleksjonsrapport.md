@@ -85,6 +85,8 @@ Hver story bygges med `bmad-build` i fem steg:
 4. **Vurdering av funnene.** Hvert funn sjekkes mot koden og får en vurdering: rett nå, utsett til en senere story, eller avvis med begrunnelse. Alt står i spec-ens *Review Triage Log*.
 5. **Sjekk og merge.** Jeg tester storyen i nettleseren og sier «merge».
 
+Denne framgangsmåten ble brukt for de første 14 storiene. Mot slutten lot jeg Claude arbeide mest mulig på egen hånd uten å spørre meg underveis, med én gjennomgangsagent per story og merge før min sjekk i nettleseren. Jeg testet appen etterpå.
+
 Alle 36 stories i 10 epics er bygget og testet, dekket av 1297 tester. Rapporten fokuserer på den underliggende logikken framfor en fullstendig gjennomgang av hver story.
 
 
@@ -124,7 +126,7 @@ Jeg har god erfaring med gruppearbeid fra tidligere studier, og som yrkesaktiv h
 
 ### 3.3 KI-spesifikke utfordringer
 
-- **KI finner feil i KI.** Hver story fikk 14–28 funn fra gjennomgangsagentene. Mange var ekte feil, for eksempel en side som manglet sikkerhetshoder ved serverfeil, en dato som kunne vises feil når en jobb bytter leverandør, og en regel som avviste linjeskift i kommentarer. Men omtrent halvparten var falske eller ikke verdt å rette. Én agent påsto for eksempel i nesten hver gjennomgang at statusen i to filer ikke stemte, selv om det var arbeidsflyten som bestemte det. Løsningen var å sjekke hvert funn mot koden og skrive vurderingen ned.
+- **KI finner feil i KI.** De første 14 storiene fikk 13–28 funn hver fra gjennomgangsagentene. Mange var ekte feil, for eksempel en side som manglet sikkerhetshoder ved serverfeil, en dato som kunne vises feil når en jobb bytter leverandør, og en regel som avviste linjeskift i kommentarer. Men omtrent halvparten var falske eller ikke verdt å rette. Én agent påsto for eksempel i nesten hver gjennomgang at statusen i to filer ikke stemte, selv om det var arbeidsflyten som bestemte det. Løsningen var å sjekke hvert funn mot koden og skrive vurderingen ned.
 - **Feil i spesifikasjonen.** KI skrev også spec-ene, og de kunne ha feil. I Story 1.4 sa spec-en svarkode 400 for et tomt felt, mens det tilsvarende skjemaet brukte 200. Feilen ble oppdaget før gjennomgangen, rettet og meldt åpent til meg i pull requesten.
 - **Antakelser som ser ut som fakta.** KI fyller hull med rimelige valg, for eksempel norske navn på historikk-kilder eller grenser for tekstlengde. Alle slike valg ble merket `[ASSUMPTION]` og bekreftet av meg før de ble låst.
 - **Tester som tester ingenting.** I Story 1.1 fant gjennomgangen tester som passerte uten å sjekke noe, fordi de brukte relative filstier. Det ble en fast regel i `AGENTS.md`.
@@ -182,7 +184,7 @@ Samtidig var prosessen mer krevende enn jeg hadde sett for meg; det handler over
 
 ### 5.1 Ansvar og eierskap
 
-Jeg er ansvarlig for koden, selv om KI har skrevet den. Derfor har hvert steg en menneskelig godkjenning: spec, sjekk i nettleser og merge. Kvaliteten sikres med tester, uavhengig gjennomgang og arkitekturregler. 
+Jeg er ansvarlig for koden, selv om KI har skrevet den. Derfor har jeg kontrollert resultatet i nettleseren, for de første storiene før merge og for resten etterpå. Kvaliteten sikres med tester, uavhengig gjennomgang og arkitekturregler. 
 
 Når det gjelder etikk, opphav og KI-generert kode, ser jeg først og fremst på teknologien som et verktøy – det avgjørende er hvordan vi velger å bruke det. Dersom denne oppgaven var løst i et team, måtte jeg uansett ha stolt på andres arbeid og verifisert det mot kravene. For min del spiller det derfor liten rolle om koden er skrevet av et menneske eller generert av en algoritme, så lenge sluttresultatet møter mine spesifikasjoner og fungerer som tiltenkt.
 
@@ -196,7 +198,7 @@ KI-bruken er dokumentert åpent: `PROJECT-LOG.md` har et eget kapittel om hvorda
 
 For min del var KI selve grunnsteinen for å kunne gjennomføre kurset; uten dette verktøyet hadde det rett og slett ikke vært mulig å ta dette studiet ved siden av full jobb og uten superinteresse for koding. Jeg opplever derfor ikke at KI gjør meg til en svakere koder – tvert imot har det muliggjort at jeg kan fungere som en koder i utgangspunktet.
 
-Gevinsten i tidsbruk og fremdrift var enorm, men krevde samtidig aktiv læring: For å unngå blind tillit til Claude måtte jeg tvinge meg selv til å forstå arkitekturen, stille oppfølgingsspørsmål og bygge et solid sikkerhetsnett med over 400 automatiserte tester. Balansen ligger i å bruke KI som en læremester og sparringspartner, ikke en passiv snarvei.
+Gevinsten i tidsbruk og fremdrift var enorm, men krevde samtidig aktiv læring: For å unngå blind tillit til Claude måtte jeg tvinge meg selv til å forstå arkitekturen, stille oppfølgingsspørsmål og bygge et solid sikkerhetsnett med over 1200 automatiserte tester. Balansen ligger i å bruke KI som en læremester og sparringspartner, ikke en passiv snarvei.
 
 ### 5.4 Arbeidsmarkedet
 I mange år har jeg kjempet for, og forklarer stadig til bedrifter, at vellykket implementering av systemer (enten det er dokumenthåndtering, ERP eller PDM) først og fremst handler om arbeidsprosesser, rutiner og menneskene som skal bruke dem, ikke om IT i seg selv.
@@ -220,7 +222,7 @@ I en KI-drevet fremtid er det ikke nødvendigvis de som skriver mest kode som sk
 
 ### 6.1 Kodekvalitet og vedlikehold
 Kvalitet og forståelighet: Koden Claude leverer fremstår på overflaten som ren, ryddig og veldokumentert. Utfordringen ligger i at KI ofte velger unødvendig komplekse omveier for enkle oppgaver. Uten dyp programmeringsbakgrunn risikerer man å sitte igjen med en «sort boks» man ikke fullt ut forstår.
-Vedlikehold og debugging: Den største fellen var feilsøking i dialog med KI-en; ofte løste modellen et isolert problem, men introduserte samtidig en ny sideeffekt et annet sted. For meg ble de over 400 automatiserte testene og bruk av Git-branches redningen. Testene fungerte som et sikkerhetsnett som gjorde det trygt å vedlikeholde og bygge videre på løsningen.
+Vedlikehold og debugging: Den største fellen var feilsøking i dialog med KI-en; ofte løste modellen et isolert problem, men introduserte samtidig en ny sideeffekt et annet sted. For meg ble de over 1200 automatiserte testene og bruk av Git-branches redningen. Testene fungerte som et sikkerhetsnett som gjorde det trygt å vedlikeholde og bygge videre på løsningen.
 
 
 ### 6.2 Standarder og beste praksis
@@ -279,7 +281,7 @@ Spille på egne styrker: Min styrke ligger i produktdefinisjon, kravspesifikasjo
 Det å ha en partner som aldri blir sliten, og som kan kaste frem forslag eller endre retning umiddelbart, ga en enorm fremdrift.
 
 Struktur og trygghet
-Kravet om testing og versjonskontroll med Git ga en orden jeg ellers ikke ville hatt. Med over 400 tester vet jeg nå at kjernelogikken faktisk holder mål.
+Kravet om testing og versjonskontroll med Git ga en orden jeg ellers ikke ville hatt. Med over 1200 tester vet jeg nå at kjernelogikken faktisk holder mål.
 
 Hva som fungerte mindre bra (og var utfordrende)
 Mer krevende enn antatt: Jeg trodde i utgangspunktet prosessen skulle være enklere – en slags «fortell hva du vil ha, så fikser KI-en resten». Det viste seg raskt å ikke stemme.
