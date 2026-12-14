@@ -53,7 +53,7 @@ Alle data i repoet er fiktive (f.eks. «Leverandør Alfa» og DEMO-…). Reelle 
 - **Backend:** Python 3.12 med FastAPI og Uvicorn.
 - **Database:** SQLite gjennom SQLAlchemy 2.1, lokal fil.
 - **Excel:** openpyxl for å lage leverandørfiler, defusedxml for trygg lesing.
-- **Testing og kodekvalitet:** pytest (414 tester så langt) og Ruff.
+- **Testing og kodekvalitet:** pytest (1297 tester) og Ruff.
 - **KI-verktøy:** Claude Code med modellene Claude Sonnet 5, Claude Sonnet 5.5 og Claude Opus 5.5. Hver KI-assistert commit har en `Co-Authored-By`-linje som viser hvilken modell som var med.
 - **Andre verktøy:** BMAD Method v6.12.4 for planlegging og bygging, uv for pakker og kjøring, Git og GitHub, VS Code.
 
@@ -85,7 +85,7 @@ Hver story bygges med `bmad-build` i fem steg:
 4. **Vurdering av funnene.** Hvert funn sjekkes mot koden og får en vurdering: rett nå, utsett til en senere story, eller avvis med begrunnelse. Alt står i spec-ens *Review Triage Log*.
 5. **Sjekk og merge.** Jeg tester storyen i nettleseren og sier «merge».
 
-Per nå er Epic 1 (registrere jobber) fullført, mens Epic 2 (lage leverandørfil) nærmer seg ferdigstillelse (totalt 6 av 36 stories fullført, dekket av 414 tester). Utviklingen pågår parallelt med rapportskrivingen. Rapporten fokuserer derfor på den underliggende logikken fremfor en fullstendig gjennomgang av samtlige epics og stories.
+Alle 36 stories i 10 epics er bygget og testet, dekket av 1297 tester. Rapporten fokuserer på den underliggende logikken framfor en fullstendig gjennomgang av hver story.
 
 
 ## 3. Utfordringer og løsninger
