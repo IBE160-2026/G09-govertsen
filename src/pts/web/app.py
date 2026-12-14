@@ -63,6 +63,7 @@ from pts.services.import_log import get_log_entry, list_log
 from pts.services.imports import (
     IMPORT_CHANGED,
     IMPORT_DECIDED,
+    IMPORT_HAS_CONFLICTS,
     UNKNOWN_IMPORT,
     UPLOAD_FAILED,
     ImportChangeView,
@@ -1822,6 +1823,8 @@ def create_app(settings: Settings) -> FastAPI:
                 raise HTTPException(404) from None
             if error.code == IMPORT_DECIDED:
                 return decided
+            if error.code == IMPORT_HAS_CONFLICTS:
+                return _refused(request, import_id, CONFLICTS_BLOCK)
             if error.code != IMPORT_CHANGED:
                 raise
             return _refused(request, import_id, APPROVAL_CHANGED)

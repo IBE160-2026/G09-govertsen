@@ -426,9 +426,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: an approval could leave a stopped job without its comment; fixed with three smaller findings.
 - All tests pass, and Ruff reports nothing.
 
+## 44. Build: Story 7.2 — warnings W12 to W15 (Extension)
+
+- **Built:** warnings W12 to W15 in the change view and W12 after a manual update; `stage-out-of-order.xlsx` and `missing-job.xlsx`. An import with a conflict field cannot be approved yet.
+- **Reviewed** by one agent: a rule rejection could hide a conflict; fixed with three smaller findings.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 7.2, warnings W12 to W15, with 7.3 and 7.4.
+- Next: Story 7.3, decide conflict fields.

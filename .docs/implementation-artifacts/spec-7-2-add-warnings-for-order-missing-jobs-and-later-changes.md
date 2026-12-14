@@ -2,7 +2,7 @@
 title: 'Story 7.2: Warnings for order, missing jobs and later changes'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -30,6 +30,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Rules, evaluation, view, example files, tests
 
 ## Review Triage Log
+
+One reviewer, all fixed: an R2 rejection could hide a conflict in *Stoppet*, reason or comment; the conflict refusal gave an error page; a conflicting empty cell was also called removed; W14 and the choice between W14 and W15 had no test.
 
 ## Verification
 

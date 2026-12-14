@@ -399,7 +399,11 @@ def _evaluate_row(
         if case is Case.APPLIED and applied:
             writes.append(Write(key, d, f))
     _clear_stop_reason(writes, current)
-    if broken := _stop_rules_after(writes, current):
+    # With a conflict in the group, what the job would become is not decided yet.
+    undecided = any(
+        key in _STOP_GROUP and compared.case is Case.CONFLICT for key, compared in fields.items()
+    )
+    if not undecided and (broken := _stop_rules_after(writes, current)):
         rejections.extend(broken)
         rejections.sort(key=lambda result: result.rule)
         writes = []
@@ -454,6 +458,8 @@ def _stage_order(
     for key in STAGE_KEYS:
         compared = fields.get(key)
         if compared is None or compared.file is not None or compared.current is None:
+            continue
+        if compared.case is Case.CONFLICT:  # W15 names it; nothing is removed unchosen
             continue
         if compared.export is not None:  # the supplier emptied the cell
             values = {"field": key, "current": compared.current}
