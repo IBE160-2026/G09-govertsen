@@ -20,17 +20,19 @@
 </form>
 <p>{{ report_date }}<br>{{ limits }}</p>
 {% if total %}
-<section class="card section table-scroll" aria-labelledby="figures-title">
-  <h2 id="figures-title">{{ figures_title }}</h2>
+{% for title, id, rows in figure_tables %}
+<section class="card section table-scroll" aria-labelledby="{{ id }}-title">
+  <h2 id="{{ id }}-title">{{ title }}</h2>
   <table class="table">
     <thead><tr>{% for column in figure_columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
     <tbody>
-      {% for row in figures %}
+      {% for row in rows %}
       <tr><th scope="row">{{ row.label }}</th><td>{{ row.text }}</td><td>{{ row.percent }} %</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </section>
+{% endfor %}
 {% for title, id, first_column, rows in tables %}
 <section class="card section table-scroll" aria-labelledby="{{ id }}-title">
   <h2 id="{{ id }}-title">{{ title }}</h2>

@@ -2,7 +2,7 @@
 title: 'Story 10.1: Print a progress report'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -30,6 +30,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Figures, page, print style, tests
 
 ## Review Triage Log
+
+One reviewer who printed the report to PDF, all four fixed: main figures and stages were one confusing table; a long unbroken name cut off columns; the selection line doubled a word; a choice could give an empty report.
 
 ## Verification
 

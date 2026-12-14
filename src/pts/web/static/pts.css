@@ -214,6 +214,7 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
   .card { border: 0; padding: 0; }
   .report-table { font-size: 0.75rem; }
   .report-table td, .report-table th { padding: 0.25rem; white-space: normal; }
+  .report-table th[scope="row"] { overflow-wrap: anywhere; }
   tr { break-inside: avoid; }
   h2 { break-after: avoid; }
 }

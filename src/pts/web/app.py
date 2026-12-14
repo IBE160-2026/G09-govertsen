@@ -675,19 +675,22 @@ def _report_page(request: Request, area: str, room: str) -> HTMLResponse:
     chosen = [job for job in jobs if matches(job, wanted, today)]
     figures = progress(chosen)
     main = (figures.welded, figures.surface_treated, figures.delivered)
-    shares = [*zip(RING_LABELS, main, strict=True)]
-    shares += [(field_label(key), share) for key, share in figures.stages]
+    # A choice with no counted job would only give an empty report.
+    offered = [job for job in jobs if progress((job,)).total]
     limits = []
     if area:
-        limits.append(f"{AREA_FILTER} {NO_AREA if area == NO_AREA_VALUE else area}")
+        limits.append(f"{AREA_FILTER}: {NO_AREA if area == NO_AREA_VALUE else area}")
     if room:
-        limits.append(f"{ROOM_FILTER} {room}")
+        limits.append(f"{ROOM_FILTER}: {room}")
     filters = [
         (
             "omrade",
             AREA_FILTER,
             _options(
-                ((j["area"], j["area"]) if j["area"] else (NO_AREA_VALUE, NO_AREA) for j in jobs),
+                (
+                    (j["area"], j["area"]) if j["area"] else (NO_AREA_VALUE, NO_AREA)
+                    for j in offered
+                ),
                 area,
                 None if not area else (area, NO_AREA if area == NO_AREA_VALUE else area),
             ),
@@ -695,7 +698,7 @@ def _report_page(request: Request, area: str, room: str) -> HTMLResponse:
         (
             "rom",
             ROOM_FILTER,
-            _options(((j["room"],) * 2 for j in jobs), room, (room, room) if room else None),
+            _options(((j["room"],) * 2 for j in offered), room, (room, room) if room else None),
         ),
     ]
     columns = [REPORT_COLUMNS[0], *(field_label(key) for key in STAGE_KEYS), *REPORT_COLUMNS[1:]]
@@ -712,9 +715,19 @@ def _report_page(request: Request, area: str, room: str) -> HTMLResponse:
         limits=REPORT_LIMITS.format(limits=", ".join(limits) or REPORT_ALL_JOBS),
         total=figures.total,
         no_jobs=NO_REPORT_JOBS,
-        figures_title=FIGURES_TITLE,
         figure_columns=FIGURE_COLUMNS,
-        figures=[_shown_share(label, share) for label, share in shares],
+        figure_tables=[
+            (
+                FIGURES_TITLE,
+                "figures",
+                [_shown_share(a, b) for a, b in zip(RING_LABELS, main, strict=True)],
+            ),
+            (
+                STAGE_PROGRESS_TITLE,
+                "stages",
+                [_shown_share(field_label(key), share) for key, share in figures.stages],
+            ),
+        ],
         columns=columns,
         tables=[
             (AREA_TABLE_TITLE, "areas", AREA_FILTER, _report_rows(chosen, _area_name)),

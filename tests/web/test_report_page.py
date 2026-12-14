@@ -37,7 +37,9 @@ def test_fr35_date_figures_and_a_table_per_area_and_room(client):
     figures = table(html, "Hovedtall")
     assert figures["Sveiset"] == ["8 av 17", "47 %"]
     assert figures["Levert"] == ["2 av 17", "12 %"]
-    assert figures["Material"] == ["12 av 17", "71 %"]
+    assert list(figures) == ["Sveiset", "Overflatebehandlet", "Levert"]
+    stages = table(html, "Fremdrift per stadium")
+    assert stages["Material"] == ["12 av 17", "71 %"] and len(stages) == 6
     rooms = table(html, "Per rom")
     assert [row[-1] for row in rooms.values()] == ["17 %", "44 %", "44 %", "39 %", "42 %", "50 %"]
     areas = table(html, "Per område")
@@ -50,7 +52,7 @@ def test_fr35_date_figures_and_a_table_per_area_and_room(client):
 
 def test_fr35_limited_to_one_area_or_room(client):
     html = client.get("/rapport", params={"omrade": "Område A"}).text
-    assert "Utvalg: Område Område A" in html and list(table(html, "Per område")) == ["Område A"]
+    assert "Utvalg: Område: Område A" in html and list(table(html, "Per område")) == ["Område A"]
     assert list(table(html, "Per rom")) == ["0101", "0102"]
     html = client.get("/rapport", params={"rom": "0310"}).text
     assert list(table(html, "Per rom")) == ["0310"]
