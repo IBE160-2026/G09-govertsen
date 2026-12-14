@@ -28,6 +28,7 @@
   --ready: #2F5200;
   --ready-surface: #E8F4D4;
   --link: #0000EE;
+  --link-visited: #551A8B;
   color-scheme: light;
 }
 
@@ -53,11 +54,13 @@
   --ready: #C7E88A;
   --ready-surface: #24361A;
   --link: #9CCBFF;
+  --link-visited: #D0B3FF;
   color-scheme: dark;
 }
 :root[data-size="small"] { font-size: 87.5%; }
 :root[data-size="large"] { font-size: 118.75%; }
 a { color: var(--link); }
+main a:visited:not([class]) { color: var(--link-visited); }
 
 * { box-sizing: border-box; }
 body { margin: 0; display: flex; min-height: 100vh; background: var(--background); color: var(--text);

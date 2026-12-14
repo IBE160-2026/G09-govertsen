@@ -2,7 +2,7 @@
 title: 'Story 10.2: Choose theme and text size'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -30,6 +30,8 @@ The architecture leaves the storage to this story: two cookies in the browser, s
 - [x] Page, cookies, dark colours, sizes, tests
 
 ## Review Triage Log
+
+One reviewer, all four fixed: visited links looked like unvisited; the cookie was withheld when PTS was opened from another site; browsers keep a cookie at most 400 days (recorded as the limit: the choice must then be saved again); untested colour pairs.
 
 ## Verification
 

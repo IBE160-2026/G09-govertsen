@@ -67,11 +67,14 @@ TEXT_PAIRS = (
     "text:background text:surface text:surface-muted text:ready-surface text-muted:background "
     "text-muted:surface link:background link:surface on-primary:primary danger:danger-surface "
     "danger:surface warning:warning-surface ready:ready-surface link:ready-surface "
-    "nav-text:nav accent:nav-active"
+    "nav-text:nav accent:nav-active link:danger-surface link:surface-muted link-visited:surface "
+    "link-visited:background link-visited:surface-muted link-visited:danger-surface "
+    "link-visited:ready-surface text-muted:surface-muted text-muted:ready-surface"
 ).split()
 SHAPE_PAIRS = (
     "border-input:surface focus-on-light:surface focus-on-light:background progress:surface "
-    "progress:bar-track ring-welded:hero ring-surface:hero ring-delivered:hero"
+    "progress:bar-track border-input:background focus-on-light:ready-surface "
+    "ring-welded:hero ring-surface:hero ring-delivered:hero"
 ).split()
 
 

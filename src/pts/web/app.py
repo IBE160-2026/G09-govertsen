@@ -301,7 +301,7 @@ THEME_COOKIE = "pts_theme"
 SIZE_COOKIE = "pts_size"
 DEFAULT_THEME = "light"
 DEFAULT_SIZE = "normal"
-COOKIE_AGE = 5 * 365 * 24 * 60 * 60
+COOKIE_AGE = 400 * 24 * 60 * 60  # the longest Chrome and Edge keep a cookie
 
 
 def _display_choice(request: Request) -> tuple[str, str]:
@@ -1559,7 +1559,7 @@ def create_app(settings: Settings) -> FastAPI:
         theme = tema if tema in THEMES else DEFAULT_THEME
         size = storrelse if storrelse in TEXT_SIZES else DEFAULT_SIZE
         for name, value in ((THEME_COOKIE, theme), (SIZE_COOKIE, size)):
-            response.set_cookie(name, value, max_age=COOKIE_AGE, httponly=True, samesite="strict")
+            response.set_cookie(name, value, max_age=COOKIE_AGE, httponly=True, samesite="lax")
         return response
 
     @app.get("/leverandorer")
