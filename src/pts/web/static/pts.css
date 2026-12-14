@@ -218,3 +218,5 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
   tr { break-inside: avoid; }
   h2 { break-after: avoid; }
 }
+.field textarea { padding: 0.5rem; border: 1px solid var(--border-input); border-radius: 0.5rem;
+  background: var(--surface); color: var(--text); font: inherit; resize: vertical; }

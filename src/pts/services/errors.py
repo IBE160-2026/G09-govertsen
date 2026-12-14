@@ -42,3 +42,15 @@ class SupplierHasPendingImport(AppError):
         super().__init__(SUPPLIER_HAS_PENDING_IMPORT)
         self.supplier_name = supplier_name
         self.import_id = import_id
+
+
+UPDATE_REFUSED = "update_refused"
+
+
+class UpdateRefused(AppError):
+    """A manual update broke a value rule (FR-28). Nothing was stored. `problems` holds
+    every broken rule."""
+
+    def __init__(self, problems: Sequence) -> None:
+        super().__init__(UPDATE_REFUSED)
+        self.problems = tuple(problems)

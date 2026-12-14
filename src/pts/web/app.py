@@ -20,9 +20,18 @@ from starlette.exceptions import HTTPException
 from pts.clock import Clock
 from pts.domain.cells import CellKind
 from pts.domain.change_view import ChangeView
-from pts.domain.fields import FIELDS, FIELDS_BY_KEY, STAGE_KEYS, FieldType, normalize_text
+from pts.domain.fields import (
+    CHOICE_LABELS,
+    FIELDS,
+    FIELDS_BY_KEY,
+    STAGE_KEYS,
+    YES_NO_LABELS,
+    FieldType,
+    normalize_text,
+)
 from pts.domain.file_checks import F1, MAX_FILE_BYTES, TOO_BIG, FileProblem
 from pts.domain.flags import Flag, job_flags
+from pts.domain.history import MANUAL_UPDATE
 from pts.domain.imports import APPROVED, REJECTED
 from pts.domain.job_list import (
     ACTION_FILTERS,
@@ -32,8 +41,14 @@ from pts.domain.job_list import (
     matches,
 )
 from pts.domain.jobs import EDIT_JOB_FIELDS, NEW_JOB_FIELDS, is_open
+from pts.domain.manual_update import MANUAL_FIELDS
 from pts.domain.progress import Share, progress
-from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
+from pts.services.errors import (
+    AppError,
+    FileRejected,
+    SupplierHasPendingImport,
+    UpdateRefused,
+)
 from pts.services.exports import (
     EXPORT_FAILED,
     NO_OPEN_JOBS,
@@ -69,6 +84,7 @@ from pts.services.jobs import (
     INVALID_DELIVERY,
     INVALID_JOB,
     INVALID_REVISION,
+    JOB_CHANGED,
     JOB_CLOSED,
     JOB_OPEN,
     UNKNOWN_JOB,
@@ -77,10 +93,12 @@ from pts.services.jobs import (
     create_job,
     edit_job,
     get_job_detail,
+    latest_change,
     list_jobs,
     register_delivery,
     register_new_revision,
     reopen_job,
+    update_by_hand,
 )
 from pts.services.seed import init_database
 from pts.services.suppliers import (
@@ -214,6 +232,7 @@ from pts.web.texts import (
     NO_UNCHANGED_BESIDE_REJECTED,
     NO_UNCHANGED_JOBS,
     NO_WARNINGS,
+    NOT_CHOSEN,
     NOT_CLOSED,
     NOT_DELIVERED,
     NOT_REOPENED,
@@ -313,6 +332,14 @@ from pts.web.texts import (
     THEME_LABEL,
     THEMES,
     UNCHANGED_TITLE,
+    UPDATE_BUTTON,
+    UPDATE_CHANGED,
+    UPDATE_CLOSED,
+    UPDATE_NOTHING,
+    UPDATE_REFUSED_MESSAGE,
+    UPDATE_SAVE,
+    UPDATE_SAVED,
+    UPDATE_TITLE,
     UPLOAD_BUTTON,
     UPLOAD_FAILED_MESSAGE,
     UPLOAD_LABEL,
@@ -847,6 +874,64 @@ def _close_or_reopen(job_id: str, job_is_open: bool, delivered: bool) -> dict:
     }
 
 
+def _update_values(detail: JobDetail) -> dict[str, str]:
+    """The job's supplier-reported values as the form shows them."""
+    shown = {}
+    for spec in MANUAL_FIELDS:
+        value = detail.values[spec.key]
+        if value is None:
+            shown[spec.key] = ""
+        elif spec.type is FieldType.CHOICE:
+            shown[spec.key] = value
+        elif spec.type is FieldType.TEXT:
+            shown[spec.key] = value
+        else:
+            shown[spec.key] = show_value(spec.key, value)
+    return shown
+
+
+def _update_page(
+    request: Request,
+    detail: JobDetail,
+    values: dict[str, str],
+    seen: int,
+    alert: str | None = None,
+    problems: list[str] | None = None,
+) -> HTMLResponse:
+    fields = []
+    for spec in MANUAL_FIELDS:
+        choices = None
+        if spec.type is FieldType.YES_NO:
+            choices = [(label, label) for label in YES_NO_LABELS.values()]
+        elif spec.type is FieldType.CHOICE:
+            choices = [("", NOT_CHOSEN), *CHOICE_LABELS[spec.key].items()]
+        fields.append(
+            {
+                "key": spec.key,
+                "label": spec.label,
+                "value": values.get(spec.key, ""),
+                "choices": choices,
+                "multi_line": spec.multi_line,
+                "hint": DATE_HINT if spec.type is FieldType.DATE else None,
+            }
+        )
+    return render(
+        request,
+        "job_update.html",
+        nav_path="/jobber",
+        title=UPDATE_TITLE.format(
+            job_id=detail.job_id, drawing_number=detail.values["drawing_number"]
+        ),
+        job_id=detail.job_id,
+        fields=fields,
+        seen=seen,
+        alert=alert,
+        problems=problems or [],
+        save_label=UPDATE_SAVE,
+        cancel_label=CANCEL,
+    )
+
+
 def _job_detail_page(
     request: Request,
     detail: JobDetail,
@@ -903,6 +988,7 @@ def _job_detail_page(
         ),
         decision_js_version=DECISION_JS_VERSION,
         event=_close_or_reopen(detail.job_id, is_job_open, delivered is not None),
+        update_label=UPDATE_BUTTON,
         flags=_flags(values | detail.flag_inputs, request.app.state.clock.today()),
         flags_label=FLAGS_LABEL,
         steps=steps,
@@ -1467,6 +1553,7 @@ def create_app(settings: Settings) -> FastAPI:
         rev: str = "",
         lukket: str = "",
         gjenapnet: str = "",
+        oppdatert: str = "",
     ) -> HTMLResponse:
         detail = _read_detail(request, job_id)
         status = _detail_status(detail, opprettet, revisjon, rev)
@@ -1481,6 +1568,13 @@ def create_app(settings: Settings) -> FastAPI:
             status = JOB_CLOSED_STATUS.format(job_id=detail.job_id)
         if gjenapnet == CREATED_FLAG and not closed:
             status = JOB_REOPENED_STATUS.format(job_id=detail.job_id)
+        if oppdatert == "0":
+            status = UPDATE_NOTHING
+        elif oppdatert.isascii() and oppdatert.isdigit() and len(oppdatert) <= 2:
+            latest = [h for h in detail.history if h.source == MANUAL_UPDATE][: int(oppdatert)]
+            if latest:
+                names = and_list([field_label(h.field) for h in reversed(latest)])
+                status = UPDATE_SAVED.format(fields=names)
         return _job_detail_page(request, detail, status)
 
     def close_or_reopen(
@@ -1504,6 +1598,48 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/jobber/{job_id}/gjenapne", response_model=None)
     def reopen(request: Request, job_id: str) -> HTMLResponse | RedirectResponse:
         return close_or_reopen(request, job_id, reopen_job, JOB_OPEN, NOT_REOPENED, "gjenapnet")
+
+    def seen_change(request: Request, job_id: str) -> int:
+        with request.app.state.sessions() as session:
+            return latest_change(session, job_id)
+
+    @app.get("/jobber/{job_id}/oppdater")
+    def update_form(request: Request, job_id: str) -> HTMLResponse:
+        seen = seen_change(request, job_id)  # before the values: a change between is refused
+        detail = _read_detail(request, job_id)
+        return _update_page(request, detail, _update_values(detail), seen)
+
+    @app.post("/jobber/{job_id}/oppdater", response_model=None)
+    async def manual_update(request: Request, job_id: str) -> HTMLResponse | RedirectResponse:
+        async with request.form() as form:
+            sent = {key: value for key, value in form.items() if isinstance(value, str)}
+        return await run_in_threadpool(_save_update, request, job_id, sent)
+
+    def _save_update(
+        request: Request, job_id: str, sent: dict[str, str]
+    ) -> HTMLResponse | RedirectResponse:
+        number = sent.get("seen", "")
+        seen = int(number) if number.isascii() and number.isdigit() and len(number) <= 18 else -1
+        try:
+            with request.app.state.sessions() as session:
+                clock = request.app.state.clock
+                changed = update_by_hand(session, job_id, sent, seen, clock, settings.user_name)
+        except UpdateRefused as refusal:
+            problems = [f"{p.rule}: {row_problem(p)}" for p in refusal.problems]
+            detail = _read_detail(request, job_id)
+            return _update_page(request, detail, sent, seen, UPDATE_REFUSED_MESSAGE, problems)
+        except AppError as error:
+            if error.code == UNKNOWN_JOB:
+                raise HTTPException(404) from None
+            if error.code == JOB_CLOSED:
+                detail = _read_detail(request, job_id)
+                return _job_detail_page(request, detail, None, UPDATE_CLOSED)
+            if error.code != JOB_CHANGED:
+                raise
+            fresh = seen_change(request, job_id)
+            detail = _read_detail(request, job_id)
+            return _update_page(request, detail, _update_values(detail), fresh, UPDATE_CHANGED)
+        return RedirectResponse(f"/jobber/{job_id}?oppdatert={changed}", status_code=303)
 
     @app.post("/jobber/{job_id}/levert", response_model=None)
     def deliver(

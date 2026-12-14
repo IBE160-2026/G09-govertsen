@@ -5,14 +5,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from pts.clock import Clock
 from pts.db.tables import JOB_SEQUENCE, Export, ExportRow, HistoryEntry, Job, Supplier
 from pts.domain.comparison import Write
 from pts.domain.fields import FIELDS, STAGE_KEYS, canonical_to_text
-from pts.domain.history import CLOSE, DELIVERY, REOPEN
+from pts.domain.history import CLOSE, DELIVERY, MANUAL_UPDATE, REOPEN
 from pts.domain.jobs import (
     format_job_id,
     is_open,
@@ -20,9 +20,10 @@ from pts.domain.jobs import (
     validate_job_edit,
     validate_new_job,
 )
+from pts.domain.manual_update import MANUAL_FIELDS, plan_update
 from pts.domain.revisions import apply_flag_decision, register_revision
 from pts.domain.stages import active_stage
-from pts.services.errors import AppError
+from pts.services.errors import AppError, UpdateRefused
 from pts.services.exports import JOB_ROW_FIELD
 from pts.services.sequences import next_value
 
@@ -34,6 +35,7 @@ UNKNOWN_JOB = "unknown_job"
 JOB_CLOSED = "job_closed"
 INVALID_DELIVERY = "invalid_delivery"
 JOB_OPEN = "job_open"
+JOB_CHANGED = "job_changed"
 INVALID_REVISION = "invalid_revision"
 
 
@@ -192,6 +194,44 @@ def _record_event(
             old_value=canonical_to_text(old),
             new_value=canonical_to_text(new),
         )
+    )
+
+
+def update_by_hand(
+    session: Session,
+    job_id: str,
+    form: Mapping[str, str],
+    seen: int,
+    clock: Clock,
+    user: str,
+) -> int:
+    """Save a manual update of an open job and return how many fields changed (PRD FR-28).
+
+    `seen` is the job's latest history number when the form was opened: a later change is
+    never overwritten. Raises AppError(UNKNOWN_JOB), AppError(JOB_CLOSED),
+    AppError(JOB_CHANGED) or UpdateRefused with the broken rules; nothing is stored then.
+    """
+    with session.begin():
+        session.execute(update(Job).where(Job.job_id == "").values(job_id=""))  # write lock
+        job = session.get(Job, job_id)
+        if job is None:
+            raise AppError(UNKNOWN_JOB)
+        if not is_open(job.delivered_date, job.closed_by_hand):
+            raise AppError(JOB_CLOSED)
+        if latest_change(session, job_id) != seen:
+            raise AppError(JOB_CHANGED)
+        current = {spec.key: getattr(job, spec.key) for spec in MANUAL_FIELDS}
+        writes, problems = plan_update(form, current)
+        if problems:
+            raise UpdateRefused(problems)
+        change_job(session, job_id, writes, MANUAL_UPDATE, None, user, clock.now())
+    return len(writes)
+
+
+def latest_change(session: Session, job_id: str) -> int:
+    """The number of the job's latest history entry, 0 when it has none."""
+    return session.scalar(
+        select(func.coalesce(func.max(HistoryEntry.seq), 0)).where(HistoryEntry.job_id == job_id)
     )
 
 
