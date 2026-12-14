@@ -462,3 +462,17 @@ THEMES = {"light": "Lyst", "dark": "Mørkt"}
 TEXT_SIZE_LABEL = "Tekststørrelse"
 TEXT_SIZES = {"small": "Liten", "normal": "Normal", "large": "Stor"}
 DISPLAY_SAVED = "Visningsvalget er lagret."
+
+# Progress report (FR-35)
+REPORT_TITLE = "Rapport"
+REPORT_DATE = "Rapportdato: {date}"
+REPORT_LIMITS = "Utvalg: {limits}"
+REPORT_ALL_JOBS = "alle jobber"
+SHOW_REPORT = "Vis rapport"
+PRINT_REPORT = "Skriv ut"
+FIGURES_TITLE = "Hovedtall"
+AREA_TABLE_TITLE = "Per område"
+ROOM_TABLE_TITLE = "Per rom"
+FIGURE_COLUMNS = ("Tall", "Antall", "Andel")
+REPORT_COLUMNS = ("Jobber", "Levert", "Fremdrift")
+NO_REPORT_JOBS = "Ingen jobber i utvalget."

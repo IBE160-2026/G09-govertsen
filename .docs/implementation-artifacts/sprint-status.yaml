@@ -97,6 +97,6 @@ development_status:
   epic-9-retrospective: optional
 
   epic-10: in-progress
-  10-1-print-a-progress-report: backlog
+  10-1-print-a-progress-report: in-progress
   10-2-choose-theme-and-text-size: done
   epic-10-retrospective: optional
