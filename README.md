@@ -6,7 +6,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 ## Status per 2026-12-14
 
-**PTS (Production Tracking System): alle Core-stories er bygget og testet.** Jobber registreres og vises med flagg, filtre og søk, *Oversikt* viser fremdriften, leverandørfiler lages, og returnerte filer leses inn, kontrolleres, godkjennes eller avvises, med historikk og importlogg. Utvidelsene (Extension) er ikke bygget. Sjekk i nettleser som gjenstår står i `.docs/implementation-artifacts/browser-checklist.md`.
+**PTS (Production Tracking System): alle stories, både Core og utvidelsene, er bygget og testet.** Jobber registreres (enkeltvis eller fra en jobbpakke) og vises med flagg, filtre og søk, *Oversikt* viser fremdriften, leverandørfiler lages, og returnerte filer leses inn, kontrolleres, godkjennes eller avvises, med historikk, importlogg og rapport. Manuell oppdatering, flere importer som venter og avgjørelse av konflikter er også med. Sjekk i nettleser som gjenstår står i `.docs/implementation-artifacts/browser-checklist.md`, og det som ikke er kontrollert av tilgjengelighet i `.docs/implementation-artifacts/accessibility-check.md`.
 
 | Steg | Status | Dokument (under `.docs/`) |
 |---|---|---|
@@ -16,7 +16,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 | 4. Arkitektur | Ferdig | `planning-artifacts/architecture/architecture-PTS-2026-12-04/` |
 | 5. Epics og stories | Ferdig og godkjent | `planning-artifacts/epics.md` |
 | 6. Sprintplan | Ferdig | `implementation-artifacts/sprint-status.yaml` |
-| 7. Bygging og testing | Pågår, se sprintstatus | `implementation-artifacts/` |
+| 7. Bygging og testing | Alle stories bygget; eierens sjekk i nettleser gjenstår | `implementation-artifacts/` |
 
 Hele forløpet fra start til nå, med lenker til dokumenter, logger og commits, står i [PROJECT-LOG.md](PROJECT-LOG.md).
 
@@ -53,15 +53,21 @@ Demodataene er laget for datoen 27.11.2026. Kopier `pts.example.toml` til `pts.t
 2. Velg *Leverandører* og *Lag leverandørfil* for Leverandør Alfa. En `.xlsx`-fil lastes ned med alle Alfas åpne jobber, også den nye.
 3. Åpne fila: grå kolonner er låst, gule fylles ut av leverandøren. PTS sender ikke e-post; fila legges ved utenfor systemet.
 
-(Innlesing av en hel jobbpakke fra Excel hører til utvidelsene og er ikke bygget.)
+Mange jobber kan også registreres samtidig: velg *Jobber* og *Importer jobbpakke*, og last opp `testdata/job-package.xlsx`.
 
 ### Les inn en returnert fil (UJ-2)
 
-Har du gjort UJ-1, stopp appen, kjør `uv run pts-reset` og start den igjen med `uv run pts`: PTS tar bare imot en fil fra den siste eksporten til leverandøren (regel F5), og eksempelfilene er laget fra demodataene.
+Har du gjort UJ-1, stopp appen, kjør `uv run pts-reset` og start den igjen med `uv run pts`, så får du resultatet som står i `testdata/README.md`: eksempelfilene er laget fra demodataene.
 
 1. Velg *Importer* og last opp `testdata/valid.xlsx`.
 2. Se hva leverandøren har endret, hvilke rader som avvises og hvilke som har advarsler.
 3. Velg *Godkjenn import* nederst (eller *Avvis import*).
 4. Se resultatet på *Oversikt*, i historikken på en av jobbene, eller i *Importlogg*.
+
+### Avgjør en konflikt (UJ-6)
+
+1. Kjør `uv run pts-reset` (med appen stoppet), åpne jobben `PTS-0001`, velg *Manuell oppdatering* og sett *Kontrollert* til 20.11.2026.
+2. Last opp `testdata/valid.xlsx` under *Importer*. Feltet vises øverst som en konflikt.
+3. Velg verdi, trykk *Lagre valgene* og deretter *Godkjenn import*. Valget står i *Importlogg*.
 
 `testdata/README.md` beskriver de andre eksempelfilene og hva hver av dem skal gi.

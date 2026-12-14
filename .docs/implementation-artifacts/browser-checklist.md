@@ -2,6 +2,15 @@
 
 Stories merged without a browser check (owner's permission for the evening of 2026-12-13). Start with `uv run pts-reset`, then `uv run pts`, and open http://127.0.0.1:8000. Example files are in `testdata/`.
 
+## Short of time? Do these first
+
+Set `demo_today = 2026-11-27` in `pts.toml`, then run `uv run pts-reset` and `uv run pts`.
+
+- [ ] *Oversikt* and *Jobber*: figures, flags, filters, search.
+- [ ] README «Prøv hovedflyten»: register a job and make a supplier file (UJ-1), open the file in Excel.
+- [ ] Reset, then upload `testdata/valid.xlsx`, approve, and look in the job history and *Importlogg* (UJ-2).
+- [ ] Reset, then the conflict flow in README (UJ-6).
+
 ## Story 4.2: approve
 
 - [ ] Upload `valid.xlsx`. *Godkjenn import* is at the bottom and has no focus when the page opens.
