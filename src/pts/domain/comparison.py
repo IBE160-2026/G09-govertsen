@@ -360,6 +360,10 @@ def _evaluate_row(
         if case is Case.APPLIED and applied:
             writes.append(Write(key, d, f))
     _clear_stop_reason(writes, current)
+    if broken := _stop_rules_after(writes, current):
+        rejections.extend(broken)
+        rejections.sort(key=lambda result: result.rule)
+        writes = []
     return RowEvaluation(
         row.row_number,
         job_id,
@@ -373,6 +377,24 @@ def _evaluate_row(
         reported_revision(row.cells),
         row.cells.get("revision"),
     )
+
+
+_STOP_GROUP = frozenset({"stopped", "stop_reason", "comment"})
+
+
+def _stop_rules_after(writes: list[Write], current: Mapping[str, object]) -> list[RuleResult]:
+    """R2 on the job as it would be after the writes: a value kept in PTS (for example a
+    comment removed by hand) must not leave a stopped job without its reason or comment."""
+    if not any(write.field in _STOP_GROUP for write in writes):
+        return []
+    after = dict(current) | {write.field: write.new for write in writes}
+    if after.get("stopped") is not True:
+        return []
+    if after.get("stop_reason") is None:
+        return [RuleResult(row_rules.R2, row_rules.MISSING_STOP_REASON)]
+    if after.get("stop_reason") == "other" and after.get("comment") is None:
+        return [RuleResult(row_rules.R2, row_rules.MISSING_OTHER_COMMENT)]
+    return []
 
 
 def _clear_stop_reason(writes: list[Write], current: Mapping[str, object]) -> None:

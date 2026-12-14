@@ -336,6 +336,7 @@ from pts.web.texts import (
     UPDATE_CHANGED,
     UPDATE_CLOSED,
     UPDATE_NOTHING,
+    UPDATE_REASON_IGNORED,
     UPDATE_REFUSED_MESSAGE,
     UPDATE_SAVE,
     UPDATE_SAVED,
@@ -925,6 +926,7 @@ def _update_page(
         job_id=detail.job_id,
         fields=fields,
         seen=seen,
+        before=detail.values["stop_reason"] or "",
         alert=alert,
         problems=problems or [],
         save_label=UPDATE_SAVE,
@@ -1554,6 +1556,7 @@ def create_app(settings: Settings) -> FastAPI:
         lukket: str = "",
         gjenapnet: str = "",
         oppdatert: str = "",
+        arsak: str = "",
     ) -> HTMLResponse:
         detail = _read_detail(request, job_id)
         status = _detail_status(detail, opprettet, revisjon, rev)
@@ -1575,6 +1578,8 @@ def create_app(settings: Settings) -> FastAPI:
             if latest:
                 names = and_list([field_label(h.field) for h in reversed(latest)])
                 status = UPDATE_SAVED.format(fields=names)
+        if arsak == CREATED_FLAG and oppdatert and status:
+            status = f"{status} {UPDATE_REASON_IGNORED}"
         return _job_detail_page(request, detail, status)
 
     def close_or_reopen(
@@ -1607,6 +1612,9 @@ def create_app(settings: Settings) -> FastAPI:
     def update_form(request: Request, job_id: str) -> HTMLResponse:
         seen = seen_change(request, job_id)  # before the values: a change between is refused
         detail = _read_detail(request, job_id)
+        stored = detail.flag_inputs
+        if not is_open(stored["delivered_date"], stored["closed_by_hand"]):
+            return _job_detail_page(request, detail, None, UPDATE_CLOSED)
         return _update_page(request, detail, _update_values(detail), seen)
 
     @app.post("/jobber/{job_id}/oppdater", response_model=None)
@@ -1639,7 +1647,12 @@ def create_app(settings: Settings) -> FastAPI:
             fresh = seen_change(request, job_id)
             detail = _read_detail(request, job_id)
             return _update_page(request, detail, _update_values(detail), fresh, UPDATE_CHANGED)
-        return RedirectResponse(f"/jobber/{job_id}?oppdatert={changed}", status_code=303)
+        url = f"/jobber/{job_id}?oppdatert={changed}"
+        # A reason newly chosen beside Stoppet Nei is not stored (FR-30): say so.
+        reason = sent.get("stop_reason", "")
+        if sent.get("stopped") == YES_NO_LABELS[False] and reason not in ("", sent.get("before")):
+            url += f"&arsak={CREATED_FLAG}"
+        return RedirectResponse(url, status_code=303)
 
     @app.post("/jobber/{job_id}/levert", response_model=None)
     def deliver(

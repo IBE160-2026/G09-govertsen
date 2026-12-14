@@ -1,14 +1,18 @@
 """Story 7.1: record a manual update (FR-28, FR-30, AD-15)."""
 
 import html as html_module
+import io
 import re
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 from sqlalchemy import select
 
 from pts.db.tables import HistoryEntry, Job
-from pts.services.seed import reset_database
+from pts.services.exports import generate_supplier_file
+from pts.services.seed import ALFA, reset_database
 from pts.web.app import create_app
 
 ORIGIN = "http://127.0.0.1"
@@ -123,3 +127,46 @@ def test_fr28_a_closed_or_unknown_job_cannot_be_updated(client, app):
     assert stored(app)[0]["comment"] is None
     assert "Manuell oppdatering</a>" not in client.get("/jobber/PTS-0001").text
     assert client.post("/jobber/PTS-9999/oppdater", data=sent).status_code == 404
+
+
+def test_fr30_a_reason_beside_stoppet_nei_is_said_to_be_ignored(client, app):
+    html = client.post(URL, data=form(client) | {"stop_reason": "other"}).text
+    assert "Ingenting var endret. Årsak til stopp ble ikke lagret" in html
+    assert stored(app)[0]["stop_reason"] is None
+
+
+def test_fr28_fields_that_are_not_sent_keep_their_values(client, app):
+    before = stored(app)
+    seen = form(client)["seen"]
+    client.post(URL, data={"seen": seen, "stopped": ""})
+    client.post(URL, data={"seen": seen})
+    assert stored(app) == before
+
+
+def test_fr28_a_weight_from_a_file_never_blocks_an_update(client, app):
+    with app.state.sessions() as session, session.begin():
+        session.get(Job, "PTS-0001").weight = Decimal("1E+20")
+    assert "Jobben er oppdatert:" in client.post(URL, data=form(client) | {"comment": "x"}).text
+
+
+def test_r2_an_import_cannot_leave_a_stopped_job_without_its_comment(client, app):
+    # Exported: not stopped, comment «A». The file stops it with «Annet» and keeps «A».
+    with app.state.sessions() as session, session.begin():
+        session.get(Job, "PTS-0001").comment = "A"
+    with app.state.sessions() as session:
+        export = generate_supplier_file(session, ALFA, app.state.settings, app.state.clock, "T")
+    workbook = load_workbook(app.state.settings.export_dir / f"{export.export_id}.xlsx")
+    sheet = workbook["Jobber"]
+    headers = [cell.value for cell in sheet[1]]
+    job_column = headers.index("Jobb-ID")
+    row = next(c[0].row for c in sheet.iter_rows(min_row=2) if c[job_column].value == "PTS-0001")
+    sheet.cell(row=row, column=headers.index("Stoppet") + 1, value="Ja")
+    sheet.cell(row=row, column=headers.index("Årsak til stopp") + 1, value="Annet")
+    saved = io.BytesIO()
+    workbook.save(saved)
+    client.post(URL, data=form(client) | {"comment": ""})  # removed by hand meanwhile
+    html = client.post("/importer", files={"fil": ("fil.xlsx", saved.getvalue())}).text
+    assert ">R2</span>" in html and "kommentaren mangler" in html
+    seen = re.search(r'name="fingerprint" value="([0-9a-f]+)"', html)[1]
+    client.post("/importer/1/godkjenn", data={"fingerprint": seen})
+    assert stored(app)[0]["stopped"] is False

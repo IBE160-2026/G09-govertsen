@@ -43,7 +43,8 @@ def _value(spec: Field, text: str) -> tuple[object, RawCell]:
             number = Decimal(stripped.replace(",", "."))
         except InvalidOperation:
             number = None
-        if number is None or not number.is_finite() or abs(number.adjusted()) > 12:
+        # The bound holds every number an imported cell can hold, and stops «1e999999».
+        if number is None or not number.is_finite() or abs(number.adjusted()) > 400:
             return INVALID, RawCell(CellKind.ERROR, stripped)
         return canonical_decimal(number), RawCell(CellKind.NUMBER, number)
     if spec.type is FieldType.YES_NO:
@@ -59,10 +60,16 @@ def _value(spec: Field, text: str) -> tuple[object, RawCell]:
 def plan_update(
     form: Mapping[str, str], current: Mapping[str, object]
 ) -> tuple[list[Write], list[RuleResult]]:
-    """(what to write, the broken rules). With a broken rule nothing is written."""
+    """(what to write, the broken rules). With a broken rule nothing is written. A field
+    the form does not send keeps its value; an empty *Stoppet* is Nei, as in a file."""
     values, cells = {}, {}
     for spec in MANUAL_FIELDS:
-        values[spec.key], cells[spec.key] = _value(spec, form.get(spec.key, ""))
+        if spec.key not in form:
+            values[spec.key], cells[spec.key] = current.get(spec.key), EMPTY_CELL
+        else:
+            values[spec.key], cells[spec.key] = _value(spec, form[spec.key])
+    if values["stopped"] is None:
+        values["stopped"] = False
     if values["stopped"] is False:  # FR-30
         values["stop_reason"] = None
     problems = value_rules(cells, values)

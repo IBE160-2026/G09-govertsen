@@ -8,6 +8,7 @@
 {% endif %}
 <form class="card form" method="post" action="/jobber/{{ job_id }}/oppdater" novalidate>
   <input type="hidden" name="seen" value="{{ seen }}">
+  <input type="hidden" name="before" value="{{ before }}">
   {% for field in fields %}
   <div class="field">
     <label for="field-{{ field.key }}">{{ field.label }}</label>

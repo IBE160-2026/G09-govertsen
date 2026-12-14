@@ -2,7 +2,7 @@
 title: 'Story 7.1: Record a manual update'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -32,6 +32,10 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Rules, use case, form, tests
 
 ## Review Triage Log
+
+One reviewer, all fixed: a manual change under a pending import could leave a stopped job without its comment (R2 is now also checked on the job as it would become); a very large imported weight blocked every update; an ignored stop reason was silent; fields not sent were cleared.
+
+Until Story 7.3, a value changed both by hand and in a returned file keeps the PTS value without being shown.
 
 ## Verification
 
