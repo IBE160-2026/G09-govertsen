@@ -247,7 +247,7 @@ def test_ad4_a_change_after_the_view_was_shown_refuses(sessions, settings, chang
         with sessions() as session:
             register_new_revision(session, "PTS-0006", "D", USER)
     elif change == "stage date":
-        set_job(sessions, "PTS-0001", inspected=date(2026, 11, 20))
+        set_job(sessions, "PTS-0001", inspected=date(2026, 11, 23))  # as the file
     else:
         set_job(sessions, "PTS-0001", delivered_date=date(2026, 11, 26))
     assert refused(sessions, import_id, fingerprint).code == IMPORT_CHANGED

@@ -164,8 +164,8 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 |---|---|
 | Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
 | In the file | The Jobb-ID of `PTS-0006`'s row replaced with `PTS-9999` |
-| Expected result | The `PTS-9999` row rejected (R6) |
-| In the change view | 0 changed, 5 unchanged, 1 rejected row. «R6: Jobben finnes ikke i PTS.» |
+| Expected result | The `PTS-9999` row rejected (R6); W13 on `PTS-0006` |
+| In the change view | 0 changed, 5 unchanged, 1 rejected row, 1 warning. «R6: Jobben finnes ikke i PTS.» |
 
 ## `duplicate-job-id.xlsx`
 
@@ -173,8 +173,8 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 |---|---|
 | Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
 | In the file | `PTS-0005`'s row written over `PTS-0006`'s, so `PTS-0005` is on rows 6 and 7 |
-| Expected result | Both rows rejected (R7) |
-| In the change view | 0 changed, 4 unchanged, 2 rejected rows, each with its row number. «R7: Jobb-ID står på flere rader (rad 6 og 7).» |
+| Expected result | Both rows rejected (R7); W13 on `PTS-0006` |
+| In the change view | 0 changed, 4 unchanged, 2 rejected rows, each with its row number, 1 warning. «R7: Jobb-ID står på flere rader (rad 6 og 7).» |
 
 ## `revision-mismatch.xlsx`
 
@@ -202,6 +202,24 @@ No locked cell is changed. No row has a new-revision note: the seeded job with a
 | In the file | `PTS-0003`, Forventet dato levert 22.12.2026, after the due date 18.12.2026 |
 | Expected result | W11 on `PTS-0003`; the date is applied |
 | In the change view | 1 changed, 5 unchanged, 1 warning. «W11: Forventet dato levert 22.12.2026 er etter fristen 18.12.2026.» |
+
+## `stage-out-of-order.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | `PTS-0001`, Sandblåst 25.11.2026 without Kontrollert. `PTS-0003`, Sveiset 01.12.2026, after the demo date. `PTS-0004`, Sandblåst removed. `PTS-0005`, Sveiset 02.11.2026, before Material |
+| Expected result | W12 on each of the four jobs; all values are applied on approval |
+| In the change view | 4 changed, 2 unchanged, 4 warnings |
+
+## `missing-job.xlsx`
+
+| | |
+|---|---|
+| Made from | `EXP-20261120-0003`, Leverandør Alfa's latest seeded export, written by the production writer |
+| In the file | The row of `PTS-0005` is deleted |
+| Expected result | W13 on `PTS-0005`; the job is not changed |
+| In the change view | 0 changed, 5 unchanged, 1 warning. «W13: Jobben mangler i fila. Den endres ikke.» |
 
 Only one import per supplier can be pending, so run `uv run pts-reset` between these files.
 

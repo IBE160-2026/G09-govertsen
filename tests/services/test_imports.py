@@ -674,6 +674,8 @@ ACCEPTED_EXAMPLES = (
     "revision-mismatch.xlsx",
     "locked-field-changed.xlsx",
     "delay.xlsx",
+    "stage-out-of-order.xlsx",
+    "missing-job.xlsx",
 )
 
 

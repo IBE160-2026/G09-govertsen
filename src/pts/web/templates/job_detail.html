@@ -9,6 +9,12 @@
 {% if status %}
 <p class="status" role="status" tabindex="-1" autofocus>{{ status }}</p>
 {% endif %}
+{% if stage_warnings %}
+<div class="alert">
+  <p>{{ stage_warnings_heading }}</p>
+  <ul>{% for warning in stage_warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
 {% if flags %}
 <ul class="flags" aria-label="{{ flags_label }}">
   {% for name, label in flags %}<li class="flag flag-{{ name }}">{{ label }}</li>{% endfor %}

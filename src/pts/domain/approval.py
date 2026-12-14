@@ -22,6 +22,8 @@ SNAPSHOT_VERSION = 1
 def fingerprint(evaluation: ImportEvaluation) -> str:
     """A hash that changes when anything the planner was shown would change."""
     rows = [_row(row) for row in evaluation.rows]
+    if evaluation.missing:
+        rows.append({"missing": list(evaluation.missing)})
     text = json.dumps(rows, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -36,6 +38,7 @@ def snapshot(
     return {
         "version": SNAPSHOT_VERSION,
         "counts": dict(counts),
+        "missing": list(evaluation.missing),
         "rows": [
             {**_row(row), "labels": dict(labels.get(row.job_id or "", {}))}
             for row in evaluation.rows
@@ -87,7 +90,8 @@ def evaluation_from_snapshot(kept: Mapping[str, object]) -> ImportEvaluation:
     """The stored rows as an evaluation again, so a decided import is shown by the same
     code as a pending one (AD-3). The field comparisons are not stored: the change view
     does not use them."""
-    return ImportEvaluation(tuple(_row_from(row) for row in kept["rows"]))
+    rows = tuple(_row_from(row) for row in kept["rows"])
+    return ImportEvaluation(rows, tuple(kept.get("missing", ())))
 
 
 def _row_from(row: Mapping) -> RowEvaluation:

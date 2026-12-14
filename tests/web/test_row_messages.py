@@ -95,6 +95,52 @@ MESSAGES = [
     ),
 ]
 
+# W12 to W15, and canonical values as they are shown.
+MESSAGES += [
+    (
+        warnings.STAGE_WITHOUT_EARLIER,
+        {"field": "blasted", "earlier": "inspected"},
+        "Sandblåst har dato, men Kontrollert mangler.",
+    ),
+    (
+        warnings.STAGE_BEFORE_EARLIER,
+        {
+            "field": "welded",
+            "date": date(2026, 11, 2),
+            "earlier": "material",
+            "earlier_date": date(2026, 11, 4),
+        },
+        "Sveiset 02.11.2026 er før Material 04.11.2026.",
+    ),
+    (
+        warnings.STAGE_IN_FUTURE,
+        {"field": "welded", "date": date(2026, 12, 1)},
+        "Sveiset 01.12.2026 er fram i tid.",
+    ),
+    (
+        warnings.STAGE_REMOVED,
+        {"field": "blasted", "current": date(2026, 11, 12)},
+        "Sandblåst 12.11.2026 blir fjernet av fila.",
+    ),
+    (warnings.MISSING_JOB, {}, "Jobben mangler i fila. Den endres ikke."),
+    (
+        warnings.CHANGED_BY_IMPORT,
+        {
+            "field": "weight",
+            "current": Decimal("64.5"),
+            "value": None,
+            "time": date(2026, 11, 26),
+            "user": "Ingrid",
+        },
+        "Vekt (kg): PTS har «64,5» (import 26.11.2026, Ingrid), fila har «tom».",
+    ),
+    (
+        warnings.CHANGED_BY_HAND,
+        {"field": "stopped", "current": True, "value": False, "time": None, "user": "ukjent"},
+        "Stoppet: PTS har «Ja» (manuell oppdatering ukjent dato, ukjent), fila har «Nei».",
+    ),
+]
+
 
 @pytest.mark.parametrize(("code", "values", "message"), MESSAGES, ids=[m[0] for m in MESSAGES])
 def test_nfr6_message_of_a_rule(code, values, message):

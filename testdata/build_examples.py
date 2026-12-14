@@ -112,6 +112,7 @@ EXAMPLES = (
     "delay.xlsx",
 )
 REVISION_MISMATCH, LOCKED_CHANGED, DELAY = EXAMPLES[-3:]
+EXAMPLES += ("stage-out-of-order.xlsx", "missing-job.xlsx")
 
 # Correct supplier updates by Job ID and registry key, as the cells the supplier types.
 # Stage dates follow the stage order and lie after the export and not after DEMO_TODAY
@@ -171,6 +172,17 @@ DELAY_UPDATES: dict[str, dict[str, object]] = {
     "PTS-0003": {"expected_delivery_date": date(2026, 12, 22)},
 }
 
+# `stage-out-of-order.xlsx`: the four W12 cases, one per job.
+STAGE_UPDATES: dict[str, dict[str, object]] = {
+    "PTS-0001": {"blasted": date(2026, 11, 25)},  # Kontrollert is missing
+    "PTS-0003": {"welded": date(2026, 12, 1)},  # after the demo date
+    "PTS-0004": {"blasted": None},  # a date is removed
+    "PTS-0005": {"welded": date(2026, 11, 2)},  # before Material
+}
+# `missing-job.xlsx`: this open job's row is deleted.
+OMITTED_JOB = "PTS-0005"
+STAGE_ORDER, MISSING_ROW = "stage-out-of-order.xlsx", "missing-job.xlsx"
+
 # The seeded export each file is made from.
 SOURCES: dict[str, DemoExport] = {
     VALID: ALFA_LATEST_EXPORT,
@@ -180,7 +192,7 @@ SOURCES: dict[str, DemoExport] = {
     OLDER_EXPORT: ALFA_FIRST_EXPORT,
     REUSED_EXPORT: BETA_EXPORT,
     REVISION_MISMATCH: BETA_EXPORT,
-    **dict.fromkeys((LOCKED_CHANGED, DELAY), ALFA_LATEST_EXPORT),
+    **dict.fromkeys((LOCKED_CHANGED, DELAY, STAGE_ORDER, MISSING_ROW), ALFA_LATEST_EXPORT),
     **dict.fromkeys((*INVALID_UPDATES, UNKNOWN_JOB, DUPLICATE_JOB_ID), ALFA_LATEST_EXPORT),
 }
 
@@ -209,7 +221,11 @@ def apply_updates(sheet, updates: dict[str, dict[str, object]]) -> None:
         for key, value in values.items():
             if key not in editable:
                 raise ValueError(f"{key} is not a column the supplier fills in")
-            set_cell(sheet.cell(row=rows[job_id], column=columns[labels[key]]), value)
+            cell = sheet.cell(row=rows[job_id], column=columns[labels[key]])
+            if value is None:  # the supplier empties the cell
+                cell.value = None
+            else:
+                set_cell(cell, value)
 
 
 def _column(sheet, key: str) -> int:
@@ -357,6 +373,14 @@ def build_examples(folder: Path) -> None:
         delayed = export_file()
         apply_updates(delayed[texts.JOBS_SHEET], DELAY_UPDATES)
         save_fixed(delayed, folder / DELAY)
+
+        ordered = export_file()
+        apply_updates(ordered[texts.JOBS_SHEET], STAGE_UPDATES)
+        save_fixed(ordered, folder / STAGE_ORDER)
+
+        missing = export_file()
+        missing[texts.JOBS_SHEET].delete_rows(_row(missing[texts.JOBS_SHEET], OMITTED_JOB))
+        save_fixed(missing, folder / MISSING_ROW)
 
         for name, change in ((UNKNOWN_JOB, replace_job_id), (DUPLICATE_JOB_ID, duplicate_job_row)):
             workbook = export_file()

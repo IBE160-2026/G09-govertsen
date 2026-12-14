@@ -208,6 +208,17 @@ ROW_PROBLEMS = {
         "{label} er endret fra «{exported}» til «{value}». Den nye verdien tas ikke inn."
     ),
     warnings_rules.DELAYED: "Forventet dato levert {expected} er etter fristen {due}.",
+    warnings_rules.STAGE_WITHOUT_EARLIER: "{label} har dato, men {earlier_label} mangler.",
+    warnings_rules.STAGE_BEFORE_EARLIER: ("{label} {date} er før {earlier_label} {earlier_date}."),
+    warnings_rules.STAGE_IN_FUTURE: "{label} {date} er fram i tid.",
+    warnings_rules.STAGE_REMOVED: "{label} {current} blir fjernet av fila.",
+    warnings_rules.MISSING_JOB: "Jobben mangler i fila. Den endres ikke.",
+    warnings_rules.CHANGED_BY_IMPORT: (
+        "{label}: PTS har «{current}» (import {time}, {user}), fila har «{value}»."
+    ),
+    warnings_rules.CHANGED_BY_HAND: (
+        "{label}: PTS har «{current}» (manuell oppdatering {time}, {user}), fila har «{value}»."
+    ),
 }
 
 
@@ -540,3 +551,10 @@ UPDATE_SAVED = "Jobben er oppdatert: {fields}."
 UPDATE_NOTHING = "Ingenting var endret."
 NOT_CHOSEN = "Ikke valgt"
 UPDATE_REASON_IGNORED = "Årsak til stopp ble ikke lagret, fordi Stoppet er Nei."
+
+# Extension warnings (FR-14b)
+CONFLICTS_BLOCK = (
+    "Importen har felt som er endret både i PTS og i fila. Den kan ikke godkjennes før "
+    "hvert av dem er avgjort."
+)
+STAGE_WARNINGS_HEADING = "Stadiene er ikke i rekkefølge:"
