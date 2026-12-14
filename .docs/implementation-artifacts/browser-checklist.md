@@ -2,6 +2,17 @@
 
 Stories merged without a browser check (owner's permission for the evening of 2026-12-13). Start with `uv run pts-reset`, then `uv run pts`, and open http://127.0.0.1:8000. Example files are in `testdata/`.
 
+## Result
+
+The check was done in two steps, after the stories were merged.
+
+1. **Claude, automated:** a clean clone, demo data, headless Chromium with scripts running. The flows below passed. No fault was found in the app; three items in this list were out of date and are corrected.
+2. **The owner, by hand:** the supplier file in Excel (locked cells, date check, red and orange marking), a job package filled in from the template and imported, and a look through the screens. All passed.
+
+One limitation was found: Excel reads a typed date with the PC's own settings. With British settings `12.12.2026` is refused and `12/12/2026` is accepted, while the error message asks for `dd.mm.åååå`.
+
+The boxes below are left unticked: they were not all repeated by hand. The owner has approved the choices under «Choices marked for your approval».
+
 ## Short of time? Do these first
 
 Set `demo_today = 2026-11-27` in `pts.toml`, then run `uv run pts-reset` and `uv run pts`.
@@ -16,10 +27,10 @@ Set `demo_today = 2026-11-27` in `pts.toml`, then run `uv run pts-reset` and `uv
 - [ ] Upload `valid.xlsx`. *Godkjenn import* is at the bottom and has no focus when the page opens.
 - [ ] Click it: the dialog says «4 jobber endres. 0 rader importeres ikke.» and the focus is on *Avbryt*.
 - [ ] Press Esc: the dialog closes and the focus is back on *Godkjenn import*.
-- [ ] Open it again and confirm: «… er godkjent», with a link *Til Importer*; the import is gone from the list.
+- [ ] Open it again and confirm: «… er godkjent», with a link *Til Oversikt*; the import is gone from the list under *Importer*.
 - [ ] Press the browser's back button: no open dialog, the decision is shown.
 - [ ] Open a job that changed: the history shows the import with old and new value.
-- [ ] Reset, upload `valid.xlsx`, make a new supplier file for Leverandør Alfa, then open the import: F5 is shown and the button is disabled.
+- [ ] Reset, upload `valid.xlsx`, make a new supplier file for Leverandør Alfa, then open the import: warning W9 is shown and it can still be approved.
 
 ## Story 4.3: reject
 
@@ -43,7 +54,7 @@ Set `demo_today = 2026-11-27` in `pts.toml`, then run `uv run pts-reset` and `uv
 
 ## Story 5.3: demo data
 
-- [ ] After `uv run pts-reset`, *Jobber* shows 17 jobs; follow «Prøv hovedflyten» in `README.md`.
+- [ ] After `uv run pts-reset`, *Jobber* shows 15 jobs, and 17 with *Vis lukkede jobber*; follow «Prøv hovedflyten» in `README.md`.
 
 ## Story 6.1: edit a job
 
@@ -114,6 +125,8 @@ Set `demo_today = 2026-11-27` in `pts.toml`, then run `uv run pts-reset` and `uv
 - [ ] Reset, upload `testdata/valid.xlsx` and `testdata/outdated-export.xlsx`; look at the list, decide the conflict, approve one and look at the other.
 
 ## Choices marked for your approval
+
+**Approved by the owner, all of them.**
 
 - Story 7.4: a value changed in PTS without a history entry is shown as W15 «endret i PTS etter eksporten».
 

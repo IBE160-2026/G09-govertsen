@@ -444,9 +444,16 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: an import that can only be rejected looked like any other; fixed with three smaller findings.
 - All tests pass, and Ruff reports nothing.
 
+## 47. Check of the built app
+
+- **Claude:** walked through the browser checklist against a running clean clone, with an automated accessibility audit, a keyboard run and 200 % zoom. No fault found in the app; three checklist items were out of date.
+- **Owner:** then checked the supplier file in Excel, the job package template and the screens by hand, and approved the marked choices.
+- **Limitation:** on a PC with British settings Excel refuses a date typed as `dd.mm.åååå`.
+- **Traceability:** the test column in `.docs/planning-artifacts/traceability.md` is filled in.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: All stories are built; the owner's browser check and delivery remain.
+- Next: All stories are built and checked; the reflection report and delivery remain.

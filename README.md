@@ -6,7 +6,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 ## Status per 2026-12-14
 
-**PTS (Production Tracking System): alle stories, både Core og utvidelsene, er bygget og testet.** Jobber registreres (enkeltvis eller fra en jobbpakke) og vises med flagg, filtre og søk, *Oversikt* viser fremdriften, leverandørfiler lages, og returnerte filer leses inn, kontrolleres, godkjennes eller avvises, med historikk, importlogg og rapport. Manuell oppdatering, flere importer som venter og avgjørelse av konflikter er også med. Sjekk i nettleser som gjenstår står i `.docs/implementation-artifacts/browser-checklist.md`, og det som ikke er kontrollert av tilgjengelighet i `.docs/implementation-artifacts/accessibility-check.md`.
+**PTS (Production Tracking System): alle stories, både Core og utvidelsene, er bygget og testet.** Jobber registreres (enkeltvis eller fra en jobbpakke) og vises med flagg, filtre og søk, *Oversikt* viser fremdriften, leverandørfiler lages, og returnerte filer leses inn, kontrolleres, godkjennes eller avvises, med historikk, importlogg og rapport. Manuell oppdatering, flere importer som venter og avgjørelse av konflikter er også med. Appen er sjekket i nettleser; resultatet står i `.docs/implementation-artifacts/browser-checklist.md`, og det som ikke er kontrollert av tilgjengelighet i `.docs/implementation-artifacts/accessibility-check.md`.
 
 | Steg | Status | Dokument (under `.docs/`) |
 |---|---|---|
@@ -16,7 +16,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 | 4. Arkitektur | Ferdig | `planning-artifacts/architecture/architecture-PTS-2026-12-04/` |
 | 5. Epics og stories | Ferdig og godkjent | `planning-artifacts/epics.md` |
 | 6. Sprintplan | Ferdig | `implementation-artifacts/sprint-status.yaml` |
-| 7. Bygging og testing | Alle stories bygget; eierens sjekk i nettleser gjenstår | `implementation-artifacts/` |
+| 7. Bygging og testing | Alle stories bygget, testet og sjekket | `implementation-artifacts/` |
 
 Hele forløpet fra start til nå, med lenker til dokumenter, logger og commits, står i [PROJECT-LOG.md](PROJECT-LOG.md).
 
