@@ -31,6 +31,8 @@ def fingerprint(evaluation: ImportEvaluation) -> str:
     rows = [_row(row) for row in evaluation.rows]
     if evaluation.missing:
         rows.append({"missing": list(evaluation.missing)})
+    if evaluation.file_warnings:
+        rows.append({"file_warnings": [_result(r) for r in evaluation.file_warnings]})
     text = json.dumps(rows, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -46,6 +48,7 @@ def snapshot(
         "version": SNAPSHOT_VERSION,
         "counts": dict(counts),
         "missing": list(evaluation.missing),
+        "file_warnings": [_result(r) for r in evaluation.file_warnings],
         "rows": [
             {**_row(row), "labels": dict(labels.get(row.job_id or "", {}))}
             for row in evaluation.rows
@@ -120,7 +123,8 @@ def evaluation_from_snapshot(kept: Mapping[str, object]) -> ImportEvaluation:
     code as a pending one (AD-3). The field comparisons are not stored: the change view
     does not use them."""
     rows = tuple(_row_from(row) for row in kept["rows"])
-    return ImportEvaluation(rows, tuple(kept.get("missing", ())))
+    file_warnings = tuple(_result_from(r) for r in kept.get("file_warnings", ()))
+    return ImportEvaluation(rows, tuple(kept.get("missing", ())), file_warnings)
 
 
 def _row_from(row: Mapping) -> RowEvaluation:

@@ -317,15 +317,29 @@ def test_fr27a_readme_states_the_f5_results():
     readme = (TESTDATA / "README.md").read_text(encoding="utf-8")
     assert ALFA_FIRST_EXPORT.export_id in readme
     assert BETA_EXPORT.export_id in readme
-    assert "pts-reset" in readme and "approve or reject" in readme
+    assert "pts-reset" in readme and "Several imports can be pending" in readme
 
 
 # The example files of the row rules and warnings (Stories 3.5, 3.6): the rules of each
 # rejected row, the jobs with changes and the unchanged jobs, when uploaded after a reset.
 ALFA_JOBS = [f"PTS-000{number}" for number in range(1, 7)]
 BETA_JOBS = ["PTS-0007", "PTS-0008", "PTS-0009"]
-# (job, rule) per warning; a file that is not named gives none.
+# (job, rule) per warning; a file that is not named gives none. Both files of Alfa's older
+# export meet the same later changes.
+OLDER_WARNINGS = [(None, "W9"), ("PTS-0004", "W15"), ("PTS-0004", "W15"), ("PTS-0006", "W15")]
 WARNINGS = {
+    "older-export.xlsx": [
+        (None, "W9"),
+        ("PTS-0004", "W15"),
+        ("PTS-0004", "W15"),
+        ("PTS-0006", "W15"),
+    ],
+    "outdated-export.xlsx": [
+        (None, "W9"),
+        ("PTS-0004", "W15"),
+        ("PTS-0004", "W15"),
+        ("PTS-0006", "W15"),
+    ],
     "missing-job.xlsx": [("PTS-0005", "W13")],
     "stage-out-of-order.xlsx": [(f"PTS-000{n}", "W12") for n in (1, 3, 4, 5)],
     build_examples.REUSED_EXPORT: [("PTS-0008", "W8")],
@@ -336,6 +350,8 @@ WARNINGS = {
     "duplicate-job-id.xlsx": [("PTS-0006", "W13")],  # its row was replaced
 }
 ROW_RESULTS = {
+    "older-export.xlsx": ({}, ["PTS-0002"], [f"PTS-000{n}" for n in (1, 3, 4, 5, 6)]),
+    "outdated-export.xlsx": ({}, ["PTS-0001"], [f"PTS-000{n}" for n in (2, 3, 5, 6)]),
     build_examples.REUSED_EXPORT: ({}, ["PTS-0007"], ["PTS-0008", "PTS-0009"]),
     build_examples.REVISION_MISMATCH: ({}, [], BETA_JOBS),
     build_examples.LOCKED_CHANGED: ({}, [], ALFA_JOBS),

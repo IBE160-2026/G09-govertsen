@@ -26,7 +26,6 @@ from pts.domain.file_checks import (
     MISSING_SHEET,
     NO_JOB_ROWS,
     NOT_XLSX,
-    OLDER_EXPORT,
     TOO_BIG,
     TOO_BIG_UNCOMPRESSED,
     TOO_MANY_ROWS,
@@ -141,10 +140,6 @@ FILE_ACCEPTED = (
     "Fila «{file_name}» er lastet opp og venter på gjennomgang: {rows} fra eksport "
     "{export_id} ({supplier})."
 )
-SUPPLIER_HAS_PENDING_IMPORT_MESSAGE = (
-    "{supplier} har allerede en import som venter. Godkjenn eller avvis den først."
-)
-SEE_PENDING_IMPORT = "Se importen som venter"
 
 # Endringsvisning, the change view of a pending import (FR-15a). Wording from the mockup.
 CHANGE_VIEW_TITLE = "Endringsvisning"
@@ -212,6 +207,15 @@ ROW_PROBLEMS = {
     warnings_rules.STAGE_BEFORE_EARLIER: ("{label} {date} er før {earlier_label} {earlier_date}."),
     warnings_rules.STAGE_IN_FUTURE: "{label} {date} er fram i tid.",
     warnings_rules.STAGE_REMOVED: "{label} {current} blir fjernet av fila.",
+    warnings_rules.OUTDATED_FILE: (
+        "Fila er fra eksport {export_id}, men siste eksport til {supplier} er {latest_export_id}."
+    ),
+    warnings_rules.CHANGED_IN_PTS: (
+        "{label}: PTS har «{current}» (endret i PTS etter eksporten), fila har «{value}»."
+    ),
+    warnings_rules.KEPT_IN_PTS: (
+        "{label}: PTS-verdien «{current}» beholdes (endret i PTS etter eksporten)."
+    ),
     warnings_rules.MISSING_JOB: "Jobben mangler i fila. Den endres ikke.",
     warnings_rules.KEPT_AFTER_IMPORT: (
         "{label}: PTS-verdien «{current}» beholdes (import {time}, {user})."
@@ -271,9 +275,6 @@ FILE_PROBLEMS = {
     MISSING_EXPORT_ID: "Eksport-ID mangler.",
     DIFFERING_EXPORT_IDS: "Fila har flere eksport-ID-er: {export_ids}.",
     UNKNOWN_EXPORT_ID: "Eksport-ID «{export_id}» er ikke laget av PTS.",
-    OLDER_EXPORT: (
-        "Fila er fra eksport {export_id}, men siste eksport til {supplier} er {latest_export_id}."
-    ),
     EXPORT_ALREADY_APPROVED: "Eksport {export_id} har allerede en godkjent import.",
 }
 
@@ -586,3 +587,7 @@ def unresolved_conflicts(count: int) -> tuple[int, str]:
 
 
 CHOICES_UNSAVED = "Valgene er endret. Trykk «Lagre valgene» før du godkjenner."
+
+# Several pending imports (FR-19)
+WHOLE_FILE = "Hele fila"
+UNRESOLVED_COLUMN = "Uavklarte konflikter"

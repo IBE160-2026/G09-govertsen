@@ -83,7 +83,7 @@ development_status:
   7-1-record-a-manual-update: done
   7-2-add-warnings-for-order-missing-jobs-and-later-changes: done
   7-3-decide-conflict-fields: done
-  7-4-allow-several-pending-imports: backlog
+  7-4-allow-several-pending-imports: in-progress
   epic-7-retrospective: optional
 
   epic-8: done

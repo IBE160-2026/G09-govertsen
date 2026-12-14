@@ -100,7 +100,13 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] Reset, set *Kontrollert* 20.11.2026 by hand on PTS-0001, upload `testdata/valid.xlsx`: choose, save, approve, and look in the import log.
 
+## Story 7.4: several pending imports
+
+- [ ] Reset, upload `testdata/valid.xlsx` and `testdata/outdated-export.xlsx`; look at the list, decide the conflict, approve one and look at the other.
+
 ## Choices marked for your approval
+
+- Story 7.4: a value changed in PTS without a history entry is shown as W15 «endret i PTS etter eksporten».
 
 - Story 7.3: choices are saved with *Lagre valgene* before approval; in the joint decision on *Stoppet*, reason and comment, *Bruk verdien fra fila* takes the values the supplier changed, and all three only when keeping a hand change would break R2 or FR-30. Approve is locked while a radio differs from what is saved.
 

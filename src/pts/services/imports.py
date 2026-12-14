@@ -1,7 +1,7 @@
 """Receive a returned supplier file and keep it as a pending import (PRD FR-11, FR-12;
 AD-1, AD-2, AD-3, AD-10).
 
-An upload runs the file checks F1 to F5 and the one-pending-import rule. A file that
+An upload runs the file checks F1 to F5. A file that
 passes them becomes a pending import: the file in the upload folder and its typed raw
 cells in the database, stored in one transaction (AD-2). Job data and exports are only
 read. `evaluate_pending_import` compares an import's rows with its export and the current
@@ -14,12 +14,11 @@ import logging
 import os
 import uuid
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from pathlib import Path
 
 from sqlalchemy import distinct, func, select, update
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from pts.clock import Clock
@@ -53,8 +52,9 @@ from pts.domain.file_checks import F3, UNKNOWN_EXPORT_ID, FileProblem, check_exp
 from pts.domain.history import IMPORT, MANUAL_UPDATE
 from pts.domain.jobs import is_open
 from pts.domain.revisions import apply_flag_decision, approved_row_flag_decision
+from pts.domain.warnings import outdated_warnings
 from pts.excel.reader import FileRow, read_supplier_file
-from pts.services.errors import AppError, FileRejected, SupplierHasPendingImport
+from pts.services.errors import AppError, FileRejected
 from pts.services.exports import job_values
 from pts.services.jobs import change_job
 from pts.settings import Settings
@@ -94,15 +94,14 @@ def receive_upload(
     The reader runs F1, F2, F4 and a missing or differing Export ID. Then one transaction
     finds an unknown Export ID (F3), runs F5 (`check_export`) and refuses the upload when
     the supplier already has a pending import, in that order. A rejected file raises
-    FileRejected with every problem; a refused one raises SupplierHasPendingImport. Neither
+    FileRejected with every problem. It does not
     is written.
 
     An accepted file is written to a generated name in the upload folder, never to the
     uploaded name, before the import and one row per raw cell are committed. If the commit
-    fails, the file is removed again. Two uploads for one supplier that commit at the same
-    time meet the database's one-pending index: the later one gets the same refusal.
-    Raises AppError(UPLOAD_FAILED), with the cause chained, when the file or the import
-    cannot be stored. Job data and exports are only read.
+    fails, the file is removed again. Raises AppError(UPLOAD_FAILED), with the cause
+    chained, when the file or the import cannot be stored. Job data and exports are only
+    read.
     """
     content = read_supplier_file(file_name, data)
     if isinstance(content, list):
@@ -121,17 +120,9 @@ def receive_upload(
             if found is None:
                 raise FileRejected([FileProblem(F3, UNKNOWN_EXPORT_ID, {"export_id": export_id})])
             supplier_id, supplier_name = found
-            problems = check_export(
-                export_id,
-                _latest_export_id(session, supplier_id),
-                supplier_name,
-                _has_approved_import(session, export_id),
-            )
+            problems = check_export(export_id, _has_approved_import(session, export_id))
             if problems:
                 raise FileRejected(problems)
-            pending_id = _pending_import_id(session, supplier_id)
-            if pending_id is not None:
-                raise SupplierHasPendingImport(supplier_name, pending_id)
 
             stored_name = _save(settings.upload_dir, clock, data)
             pending = PendingImport(
@@ -162,24 +153,10 @@ def receive_upload(
             _remove(settings.upload_dir / stored_name)
         if isinstance(error, AppError) or not isinstance(error, Exception):
             raise
-        if _breaks_one_pending_rule(error) and supplier_id is not None:
-            # Another upload for the supplier committed first (the one-pending index).
-            pending_id = _pending_after_conflict(session, supplier_id)
-            if pending_id is not None:
-                raise SupplierHasPendingImport(supplier_name, pending_id) from None
         raise AppError(UPLOAD_FAILED) from error
     return AcceptedUpload(
         import_id, file_name, export_id, supplier_name, len(content.rows), stored_name
     )
-
-
-def _breaks_one_pending_rule(error: BaseException) -> bool:
-    """The error is the one-pending index refusing a second pending import of a supplier.
-
-    SQLite names a unique index by its columns: «UNIQUE constraint failed:
-    pending_import.supplier_id». Any other integrity error is a fault, not a refusal.
-    """
-    return isinstance(error, IntegrityError) and "pending_import.supplier_id" in str(error.orig)
 
 
 def _latest_export_id(session: Session, supplier_id: int) -> str:
@@ -201,25 +178,6 @@ def _has_approved_import(session: Session, export_id: str) -> bool:
         )
         is not None
     )
-
-
-def _pending_import_id(session: Session, supplier_id: int) -> int | None:
-    """The supplier's pending import, or None. In Core there is at most one."""
-    return session.scalar(
-        select(PendingImport.id).where(
-            PendingImport.supplier_id == supplier_id, PendingImport.state == PENDING
-        )
-    )
-
-
-def _pending_after_conflict(session: Session, supplier_id: int) -> int | None:
-    """The pending import that won a race, read in a new transaction; None if unreadable."""
-    try:
-        with session.begin():
-            return _pending_import_id(session, supplier_id)
-    except Exception:  # the original error is raised as UPLOAD_FAILED instead
-        logger.exception("Could not read the pending import after a conflict")
-        return None
 
 
 def _save(upload_dir: Path, clock: Clock, data: bytes) -> str:
@@ -255,6 +213,7 @@ class PendingImportSummary:
     file_name: str
     uploaded_at: datetime
     row_count: int  # job rows in the file
+    unresolved: int = 0  # conflict fields without a choice
 
 
 def list_pending_imports(session: Session) -> list[PendingImportSummary]:
@@ -274,7 +233,15 @@ def list_pending_imports(session: Session) -> list[PendingImportSummary]:
         .group_by(PendingImport.id)
         .order_by(PendingImport.uploaded_at, PendingImport.id)
     )
-    return [PendingImportSummary(*row) for row in rows]
+    found = [PendingImportSummary(*row) for row in rows]
+    return [
+        replace(item, unresolved=_unresolved(evaluate_pending_import(session, item.id)))
+        for item in found
+    ]
+
+
+def _unresolved(evaluation: ImportEvaluation) -> int:
+    return sum(c.use_file is None for row in evaluation.rows for c in row.conflicts)
 
 
 def get_import_rows(session: Session, import_id: int) -> tuple[FileRow, ...]:
@@ -307,19 +274,20 @@ def evaluate_pending_import(
     when no import has `import_id`.
     """
     found = session.execute(
-        select(PendingImport.export_id, Supplier.name, Export.export_date)
+        select(PendingImport.export_id, Supplier.name, Export.export_date, Supplier.id)
         .join(Supplier, PendingImport.supplier_id == Supplier.id)
         .join(Export, PendingImport.export_id == Export.export_id)
         .where(PendingImport.id == import_id)
     ).one_or_none()
     if found is None:
         raise AppError(UNKNOWN_IMPORT)
-    export_id, supplier_name, export_date = found
+    export_id, supplier_name, export_date, supplier_id = found
     rows = get_import_rows(session, import_id)
     exported = _export_values(session, export_id)
     # The jobs of the export too: one without a row gives W13.
     job_ids = ({row_job_id(row) for row in rows} - {None}) | set(exported)
-    return evaluate_import(
+    latest = _latest_export_id(session, supplier_id)
+    evaluation = evaluate_import(
         rows,
         exported,
         _current_values(session, job_ids, export_id, export_date),
@@ -329,6 +297,8 @@ def evaluate_pending_import(
         _latest_changes(session, job_ids),
         _choices(session, import_id),
     )
+    outdated = outdated_warnings(export_id, latest, supplier_name)
+    return replace(evaluation, file_warnings=tuple(outdated))
 
 
 def _choices(session: Session, import_id: int) -> dict[tuple[int, str], Choice]:
@@ -438,13 +408,7 @@ def get_change_view(
             raise AppError(UNKNOWN_IMPORT)
         evaluation = evaluate_pending_import(session, import_id, today)
         file_name, supplier_name, export_id, uploaded_at = found
-        supplier_id = session.get(PendingImport, import_id).supplier_id
-        problems = check_export(
-            export_id,
-            _latest_export_id(session, supplier_id),
-            supplier_name,
-            _has_approved_import(session, export_id),
-        )
+        problems = check_export(export_id, _has_approved_import(session, export_id))
     return ImportChangeView(
         import_id=import_id,
         file_name=file_name,
@@ -507,12 +471,7 @@ def approve_import(
     with session.begin():
         pending, supplier_name = _claim_pending(session, import_id)
         evaluation = evaluate_pending_import(session, import_id, clock.today())
-        problems = check_export(
-            pending.export_id,
-            _latest_export_id(session, pending.supplier_id),
-            supplier_name,
-            _has_approved_import(session, pending.export_id),
-        )
+        problems = check_export(pending.export_id, _has_approved_import(session, pending.export_id))
         if problems:
             raise FileRejected(problems)
         if fingerprint(evaluation) != seen_fingerprint:

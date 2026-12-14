@@ -45,7 +45,7 @@ class RejectedRow:
 class JobWarning:
     """One warning of one job."""
 
-    job_id: str
+    job_id: str | None  # None for a warning about the whole file (W9)
     result: RuleResult
     row_number: int | None = None  # the Excel row, when the Job ID is repeated (R7)
 
@@ -103,7 +103,7 @@ def build_change_view(evaluation: ImportEvaluation) -> ChangeView:
     changed: list[JobChanges] = []
     unchanged: list[str] = []
     rejected: list[RejectedRow] = []
-    warnings: list[JobWarning] = []
+    warnings = [JobWarning(None, result) for result in evaluation.file_warnings]
     ignored: list[str] = []
     closed: list[str] = []
     conflicts: list[JobConflict] = []

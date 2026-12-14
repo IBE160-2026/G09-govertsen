@@ -42,8 +42,10 @@ from pts.domain.row_rules import RuleResult
 from pts.domain.warnings import (
     CHANGED_BY_HAND,
     CHANGED_BY_IMPORT,
+    CHANGED_IN_PTS,
     KEPT_AFTER_HAND,
     KEPT_AFTER_IMPORT,
+    KEPT_IN_PTS,
     STAGE_REMOVED,
     W12,
     W14,
@@ -183,6 +185,7 @@ class ImportEvaluation:
 
     rows: tuple[RowEvaluation, ...]
     missing: tuple[str, ...] = ()  # open jobs of the export without a row (W13)
+    file_warnings: tuple[RuleResult, ...] = ()  # about the whole file (W9)
 
     @property
     def has_conflicts(self) -> bool:
@@ -545,15 +548,11 @@ def _later_change(
 ) -> RuleResult:
     """W14 or W15 for a field PTS changed after the export (FR-14b). `kept`: the supplier
     did not touch the cell, so the PTS value stays."""
-    by_hand = cause is None or cause.by_hand
-    values = {
-        "field": key,
-        "current": compared.current,
-        "value": compared.file,
-        "time": None if cause is None else cause.day,
-        "user": "ukjent" if cause is None else cause.user,
-    }
-    if by_hand:
+    values = {"field": key, "current": compared.current, "value": compared.file}
+    if cause is None:
+        return RuleResult(W15, KEPT_IN_PTS if kept else CHANGED_IN_PTS, values)
+    values |= {"time": cause.day, "user": cause.user}
+    if cause.by_hand:
         return RuleResult(W15, KEPT_AFTER_HAND if kept else CHANGED_BY_HAND, values)
     return RuleResult(W14, KEPT_AFTER_IMPORT if kept else CHANGED_BY_IMPORT, values)
 

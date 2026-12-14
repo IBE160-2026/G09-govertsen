@@ -124,6 +124,21 @@ MESSAGES += [
     ),
     (warnings.MISSING_JOB, {}, "Jobben mangler i fila. Den endres ikke."),
     (
+        warnings.OUTDATED_FILE,
+        {"export_id": "A", "latest_export_id": "B", "supplier": "S"},
+        "Fila er fra eksport A, men siste eksport til S er B.",
+    ),
+    (
+        warnings.CHANGED_IN_PTS,
+        {"field": "weight", "current": Decimal("5"), "value": Decimal("6")},
+        "Vekt (kg): PTS har «5» (endret i PTS etter eksporten), fila har «6».",
+    ),
+    (
+        warnings.KEPT_IN_PTS,
+        {"field": "weight", "current": Decimal("5"), "value": None},
+        "Vekt (kg): PTS-verdien «5» beholdes (endret i PTS etter eksporten).",
+    ),
+    (
         warnings.KEPT_AFTER_IMPORT,
         {"field": "weight", "current": Decimal("5"), "value": None, "time": None, "user": "I"},
         "Vekt (kg): PTS-verdien «5» beholdes (import ukjent dato, I).",

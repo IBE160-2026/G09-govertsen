@@ -29,21 +29,6 @@ class FileRejected(AppError):
         self.problems = tuple(problems)
 
 
-SUPPLIER_HAS_PENDING_IMPORT = "supplier_has_pending_import"
-
-
-class SupplierHasPendingImport(AppError):
-    """The file passed F1–F5, but its supplier already has a pending import (FR-11, Core).
-
-    Nothing was stored. `import_id` is the pending import, so the refusal can link to it.
-    """
-
-    def __init__(self, supplier_name: str, import_id: int) -> None:
-        super().__init__(SUPPLIER_HAS_PENDING_IMPORT)
-        self.supplier_name = supplier_name
-        self.import_id = import_id
-
-
 UPDATE_REFUSED = "update_refused"
 
 

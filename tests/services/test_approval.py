@@ -20,7 +20,7 @@ from pts.db.tables import (
     Job,
     PendingImport,
 )
-from pts.domain.file_checks import EXPORT_ALREADY_APPROVED, F5, OLDER_EXPORT
+from pts.domain.file_checks import EXPORT_ALREADY_APPROVED
 from pts.services.errors import AppError, FileRejected
 from pts.services.exports import generate_supplier_file
 from pts.services.imports import (
@@ -254,13 +254,14 @@ def test_ad4_a_change_after_the_view_was_shown_refuses(sessions, settings, chang
     approve(sessions, import_id)  # the new view can be approved
 
 
-def test_f5_a_newer_export_refuses(sessions, settings):
+def test_fr19_a_newer_export_gives_w9_and_the_import_can_be_approved(sessions, settings):
     import_id = upload(sessions, settings, "valid.xlsx")
     fingerprint = seen(sessions, import_id).fingerprint
     with sessions() as session:
         generate_supplier_file(session, ALFA, settings, CLOCK, USER)
-    error = refused(sessions, import_id, fingerprint, FileRejected)
-    assert [(p.rule, p.code) for p in error.problems] == [(F5, OLDER_EXPORT)]
+    assert refused(sessions, import_id, fingerprint).code == IMPORT_CHANGED  # W9 is new
+    assert [w.result.rule for w in seen(sessions, import_id).view.warnings] == ["W9"]
+    approve(sessions, import_id)
 
 
 def test_fr18_a_decided_import_cannot_be_approved_again(sessions, settings):

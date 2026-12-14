@@ -217,7 +217,7 @@ def test_after_upload_redirects_to_the_change_view_with_the_status(client):
     assert status(client.get(f"/importer/{match.group(1)}").text) is None  # reload: no status
 
 
-def test_links_from_the_importer_list_and_the_refusal(client):
+def test_links_from_the_importer_list(client):
     """LINKS."""
     url = view_url(client)
     import_id = url.rsplit("/", 1)[1]
@@ -225,8 +225,6 @@ def test_links_from_the_importer_list_and_the_refusal(client):
     row = re.search(rf'<tr id="import-{import_id}">(.*?)</tr>', importer, re.S)
     assert row, "the pending import keeps its anchor"
     assert f'<a href="{url}">valid.xlsx</a>' in row.group(1)
-    refused = upload(client, "valid.xlsx").text
-    assert f'<a href="{url}">Se importen som venter</a>' in refused
     assert client.get(url).status_code == 200
 
 
