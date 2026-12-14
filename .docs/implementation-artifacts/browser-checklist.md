@@ -67,7 +67,13 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] On *Leverandører*: add a supplier, rename one, try a name that exists.
 
+## Story 10.2: theme and text size
+
+- [ ] *Visningsvalg*: choose dark and large, restart the browser, check the choice stays and every screen is readable.
+
 ## Choices marked for your approval
+
+- Story 10.2: the choice is kept in two cookies, so it is per browser.
 
 - Story 9.2: supplier names are unique ignoring case, one line, at most 100 characters.
 

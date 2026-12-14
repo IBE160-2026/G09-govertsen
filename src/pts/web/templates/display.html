@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+{% if status %}
+<p class="status" role="status" tabindex="-1" autofocus>{{ status }}</p>
+{% endif %}
+<form class="card form" method="post" action="/visningsvalg">
+  {% for group in groups %}
+  <fieldset class="choices">
+    <legend>{{ group.label }}</legend>
+    {% for value, label in group.choices %}
+    <label class="check"><input type="radio" name="{{ group.name }}" value="{{ value }}"{% if value == group.chosen %} checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  <div class="form-actions">
+    <button class="button button-primary" type="submit">{{ save_label }}</button>
+  </div>
+</form>
+{% endblock %}

@@ -27,7 +27,40 @@
   --warning-surface: #FFF1D6;
   --ready: #2F5200;
   --ready-surface: #E8F4D4;
+  --link: #0000EE;
+  --link-visited: #551A8B;
+  color-scheme: light;
 }
+
+/* The dark theme (FR-32). tests/web/test_display_settings.py checks its contrast. */
+:root[data-theme="dark"] {
+  --background: #0F1A15;
+  --surface: #17251F;
+  --surface-muted: #21322A;
+  --border: #33473D;
+  --border-input: #7F968B;
+  --focus-on-light: #D8F288;
+  --bar-track: #3D5248;
+  --text: #E6EFEA;
+  --text-muted: #A9BDB2;
+  --nav: #0B1410;
+  --primary: #D8F288;
+  --on-primary: #10271F;
+  --progress: #5FBF92;
+  --danger: #FFB4AB;
+  --danger-surface: #3D1C1C;
+  --warning: #FFD08A;
+  --warning-surface: #3A2A0C;
+  --ready: #C7E88A;
+  --ready-surface: #24361A;
+  --link: #9CCBFF;
+  --link-visited: #D0B3FF;
+  color-scheme: dark;
+}
+:root[data-size="small"] { font-size: 87.5%; }
+:root[data-size="large"] { font-size: 118.75%; }
+a { color: var(--link); }
+main a:visited:not([class]) { color: var(--link-visited); }
 
 * { box-sizing: border-box; }
 body { margin: 0; display: flex; min-height: 100vh; background: var(--background); color: var(--text);
@@ -164,3 +197,5 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 }
 .bars progress { width: 100%; height: 0.75rem; accent-color: var(--progress); }
 .bar-figures { font-variant-numeric: tabular-nums; }
+.choices { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; border: 0; }
+.choices legend { padding: 0; font-weight: 600; }
