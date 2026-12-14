@@ -227,3 +227,16 @@ def make_engine(database_path: Path) -> Engine:
 
 def create_tables(engine: Engine) -> None:
     Base.metadata.create_all(engine)
+
+
+class ConflictChoice(Base):
+    """The planner's choice for one conflict of a pending import (FR-15b). `seen` names the
+    PTS values it was made on; the choice counts only while they are unchanged."""
+
+    __tablename__ = "conflict_choice"
+
+    import_id: Mapped[int] = mapped_column(ForeignKey("pending_import.id"), primary_key=True)
+    row_number: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(primary_key=True)  # a registry key, or STOP_CONFLICT
+    use_file: Mapped[bool]
+    seen: Mapped[str]

@@ -96,7 +96,7 @@ def test_w15_on_a_conflict_field_stops_approval(client, app):
 def test_w15_on_a_kept_value_is_information_only(client, app):
     by_hand(client, "PTS-0005", inspected="20.11.2026")
     html = upload(client, "valid.xlsx")
-    assert "fila har «tom»" in html
+    assert "Kontrollert: PTS-verdien «20.11.2026» beholdes" in html
     assert "/importer/1/godkjenn" in html
     approve(client, html)
     with app.state.sessions() as session:

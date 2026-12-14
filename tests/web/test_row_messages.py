@@ -124,6 +124,16 @@ MESSAGES += [
     ),
     (warnings.MISSING_JOB, {}, "Jobben mangler i fila. Den endres ikke."),
     (
+        warnings.KEPT_AFTER_IMPORT,
+        {"field": "weight", "current": Decimal("5"), "value": None, "time": None, "user": "I"},
+        "Vekt (kg): PTS-verdien «5» beholdes (import ukjent dato, I).",
+    ),
+    (
+        warnings.KEPT_AFTER_HAND,
+        {"field": "stopped", "current": True, "value": True, "time": None, "user": "I"},
+        "Stoppet: PTS-verdien «Ja» beholdes (manuell oppdatering ukjent dato, I).",
+    ),
+    (
         warnings.CHANGED_BY_IMPORT,
         {
             "field": "weight",

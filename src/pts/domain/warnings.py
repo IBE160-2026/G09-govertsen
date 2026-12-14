@@ -35,6 +35,8 @@ MISSING_JOB = "missing_job"  # W13, no values
 # W14 and W15: {"field", "current", "value", "time", "user"}.
 CHANGED_BY_IMPORT = "changed_by_import"
 CHANGED_BY_HAND = "changed_by_hand"
+KEPT_AFTER_IMPORT = "kept_after_import"  # case 3: the same values as above
+KEPT_AFTER_HAND = "kept_after_hand"
 
 REVISION_MISMATCH = "revision_mismatch"  # {"value": RawCell, "current": revision}
 LOCKED_CHANGED = "locked_changed"  # {"field": key, "exported": value, "value": RawCell}

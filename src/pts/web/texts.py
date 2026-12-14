@@ -213,6 +213,12 @@ ROW_PROBLEMS = {
     warnings_rules.STAGE_IN_FUTURE: "{label} {date} er fram i tid.",
     warnings_rules.STAGE_REMOVED: "{label} {current} blir fjernet av fila.",
     warnings_rules.MISSING_JOB: "Jobben mangler i fila. Den endres ikke.",
+    warnings_rules.KEPT_AFTER_IMPORT: (
+        "{label}: PTS-verdien «{current}» beholdes (import {time}, {user})."
+    ),
+    warnings_rules.KEPT_AFTER_HAND: (
+        "{label}: PTS-verdien «{current}» beholdes (manuell oppdatering {time}, {user})."
+    ),
     warnings_rules.CHANGED_BY_IMPORT: (
         "{label}: PTS har «{current}» (import {time}, {user}), fila har «{value}»."
     ),
@@ -558,3 +564,22 @@ CONFLICTS_BLOCK = (
     "hvert av dem er avgjort."
 )
 STAGE_WARNINGS_HEADING = "Stadiene er ikke i rekkefølge:"
+
+# Conflict fields (FR-15b)
+CONFLICTS_TITLE = "Konflikter"
+CONFLICTS_NOTE = "Disse feltene er endret både i PTS og i fila. Velg hva som skal gjelde."
+CONFLICT_STOP_LABEL = "Stoppet, årsak til stopp og kommentar"
+CONFLICT_VALUES = "{label}: i PTS «{current}», i fila «{file}»."
+USE_FILE_VALUE = "Bruk verdien fra fila"
+KEEP_PTS_VALUE = "Behold verdien i PTS"
+CHOSEN_USE_FILE = "Valgt: verdien fra fila."
+CHOSEN_KEEP = "Valgt: verdien i PTS."
+NOT_DECIDED = "Ikke avgjort."
+SAVE_CHOICES = "Lagre valgene"
+CHOICES_SAVED = "Valgene er lagret."
+CHOICES_STALE = "PTS-verdier er endret siden du så dem. Velg på nytt for feltene uten valg."
+APPROVE_REMAINING = "{button} ({count} igjen å avgjøre)"
+
+
+def unresolved_conflicts(count: int) -> tuple[int, str]:
+    return _counted(count, "uavklart konflikt", "uavklarte konflikter")
