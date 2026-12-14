@@ -226,3 +226,17 @@ lock, fill colour and bold. For `older-export.xlsx` and `reused-export.xlsx` it 
 each is its export with only the stated update. Finally it uploads each file and checks the
 result stated above. So the examples cannot drift from the seed or lose the template.
 Rebuild and commit the files when the seed or the template changes.
+
+## `job-package.xlsx` and `job-package-template.xlsx`
+
+For *Importer jobbpakke* (Extension, PRD FR-31), not for the import of supplier files. The
+template is the empty-to-fill file with fictional example rows (PRD addendum A1.2); the
+example package is made from it. Upload it from *Jobber* after `uv run pts-reset`, for any
+supplier.
+
+| Row | Rom | Tegningsnummer | Expected in the preview |
+|---|---|---|---|
+| 2 | 0101 | `DEMO-5001` | Created |
+| 3 | 0102 | `DEMO-5002` | Created |
+| 4 | 0205 | (empty) | Skipped: the drawing number is missing |
+| 5 | 0310 | `DEMO-1001` | Created, with a warning: the drawing number exists (`PTS-0001`) |

@@ -79,7 +79,13 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] On a job: *Lukk jobb* (confirm), find it with *Vis lukkede jobber*, *Gjenåpne jobb*; check the history.
 
+## Story 8.1: preview a job package
+
+- [ ] *Jobber* → *Importer jobbpakke*: choose a supplier and `testdata/job-package.xlsx`; three jobs, one skipped row, one duplicate warning. Also try a file made from the template in Excel.
+
 ## Choices marked for your approval
+
+- Story 8.1: drawing numbers are compared ignoring case.
 
 - Story 10.1: the report's figures are the three main figures and the six stages, not the action counts.
 
