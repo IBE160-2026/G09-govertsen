@@ -102,7 +102,9 @@ def register_delivery(session: Session, job_id: str, raw: object, clock: Clock, 
         # Only an open job is closed, also when two requests arrive together.
         closed = session.execute(
             update(Job)
-            .where(Job.job_id == job_id, Job.delivered_date.is_(None))
+            .where(
+                Job.job_id == job_id, Job.delivered_date.is_(None), Job.closed_by_hand.is_(False)
+            )
             .values(delivered_date=delivered)
         ).rowcount
         if not closed:
@@ -148,7 +150,7 @@ def reopen_job(session: Session, job_id: str, clock: Clock, user: str) -> None:
     Raises AppError(UNKNOWN_JOB) or AppError(JOB_OPEN); nothing is stored then.
     """
     with session.begin():
-        session.execute(update(Job).where(Job.job_id == job_id).values(job_id=job_id))  # lock
+        session.execute(update(Job).where(Job.job_id == "").values(job_id=""))  # write lock
         row = session.execute(
             select(Job.delivered_date, Job.closed_by_hand).where(Job.job_id == job_id)
         ).first()
@@ -204,6 +206,7 @@ def register_new_revision(session: Session, job_id: str, raw: object, user: str)
     or AppError(INVALID_REVISION) with field error codes.
     """
     with session.begin():
+        session.execute(update(Job).where(Job.job_id == "").values(job_id=""))  # write lock
         row = session.execute(
             select(
                 Job.revision,

@@ -233,6 +233,7 @@ from pts.web.texts import (
     REOPEN_BUTTON,
     REOPEN_CONFIRM,
     REOPEN_EFFECT,
+    REOPEN_EFFECT_DELIVERED,
     REOPEN_QUESTION,
     REPORT_ALL_JOBS,
     REPORT_COLUMNS,
@@ -793,12 +794,13 @@ def _delivery(
     }
 
 
-def _close_or_reopen(job_id: str, job_is_open: bool) -> dict:
+def _close_or_reopen(job_id: str, job_is_open: bool, delivered: bool) -> dict:
     """The dialog of «Lukk jobb» for an open job, or of «Gjenåpne jobb» for a closed one."""
     if job_is_open:
         action, texts = "lukk", (CLOSE_BUTTON, CLOSE_QUESTION, CLOSE_EFFECT, CLOSE_CONFIRM)
     else:
-        action, texts = "gjenapne", (REOPEN_BUTTON, REOPEN_QUESTION, REOPEN_EFFECT, REOPEN_CONFIRM)
+        effect_text = REOPEN_EFFECT_DELIVERED if delivered else REOPEN_EFFECT
+        action, texts = "gjenapne", (REOPEN_BUTTON, REOPEN_QUESTION, effect_text, REOPEN_CONFIRM)
     button, question, effect, confirm = texts
     return {
         "action": f"/jobber/{job_id}/{action}",
@@ -866,7 +868,7 @@ def _job_detail_page(
             request, detail, delivered_value, None if delivered_value is None else alert
         ),
         decision_js_version=DECISION_JS_VERSION,
-        event=_close_or_reopen(detail.job_id, is_job_open),
+        event=_close_or_reopen(detail.job_id, is_job_open, delivered is not None),
         flags=_flags(values | detail.flag_inputs, request.app.state.clock.today()),
         flags_label=FLAGS_LABEL,
         steps=steps,

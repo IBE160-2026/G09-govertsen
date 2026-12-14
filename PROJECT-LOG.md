@@ -402,9 +402,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent who printed it to PDF: four findings, all fixed.
 - All tests pass, and Ruff reports nothing.
 
+## 40. Build: Story 9.1 — close and reopen (Extension)
+
+- **Built:** *Lukk jobb* and *Gjenåpne jobb* with a confirmation, each with a history entry.
+- **Reviewed** by one agent: it reproduced a race where a delivery overwrote a close; fixed.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 9.1, close and reopen a job.
+- Next: Epic 8, import a job package.

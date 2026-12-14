@@ -2,7 +2,7 @@
 title: 'Story 9.1: Close and reopen a job'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -28,6 +28,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Services, buttons, tests
 
 ## Review Triage Log
+
+One reviewer, all fixed: a close arriving during a delivery or a new revision was overwritten (reproduced); the reopen dialog spoke of a delivered date for a job closed by hand; test gaps.
 
 ## Verification
 
