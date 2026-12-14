@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-04-2026 11:30
-last_updated: 12-14-2026 01:01
+last_updated: 12-14-2026 02:34
 project: PTS
 project_key: NOKEY
 tracking_system: file-system
@@ -96,7 +96,7 @@ development_status:
   9-2-create-and-rename-suppliers: done
   epic-9-retrospective: optional
 
-  epic-10: in-progress
-  10-1-print-a-progress-report: backlog
+  epic-10: done
+  10-1-print-a-progress-report: done
   10-2-choose-theme-and-text-size: done
   epic-10-retrospective: optional

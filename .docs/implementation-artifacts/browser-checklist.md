@@ -71,7 +71,13 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] *Visningsvalg*: choose dark and large, restart the browser, check the choice stays and every screen is readable.
 
+## Story 10.1: report
+
+- [ ] *Rapport*: limit to an area and a room; *Skriv ut* (or Ctrl+P) shows no menu or buttons, and the tables fit the page.
+
 ## Choices marked for your approval
+
+- Story 10.1: the report's figures are the three main figures and the six stages, not the action counts.
 
 - Story 10.2: the choice is kept in two cookies, so it is per browser.
 

@@ -396,9 +396,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: four small findings, all fixed.
 - All tests pass, and Ruff reports nothing.
 
+## 39. Build: Story 10.1 — progress report (Extension)
+
+- **Built:** *Rapport* with date, main figures, stages and a table per area and per room, limitable to one area or room; printing leaves out menu and buttons.
+- **Reviewed** by one agent who printed it to PDF: four findings, all fixed.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 10.1, printable progress report.
+- Next: Story 9.1, close and reopen a job.

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block head %}
+<script src="/static/report.js?v={{ report_js_version }}" defer></script>
+{% endblock %}
+{% block content %}
+<form class="card section job-filters no-print" method="get" action="/rapport">
+  {% for name, label, options in filters %}
+  <div class="field">
+    <label for="filter-{{ name }}">{{ label }}</label>
+    <select id="filter-{{ name }}" name="{{ name }}">
+      <option value="">{{ all_choices }}</option>
+      {% for option in options %}
+      <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endfor %}
+  <button class="button" type="submit">{{ show_label }}</button>
+  <button class="button button-primary" type="button" data-print hidden>{{ print_label }}</button>
+</form>
+<p>{{ report_date }}<br>{{ limits }}</p>
+{% if total %}
+{% for title, id, rows in figure_tables %}
+<section class="card section table-scroll" aria-labelledby="{{ id }}-title">
+  <h2 id="{{ id }}-title">{{ title }}</h2>
+  <table class="table">
+    <thead><tr>{% for column in figure_columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr><th scope="row">{{ row.label }}</th><td>{{ row.text }}</td><td>{{ row.percent }} %</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+{% for title, id, first_column, rows in tables %}
+<section class="card section table-scroll" aria-labelledby="{{ id }}-title">
+  <h2 id="{{ id }}-title">{{ title }}</h2>
+  <table class="table report-table">
+    <thead><tr><th scope="col">{{ first_column }}</th>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr><th scope="row">{{ row.name }}</th>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endfor %}
+{% else %}
+<p class="empty-text">{{ no_jobs }}</p>
+{% endif %}
+{% endblock %}

@@ -111,6 +111,7 @@ from pts.web.texts import (
     APPROVED_STATUS,
     APPROVED_TITLE,
     AREA_FILTER,
+    AREA_TABLE_TITLE,
     BACK_TO_OVERVIEW,
     BACK_TO_SUPPLIERS,
     CANCEL,
@@ -147,6 +148,8 @@ from pts.web.texts import (
     EXPORT_ID_LABEL,
     EXPORT_NOT_CREATED,
     FIELD_COLUMN,
+    FIGURE_COLUMNS,
+    FIGURES_TITLE,
     FILE_ACCEPTED,
     FILE_NAME_LABEL,
     FILE_REJECTED_MESSAGE,
@@ -188,6 +191,7 @@ from pts.web.texts import (
     NO_OPEN_JOBS_MESSAGE,
     NO_PENDING_IMPORTS,
     NO_REJECTED_ROWS,
+    NO_REPORT_JOBS,
     NO_UNCHANGED_BESIDE_REJECTED,
     NO_UNCHANGED_JOBS,
     NO_WARNINGS,
@@ -198,6 +202,7 @@ from pts.web.texts import (
     OVERVIEW_TITLE,
     PENDING_CARD,
     PENDING_IMPORTS_TITLE,
+    PRINT_REPORT,
     PTS_VALUE_COLUMN,
     READING_FILE,
     REJECT_BUTTON,
@@ -212,6 +217,11 @@ from pts.web.texts import (
     RENAME_SUPPLIER,
     RENAME_SUPPLIER_FOR,
     RENAME_SUPPLIER_TITLE,
+    REPORT_ALL_JOBS,
+    REPORT_COLUMNS,
+    REPORT_DATE,
+    REPORT_LIMITS,
+    REPORT_TITLE,
     RESULT_LABEL,
     RESULT_LABELS,
     REVISION_COLUMNS,
@@ -223,6 +233,7 @@ from pts.web.texts import (
     ROOM_FILTER,
     ROOM_NAME,
     ROOM_PROGRESS_TITLE,
+    ROOM_TABLE_TITLE,
     ROW_NUMBER,
     ROW_WITHOUT_JOB_ID,
     SAVE_CHANGES,
@@ -232,6 +243,7 @@ from pts.web.texts import (
     SEE_LOG_ENTRY,
     SEE_PENDING_IMPORT,
     SHOW_CLOSED,
+    SHOW_REPORT,
     STAGE_PROGRESS_TITLE,
     STOPPED_WITH_REASON,
     SUMMARY_TITLE,
@@ -281,6 +293,7 @@ PAGES = [
     ("/importer", "Importer"),
     ("/leverandorer", "Leverandører"),
     ("/importlogg", "Importlogg"),
+    ("/rapport", REPORT_TITLE),
     ("/visningsvalg", DISPLAY_TITLE),
 ]
 
@@ -294,6 +307,7 @@ CSS_VERSION = _static_version("pts.css")
 IMPORTER_JS_VERSION = _static_version("importer.js")
 DECISION_JS_VERSION = _static_version("decision.js")
 JOBS_JS_VERSION = _static_version("jobs.js")
+REPORT_JS_VERSION = _static_version("report.js")
 
 
 # The display choices are kept in the browser (FR-32): a cookie per choice, never job data.
@@ -625,6 +639,99 @@ def _overview_page(request: Request) -> HTMLResponse:
         rooms=[
             _shown_share(ROOM_NAME.format(room=room), share, DATES_OF_TOTAL)
             for room, share in figures.rooms
+        ],
+    )
+
+
+def _area_name(job: dict) -> str:
+    return job["area"] or NO_AREA
+
+
+def _report_rows(jobs: list[dict], name_of) -> list[dict]:
+    """One row per name, with job count, jobs per stage, delivered and progress (FR-35)."""
+    groups: dict[str, list[dict]] = {}
+    for job in jobs:
+        groups.setdefault(name_of(job), []).append(job)
+    rows = []
+    for name in sorted(groups, key=lambda n: (n == NO_AREA, n.casefold(), n)):
+        figures = progress(groups[name])
+        if figures.total:
+            cells = [
+                figures.total,
+                *(share.count for _, share in figures.stages),
+                figures.delivered.count,
+                f"{figures.overall.percent} %",
+            ]
+            rows.append({"name": name, "cells": cells})
+    return rows
+
+
+def _report_page(request: Request, area: str, room: str) -> HTMLResponse:
+    with request.app.state.sessions() as session:
+        jobs = list_jobs(session)
+    wanted_area = None if not area else "" if area == NO_AREA_VALUE else area
+    wanted = JobFilter(room=room or None, area=wanted_area, include_closed=True)
+    today = request.app.state.clock.today()
+    chosen = [job for job in jobs if matches(job, wanted, today)]
+    figures = progress(chosen)
+    main = (figures.welded, figures.surface_treated, figures.delivered)
+    # A choice with no counted job would only give an empty report.
+    offered = [job for job in jobs if progress((job,)).total]
+    limits = []
+    if area:
+        limits.append(f"{AREA_FILTER}: {NO_AREA if area == NO_AREA_VALUE else area}")
+    if room:
+        limits.append(f"{ROOM_FILTER}: {room}")
+    filters = [
+        (
+            "omrade",
+            AREA_FILTER,
+            _options(
+                (
+                    (j["area"], j["area"]) if j["area"] else (NO_AREA_VALUE, NO_AREA)
+                    for j in offered
+                ),
+                area,
+                None if not area else (area, NO_AREA if area == NO_AREA_VALUE else area),
+            ),
+        ),
+        (
+            "rom",
+            ROOM_FILTER,
+            _options(((j["room"],) * 2 for j in offered), room, (room, room) if room else None),
+        ),
+    ]
+    columns = [REPORT_COLUMNS[0], *(field_label(key) for key in STAGE_KEYS), *REPORT_COLUMNS[1:]]
+    return render(
+        request,
+        "report.html",
+        title=REPORT_TITLE,
+        report_js_version=REPORT_JS_VERSION,
+        filters=filters,
+        all_choices=ALL_CHOICES,
+        show_label=SHOW_REPORT,
+        print_label=PRINT_REPORT,
+        report_date=REPORT_DATE.format(date=show_date(today)),
+        limits=REPORT_LIMITS.format(limits=", ".join(limits) or REPORT_ALL_JOBS),
+        total=figures.total,
+        no_jobs=NO_REPORT_JOBS,
+        figure_columns=FIGURE_COLUMNS,
+        figure_tables=[
+            (
+                FIGURES_TITLE,
+                "figures",
+                [_shown_share(a, b) for a, b in zip(RING_LABELS, main, strict=True)],
+            ),
+            (
+                STAGE_PROGRESS_TITLE,
+                "stages",
+                [_shown_share(field_label(key), share) for key, share in figures.stages],
+            ),
+        ],
+        columns=columns,
+        tables=[
+            (AREA_TABLE_TITLE, "areas", AREA_FILTER, _report_rows(chosen, _area_name)),
+            (ROOM_TABLE_TITLE, "rooms", ROOM_FILTER, _report_rows(chosen, lambda j: j["room"])),
         ],
     )
 
@@ -1142,6 +1249,7 @@ def create_app(settings: Settings) -> FastAPI:
             "/leverandorer",
             "/importlogg",
             "/visningsvalg",
+            "/rapport",
         )
         if path not in built:
             app.add_api_route(path, _placeholder(title), methods=["GET"])
@@ -1532,6 +1640,10 @@ def create_app(settings: Settings) -> FastAPI:
             ],
             **_view_context(found.view, f"/importlogg/{import_id}", shown),
         )
+
+    @app.get("/rapport")
+    def report(request: Request, omrade: str = "", rom: str = "") -> HTMLResponse:
+        return _report_page(request, omrade, rom)
 
     @app.get("/visningsvalg")
     def display_settings(request: Request, lagret: str = "") -> HTMLResponse:

@@ -29,6 +29,11 @@ class Progress:
     stages: tuple[tuple[str, Share], ...]  # in stage order
     rooms: tuple[tuple[str, Share], ...]  # registered stage dates of six per job
 
+    @property
+    def overall(self) -> Share:
+        """Registered stage dates of six per counted job."""
+        return Share(sum(share.count for _, share in self.stages), len(STAGE_KEYS) * self.total)
+
 
 def progress(jobs: Iterable[Mapping[str, object]]) -> Progress:
     counted = [
