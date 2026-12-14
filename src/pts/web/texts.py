@@ -77,7 +77,7 @@ HISTORY_SOURCES = {
 }
 
 # Fields that can appear in history but are not in the registry.
-OTHER_FIELD_LABELS = {"delivered_date": "Levert"}
+OTHER_FIELD_LABELS = {"delivered_date": "Levert", "closed_by_hand": "Lukket"}
 
 JOB_CREATED = "Jobb {job_id} er opprettet"
 
@@ -476,3 +476,21 @@ ROOM_TABLE_TITLE = "Per rom"
 FIGURE_COLUMNS = ("Tall", "Antall", "Andel")
 REPORT_COLUMNS = ("Jobber", "Levert", "Fremdrift")
 NO_REPORT_JOBS = "Ingen jobber i utvalget."
+
+# Close and reopen by hand (FR-29b)
+CLOSE_BUTTON = "Lukk jobb"
+CLOSE_QUESTION = "Lukke {job_id} uten levering?"
+CLOSE_EFFECT = "Jobben tas ut av leverandørfiler og fremdrift. Den kan gjenåpnes senere."
+CLOSE_CONFIRM = "Ja, lukk jobben"
+REOPEN_BUTTON = "Gjenåpne jobb"
+REOPEN_QUESTION = "Gjenåpne {job_id}?"
+REOPEN_EFFECT = "Stadiedatoene beholdes."
+REOPEN_EFFECT_DELIVERED = "Stadiedatoene beholdes. Levert dato fjernes."
+REOPEN_CONFIRM = "Ja, gjenåpne jobben"
+JOB_CLOSED_STATUS = "Jobb {job_id} er lukket."
+JOB_REOPENED_STATUS = "Jobb {job_id} er gjenåpnet."
+NOT_CLOSED = "Jobben ble ikke lukket. Den er allerede lukket."
+NOT_REOPENED = "Jobben ble ikke gjenåpnet. Den er allerede åpen."
+CLOSED_SHOWN = "Lukket"
+CLOSED_BY_HAND = "Lukket uten levering"
+STATUS_LABEL = "Status"

@@ -41,6 +41,20 @@
   </form>
 </dialog>
 {% endif %}
+<p class="actions">
+  <button class="button" type="button" data-opens="event-dialog" disabled>{{ event.button }}</button>
+  <noscript><span class="hint">{{ event.needs_script }}</span></noscript>
+</p>
+<dialog class="card dialog" id="event-dialog" aria-labelledby="event-question" aria-describedby="event-effect">
+  <h2 id="event-question">{{ event.question }}</h2>
+  <p id="event-effect">{{ event.effect }}</p>
+  <form method="post" action="{{ event.action }}">
+    <div class="form-actions">
+      <button class="button" type="button" data-closes autofocus>{{ event.cancel }}</button>
+      <button class="button button-primary" type="submit">{{ event.confirm }}</button>
+    </div>
+  </form>
+</dialog>
 <section class="card section" aria-labelledby="steps-heading">
   <h2 id="steps-heading">Fremdrift</h2>
   <ol class="steps">

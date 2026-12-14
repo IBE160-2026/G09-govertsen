@@ -12,7 +12,7 @@ from pts.clock import Clock
 from pts.db.tables import JOB_SEQUENCE, Export, ExportRow, HistoryEntry, Job, Supplier
 from pts.domain.comparison import Write
 from pts.domain.fields import FIELDS, STAGE_KEYS, canonical_to_text
-from pts.domain.history import DELIVERY
+from pts.domain.history import CLOSE, DELIVERY, REOPEN
 from pts.domain.jobs import (
     format_job_id,
     is_open,
@@ -33,6 +33,7 @@ INVALID_JOB = "invalid_job"
 UNKNOWN_JOB = "unknown_job"
 JOB_CLOSED = "job_closed"
 INVALID_DELIVERY = "invalid_delivery"
+JOB_OPEN = "job_open"
 INVALID_REVISION = "invalid_revision"
 
 
@@ -101,7 +102,9 @@ def register_delivery(session: Session, job_id: str, raw: object, clock: Clock, 
         # Only an open job is closed, also when two requests arrive together.
         closed = session.execute(
             update(Job)
-            .where(Job.job_id == job_id, Job.delivered_date.is_(None))
+            .where(
+                Job.job_id == job_id, Job.delivered_date.is_(None), Job.closed_by_hand.is_(False)
+            )
             .values(delivered_date=delivered)
         ).rowcount
         if not closed:
@@ -120,6 +123,78 @@ def register_delivery(session: Session, job_id: str, raw: object, clock: Clock, 
         )
 
 
+def close_job(session: Session, job_id: str, clock: Clock, user: str) -> None:
+    """Close an open job without a delivery, with its history entry (PRD FR-29b, AD-15).
+
+    Raises AppError(UNKNOWN_JOB) or AppError(JOB_CLOSED); nothing is stored then.
+    """
+    with session.begin():
+        # The UPDATE comes first, so only an open job is closed, also when requests collide.
+        closed = session.execute(
+            update(Job)
+            .where(
+                Job.job_id == job_id, Job.delivered_date.is_(None), Job.closed_by_hand.is_(False)
+            )
+            .values(closed_by_hand=True)
+        ).rowcount
+        if not closed:
+            known = session.get(Job, job_id) is not None
+            raise AppError(JOB_CLOSED if known else UNKNOWN_JOB)
+        _record_event(session, job_id, CLOSE, "closed_by_hand", False, True, clock, user)
+
+
+def reopen_job(session: Session, job_id: str, clock: Clock, user: str) -> None:
+    """Make a closed job open again: the stage dates stay and the delivered date is cleared,
+    with a history entry (PRD FR-29b, AD-15).
+
+    Raises AppError(UNKNOWN_JOB) or AppError(JOB_OPEN); nothing is stored then.
+    """
+    with session.begin():
+        session.execute(update(Job).where(Job.job_id == "").values(job_id=""))  # write lock
+        row = session.execute(
+            select(Job.delivered_date, Job.closed_by_hand).where(Job.job_id == job_id)
+        ).first()
+        if row is None:
+            raise AppError(UNKNOWN_JOB)
+        if is_open(*row):
+            raise AppError(JOB_OPEN)
+        session.execute(
+            update(Job)
+            .where(Job.job_id == job_id)
+            .values(delivered_date=None, closed_by_hand=False)
+        )
+        delivered = row.delivered_date
+        if delivered is not None:
+            event = ("delivered_date", delivered, None)
+        else:
+            event = ("closed_by_hand", True, False)
+        _record_event(session, job_id, REOPEN, *event, clock, user)
+
+
+def _record_event(
+    session: Session,
+    job_id: str,
+    source: str,
+    field: str,
+    old: object,
+    new: object,
+    clock: Clock,
+    user: str,
+) -> None:
+    session.add(
+        HistoryEntry(
+            job_id=job_id,
+            source=source,
+            import_id=None,
+            user=user,
+            time=clock.now(),
+            field=field,
+            old_value=canonical_to_text(old),
+            new_value=canonical_to_text(new),
+        )
+    )
+
+
 def register_new_revision(session: Session, job_id: str, raw: object, user: str) -> bool:
     """Save `raw` as the current revision of the job (PRD FR-3). Returns whether it changed.
 
@@ -131,6 +206,7 @@ def register_new_revision(session: Session, job_id: str, raw: object, user: str)
     or AppError(INVALID_REVISION) with field error codes.
     """
     with session.begin():
+        session.execute(update(Job).where(Job.job_id == "").values(job_id=""))  # write lock
         row = session.execute(
             select(
                 Job.revision,
