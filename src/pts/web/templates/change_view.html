@@ -199,6 +199,7 @@
     {% endfor %}
   </ul>
   {% endif %}
+  {% if conflicts %}<p class="alert" id="unsaved-choices" role="status" hidden>{{ unsaved_note }}</p>{% endif %}
   <div class="form-actions">
     {% for d in decisions %}
     <button class="button{% if d.primary %} button-primary{% endif %}" type="button" data-opens="{{ d.id }}-dialog" disabled{% if d.blocked %} aria-describedby="approve-problems"{% endif %}>{{ d.button }}</button>

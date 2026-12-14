@@ -2,7 +2,7 @@
 title: 'Story 7.3: Decide conflict fields'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -21,7 +21,7 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 
 **Always:** No choice is preselected and Approve is blocked while one is missing. A choice counts only while the PTS values it was made on are unchanged. Only *Use file value* writes. *Stoppet*, reason and comment are one decision.
 
-`[ASSUMPTION]` Choices are saved with one button, before approval. For the joint decision, *Use file value* takes all three values of the file.
+`[ASSUMPTION]` Choices are saved with one button, before approval. For the joint decision, *Use file value* keeps a value the supplier did not touch, unless that would break R2 or FR-30.
 
 </frozen-after-approval>
 
@@ -30,6 +30,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Table, evaluation, view, log, tests
 
 ## Review Triage Log
+
+One reviewer, all fixed: approval did not see unsaved radio changes; more than 500 decisions could not be saved; the joint decision could undo a hand change the supplier never touched; missing tests. The frozen assumption about the joint decision was narrowed with the second fix.
 
 ## Verification
 

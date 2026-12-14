@@ -165,7 +165,36 @@ def test_fr15a_a_kept_value_says_it_is_kept(client):
 
 def test_fr15b_a_malformed_choice_stores_nothing(client, app):
     conflict(client)
-    for sent in ({"valg-2-inspected": "fil"}, {"valg-x-y": "fil"}, {"valg-2-inspected": "ja"}):
+    real = choices(client.get(VIEW).text, "ja")  # a real `seen`, a wrong answer
+    for sent in (real, {"valg-2-inspected": "fil"}, {"valg-x-y": "fil"}):
         assert client.post(f"{VIEW}/valg", data=sent).status_code == 200
     assert "Ikke avgjort." in client.get(VIEW).text
     assert client.post("/importer/9/valg", data={}).status_code == 404
+
+
+def test_fr15b_approval_waits_for_every_choice_and_a_late_choice_shows_the_decision(client, app):
+    by_hand(client, "PTS-0001", inspected="20.11.2026")
+    by_hand(client, "PTS-0002", welded="20.11.2026")
+    page = upload(client)
+    assert "Godkjenn import (2 igjen å avgjøre)" in page
+    sent = choices(page, "fil")
+    first = {name: value for name, value in sent.items() if name.endswith("inspected")}
+    page = client.post(f"{VIEW}/valg", data=first).text
+    assert "Godkjenn import (1 igjen å avgjøre)" in page and f"{VIEW}/godkjenn" not in page
+    page = client.post(f"{VIEW}/valg", data=sent).text
+    assert f"{VIEW}/godkjenn" in page and 'id="unsaved-choices"' in page
+    approve(client, page)
+    assert "Importen er godkjent" in client.post(f"{VIEW}/valg", data=sent).text
+
+
+def test_fr21_a_rejected_import_logs_an_undecided_conflict(client):
+    conflict(client)
+    client.post(f"{VIEW}/avvis")
+    assert "Ikke avgjort." in client.get("/importlogg/1").text
+
+
+def test_fr15b_many_decisions_can_be_saved_at_once(client):
+    conflict(client)
+    many = {f"valg-{n}-inspected": "fil" for n in range(2, 1502)}
+    many |= {f"sett-{n}-inspected": "x" for n in range(2, 1502)}
+    assert client.post(f"{VIEW}/valg", data=many).status_code == 200

@@ -74,3 +74,34 @@ def test_fr27b_case_5_gives_no_warning():
 def test_w12_a_conflicting_empty_cell_removes_nothing():
     row = evaluate({"material": day(2)}, {"material": day(3)}, {"material": None})
     assert row.has_conflicts and [w.rule for w in row.warnings] == ["W15"]
+
+
+def stop_row(export, current, file):
+    cells = {"job_id": RawCell(CellKind.TEXT, JOB)}
+    cells |= {key: RawCell(CellKind.TEXT, value) for key, value in file.items()}
+    base = {"supplier": "S", "revision": "A", "stopped": False}
+    row = FileRow(2, cells)
+    return evaluate_import([row], {JOB: base | export}, {JOB: base | current}, "S").rows[0]
+
+
+def test_fr30_no_choice_on_a_reason_that_is_cleared_anyway():
+    stopped = {"stopped": True, "stop_reason": "drawing_issue"}
+    row = stop_row(stopped, stopped | {"stop_reason": "missing_material"}, {"stopped": "Nei"})
+    assert row.conflicts == ()
+    assert [(w.field, w.new) for w in row.writes] == [("stopped", False), ("stop_reason", None)]
+
+
+def test_fr15a_the_joint_decision_keeps_a_value_the_supplier_did_not_touch():
+    export = {"stopped": True, "stop_reason": "drawing_issue", "comment": "a"}
+    file = {"stopped": "Ja", "stop_reason": "Mangler materiale", "comment": "a"}
+    current = export | {"stop_reason": "check_requested", "comment": "by hand"}
+    row = stop_row(export, current, file)
+    assert [value.field for value in row.conflicts[0].fields] == ["stop_reason"]
+
+
+def test_fr30_the_joint_decision_takes_everything_when_keeping_would_break_a_rule():
+    # Unstopped by hand, while the file changes the reason: a reason needs Stoppet Ja.
+    export = {"stopped": True, "stop_reason": "drawing_issue"}
+    current = {"stopped": False, "stop_reason": None}
+    row = stop_row(export, current, {"stopped": "Ja", "stop_reason": "Mangler materiale"})
+    assert [value.field for value in row.conflicts[0].fields] == ["stopped", "stop_reason"]

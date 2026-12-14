@@ -443,7 +443,7 @@ def _evaluate_row(
             writes.append(Write(key, d, f))
     conflicts: tuple[Conflict, ...] = ()
     if applied:
-        conflicts = _conflicts(row.row_number, job_id, fields, causes or {}, choices or {})
+        conflicts = _conflicts(row.row_number, job_id, fields, current, causes or {}, choices or {})
         writes = _decided(writes, conflicts)
     _clear_stop_reason(writes, current)
     # While the joint decision is open, what the job would become is not known.
@@ -482,6 +482,7 @@ def _conflicts(
     row_number: int,
     job_id: str,
     fields: Mapping[str, FieldComparison],
+    current: Mapping[str, object],
     causes: Mapping[tuple[str, str], Cause],
     choices: Mapping[tuple[int, str], Choice],
 ) -> tuple[Conflict, ...]:
@@ -494,12 +495,7 @@ def _conflicts(
     units: dict[str, list[str]] = {}
     for key in in_conflict:
         if key in _STOP_GROUP:
-            # The whole group is decided, with every value the two sides differ in.
-            units[STOP_CONFLICT] = [
-                name
-                for name, compared in fields.items()
-                if name in _STOP_GROUP and compared.current != compared.file
-            ]
+            units[STOP_CONFLICT] = _stop_fields(fields, current)
         else:
             units[key] = [key]
     found = []
@@ -511,6 +507,23 @@ def _conflicts(
         use_file = choice.use_file if choice is not None and choice.seen == seen else None
         found.append(Conflict(unit, values, seen, use_file))
     return tuple(found)
+
+
+def _stop_fields(fields: Mapping[str, FieldComparison], current: Mapping[str, object]) -> list[str]:
+    """What *Use file value* writes of the joint decision. A value the supplier did not
+    touch is kept (case 3), unless keeping it would give a job that breaks R2 or FR-30;
+    then every value the two sides differ in is taken from the file."""
+    differing = [
+        name
+        for name, compared in fields.items()
+        if name in _STOP_GROUP and compared.current != compared.file
+    ]
+    touched = [name for name in differing if fields[name].case is not Case.PTS_KEPT]
+    writes = [Write(name, fields[name].current, fields[name].file) for name in touched]
+    _clear_stop_reason(writes, current)
+    after = dict(current) | {write.field: write.new for write in writes}
+    reason_left = after.get("stopped") is not True and after.get("stop_reason") is not None
+    return differing if reason_left or _stop_rules_after(writes, current) else touched
 
 
 def _decided(writes: list[Write], conflicts: tuple[Conflict, ...]) -> list[Write]:

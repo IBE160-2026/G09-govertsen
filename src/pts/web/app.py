@@ -155,6 +155,7 @@ from pts.web.texts import (
     CHANGES_TITLE,
     CHOICES_SAVED,
     CHOICES_STALE,
+    CHOICES_UNSAVED,
     CHOOSE_FILE_FIRST,
     CHOSEN_KEEP,
     CHOSEN_USE_FILE,
@@ -1299,6 +1300,7 @@ def _change_view_page(
         + ([CONFLICTS_BLOCK] if found.view.unresolved_count else []),
         decisions=_decisions(found, base),
         conflict_form=f"{base}/valg",
+        unsaved_note=CHOICES_UNSAVED,
         cancel_label=CANCEL,
         needs_script=NEEDS_SCRIPT,
         title=CHANGE_VIEW_TITLE,
@@ -1436,6 +1438,7 @@ def _view_context(view: ChangeView, base: str, shown: str) -> dict:
 
 # Room for the multipart boundaries and part headers around the file.
 MULTIPART_MARGIN = 64 * 1024
+MAX_CHOICE_FIELDS = 20_000
 MAX_FILE_MB = MAX_FILE_BYTES // (1024 * 1024)
 
 
@@ -1892,7 +1895,8 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/importer/{import_id:int}/valg", response_model=None)
     async def conflict_choices(request: Request, import_id: int) -> HTMLResponse | RedirectResponse:
-        async with request.form() as form:
+        # Two fields per decision, and a file may have hundreds of rows with several each.
+        async with request.form(max_fields=MAX_CHOICE_FIELDS) as form:
             sent = {key: value for key, value in form.items() if isinstance(value, str)}
         return await run_in_threadpool(_save_choices, request, import_id, sent)
 

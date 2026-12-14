@@ -102,7 +102,7 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 ## Choices marked for your approval
 
-- Story 7.3: choices are saved with *Lagre valgene* before approval; in the joint decision on *Stoppet*, reason and comment, *Bruk verdien fra fila* takes all three from the file.
+- Story 7.3: choices are saved with *Lagre valgene* before approval; in the joint decision on *Stoppet*, reason and comment, *Bruk verdien fra fila* takes the values the supplier changed, and all three only when keeping a hand change would break R2 or FR-30. Approve is locked while a radio differs from what is saved.
 
 - Story 7.2: W12 is one warning per stage, and not given for rejected or closed rows.
 

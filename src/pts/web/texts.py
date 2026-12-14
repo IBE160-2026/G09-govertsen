@@ -583,3 +583,6 @@ APPROVE_REMAINING = "{button} ({count} igjen å avgjøre)"
 
 def unresolved_conflicts(count: int) -> tuple[int, str]:
     return _counted(count, "uavklart konflikt", "uavklarte konflikter")
+
+
+CHOICES_UNSAVED = "Valgene er endret. Trykk «Lagre valgene» før du godkjenner."
