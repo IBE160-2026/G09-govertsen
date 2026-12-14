@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException
 from pts.clock import Clock
 from pts.domain.cells import CellKind
 from pts.domain.change_view import ChangeView
+from pts.domain.comparison import STOP_CONFLICT, Choice
 from pts.domain.fields import (
     CHOICE_LABELS,
     FIELDS,
@@ -73,6 +74,7 @@ from pts.services.imports import (
     list_pending_imports,
     receive_upload,
     reject_import,
+    save_choices,
 )
 from pts.services.job_packages import (
     INVALID_PACKAGE,
@@ -120,6 +122,7 @@ from pts.web.display import (
     show_history_value,
     show_time,
     show_value,
+    value_in_sentence,
 )
 from pts.web.security import SECURITY_HEADERS, local_only, security_headers
 from pts.web.texts import (
@@ -139,6 +142,7 @@ from pts.web.texts import (
     APPROVE_CONFIRM,
     APPROVE_EFFECT,
     APPROVE_QUESTION,
+    APPROVE_REMAINING,
     APPROVED_STATUS,
     APPROVED_TITLE,
     AREA_FILTER,
@@ -149,7 +153,12 @@ from pts.web.texts import (
     CARD_NEXT,
     CHANGE_VIEW_TITLE,
     CHANGES_TITLE,
+    CHOICES_SAVED,
+    CHOICES_STALE,
+    CHOICES_UNSAVED,
     CHOOSE_FILE_FIRST,
+    CHOSEN_KEEP,
+    CHOSEN_USE_FILE,
     CLEAR_FILTER,
     CLOSE_BUTTON,
     CLOSE_CONFIRM,
@@ -159,7 +168,11 @@ from pts.web.texts import (
     CLOSED_NOTE,
     CLOSED_SHOWN,
     CLOSED_TITLE,
+    CONFLICT_STOP_LABEL,
+    CONFLICT_VALUES,
     CONFLICTS_BLOCK,
+    CONFLICTS_NOTE,
+    CONFLICTS_TITLE,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
     DATES_OF_TOTAL,
@@ -207,6 +220,7 @@ from pts.web.texts import (
     JOB_CREATED,
     JOB_REOPENED_STATUS,
     JOB_UPDATED,
+    KEEP_PTS_VALUE,
     LAST_EXPORT_LABEL,
     LOG_COLUMNS,
     LOG_ENTRY_TITLE,
@@ -237,6 +251,7 @@ from pts.web.texts import (
     NO_WARNINGS,
     NOT_CHOSEN,
     NOT_CLOSED,
+    NOT_DECIDED,
     NOT_DELIVERED,
     NOT_REOPENED,
     NOT_SAVED_FIELDS,
@@ -309,6 +324,7 @@ from pts.web.texts import (
     ROW_NUMBER,
     ROW_WITHOUT_JOB_ID,
     SAVE_CHANGES,
+    SAVE_CHOICES,
     SAVE_JOB,
     SAVE_REVISION,
     SEARCH_LABEL,
@@ -349,6 +365,7 @@ from pts.web.texts import (
     UPLOAD_FAILED_MESSAGE,
     UPLOAD_LABEL,
     UPLOADED_AT_LABEL,
+    USE_FILE_VALUE,
     USER_LABEL,
     WARNINGS_TITLE,
     and_list,
@@ -362,6 +379,7 @@ from pts.web.texts import (
     rejected_rows,
     rows_text,
     unchanged_jobs,
+    unresolved_conflicts,
     warnings,
 )
 
@@ -1234,8 +1252,12 @@ def _decisions(found: ImportChangeView, base: str) -> list[dict]:
             "id": "approve",
             "action": f"{base}/godkjenn",
             "fingerprint": found.fingerprint,
-            "blocked": bool(found.problems),
-            "button": APPROVE_BUTTON,
+            "blocked": bool(found.problems) or bool(view.unresolved_count),
+            "button": (
+                APPROVE_REMAINING.format(button=APPROVE_BUTTON, count=view.unresolved_count)
+                if view.unresolved_count
+                else APPROVE_BUTTON
+            ),
             "question": APPROVE_QUESTION,
             "effect": APPROVE_EFFECT.format(
                 jobs=job_count(view.changed_count), rows=rows_text(view.rejected_count)
@@ -1262,6 +1284,7 @@ def _change_view_page(
     uploaded: str,
     alert: str | None = None,
     status_code: int = 200,
+    saved: bool = False,
 ) -> HTMLResponse:
     """Endringsvisning in the UX order; `shown` is the filter, `uploaded` the `lastet` flag
     and `alert` why an approval was not done."""
@@ -1273,11 +1296,11 @@ def _change_view_page(
         status_code,
         alert=alert,
         decision_js_version=DECISION_JS_VERSION,
-        problems=[file_problem(problem) for problem in found.problems],
-        decisions=[
-            d for d in _decisions(found, base) if not (found.has_conflicts and d["primary"])
-        ],
-        conflict_note=CONFLICTS_BLOCK if found.has_conflicts else None,
+        problems=[file_problem(problem) for problem in found.problems]
+        + ([CONFLICTS_BLOCK] if found.view.unresolved_count else []),
+        decisions=_decisions(found, base),
+        conflict_form=f"{base}/valg",
+        unsaved_note=CHOICES_UNSAVED,
         cancel_label=CANCEL,
         needs_script=NEEDS_SCRIPT,
         title=CHANGE_VIEW_TITLE,
@@ -1290,6 +1313,8 @@ def _change_view_page(
                 supplier=found.supplier_name,
             )
             if uploaded == UPLOADED_FLAG
+            else CHOICES_SAVED
+            if saved
             else None
         ),
         header=[
@@ -1300,6 +1325,28 @@ def _change_view_page(
         ],
         **_view_context(view, base, shown),
     )
+
+
+def _shown_conflict(item) -> dict:
+    """One decision as the change view and the import log show it (FR-15b)."""
+    conflict = item.conflict
+    label = CONFLICT_STOP_LABEL if conflict.key == STOP_CONFLICT else field_label(conflict.key)
+    return {
+        "name": f"{item.row_number}-{conflict.key}",
+        "title": f"{item.job_id} · {label}",
+        "values": [
+            CONFLICT_VALUES.format(
+                label=field_label(value.field),
+                current=value_in_sentence(value.field, value.current),
+                file=value_in_sentence(value.field, value.file),
+            )
+            for value in conflict.fields
+        ],
+        "causes": [f"{w.rule}: {row_problem(w)}" for w in item.causes],
+        "seen": conflict.seen,
+        "use_file": conflict.use_file,
+        "chosen": {True: CHOSEN_USE_FILE, False: CHOSEN_KEEP, None: NOT_DECIDED}[conflict.use_file],
+    }
 
 
 def _view_context(view: ChangeView, base: str, shown: str) -> dict:
@@ -1319,6 +1366,7 @@ def _view_context(view: ChangeView, base: str, shown: str) -> dict:
             rejected_rows(view.rejected_count),
             warnings(view.warning_count),
             *([closed_jobs(len(view.closed))] if view.closed else []),
+            *([unresolved_conflicts(view.unresolved_count)] if view.conflicts else []),
         ],
         filter_label=FILTER_LABEL,
         filters=[
@@ -1330,6 +1378,12 @@ def _view_context(view: ChangeView, base: str, shown: str) -> dict:
             for value, label in FILTER_LABELS.items()
         ],
         sections=sections,
+        conflicts_title=CONFLICTS_TITLE,
+        conflicts_note=CONFLICTS_NOTE,
+        conflicts=[_shown_conflict(item) for item in view.conflicts],
+        use_file_label=USE_FILE_VALUE,
+        keep_label=KEEP_PTS_VALUE,
+        save_choices_label=SAVE_CHOICES,
         rejected_title=REJECTED_ROWS_TITLE,
         rejected_note=REJECTED_ROWS_NOTE,
         rejected=[
@@ -1384,6 +1438,7 @@ def _view_context(view: ChangeView, base: str, shown: str) -> dict:
 
 # Room for the multipart boundaries and part headers around the file.
 MULTIPART_MARGIN = 64 * 1024
+MAX_CHOICE_FIELDS = 20_000
 MAX_FILE_MB = MAX_FILE_BYTES // (1024 * 1024)
 
 
@@ -1777,6 +1832,7 @@ def create_app(settings: Settings) -> FastAPI:
         import_id: int,
         shown: Annotated[str, Query(alias=FILTER_PARAMETER)] = "",
         uploaded: Annotated[str, Query(alias=UPLOADED_PARAMETER)] = "",
+        saved: Annotated[str, Query(alias="valg")] = "",
     ) -> HTMLResponse:
         try:
             with request.app.state.sessions() as session:
@@ -1787,7 +1843,7 @@ def create_app(settings: Settings) -> FastAPI:
             if redirect := _decision_redirect(request, import_id):
                 return redirect
             raise HTTPException(404) from None
-        return _change_view_page(request, found, shown, uploaded)
+        return _change_view_page(request, found, shown, uploaded, saved=saved == CREATED_FLAG)
 
     def _decision_redirect(request: Request, import_id: int) -> RedirectResponse | None:
         """The way to the stored decision, or None when the import has none."""
@@ -1836,6 +1892,38 @@ def create_app(settings: Settings) -> FastAPI:
                 logger.exception("The change view could not be shown after the failure")
                 return render(request, "error.html", 500, title=ERROR_TITLE, message=failed)
         return decided
+
+    @app.post("/importer/{import_id:int}/valg", response_model=None)
+    async def conflict_choices(request: Request, import_id: int) -> HTMLResponse | RedirectResponse:
+        # Two fields per decision, and a file may have hundreds of rows with several each.
+        async with request.form(max_fields=MAX_CHOICE_FIELDS) as form:
+            sent = {key: value for key, value in form.items() if isinstance(value, str)}
+        return await run_in_threadpool(_save_choices, request, import_id, sent)
+
+    def _save_choices(
+        request: Request, import_id: int, sent: dict[str, str]
+    ) -> HTMLResponse | RedirectResponse:
+        choices = {}
+        for name, answer in sent.items():
+            prefix, _, rest = name.partition("-")
+            row, _, key = rest.partition("-")
+            usable = prefix == "valg" and answer in ("fil", "pts") and len(row) <= 9
+            if usable and row.isascii() and row.isdigit():
+                seen = sent.get(f"sett-{rest}", "")
+                choices[(int(row), key)] = Choice(answer == "fil", seen)
+        try:
+            with request.app.state.sessions() as session:
+                stale = save_choices(session, import_id, choices, request.app.state.clock)
+        except AppError as error:
+            if error.code == UNKNOWN_IMPORT:
+                raise HTTPException(404) from None
+            if error.code != IMPORT_DECIDED:
+                raise
+            return RedirectResponse(f"{_change_view_url(import_id)}/vedtak", status_code=303)
+        if stale:
+            return _refused(request, import_id, CHOICES_STALE)
+        url = f"{_change_view_url(import_id)}?valg={CREATED_FLAG}"
+        return RedirectResponse(url, status_code=303)
 
     @app.post("/importer/{import_id:int}/godkjenn", response_model=None)
     def approve(

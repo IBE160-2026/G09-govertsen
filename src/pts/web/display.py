@@ -95,6 +95,10 @@ def _or_empty(field: str, value: object) -> str:
     return "tom" if value is None else show_value(field, value)
 
 
+def value_in_sentence(field: str, value: object) -> str:
+    return _or_empty(field, value)
+
+
 def row_problem(result: RuleResult) -> str:
     """The Norwegian message of one broken rule or warning, without the rule ID."""
     values = dict(result.values)

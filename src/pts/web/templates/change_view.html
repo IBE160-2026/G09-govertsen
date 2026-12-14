@@ -30,6 +30,32 @@
     {% endfor %}
   </ul>
 </section>
+{% if conflicts %}
+<section class="section card" id="conflicts" aria-labelledby="conflicts-title">
+  <h2 id="conflicts-title">{{ conflicts_title }}</h2>
+  {% if conflict_form %}
+  <p>{{ conflicts_note }}</p>
+  <form method="post" action="{{ conflict_form }}">
+  {% endif %}
+  {% for item in conflicts %}
+    <fieldset class="conflict">
+      <legend>{{ item.title }}</legend>
+      <ul>{% for line in item["values"] %}<li>{{ line }}</li>{% endfor %}</ul>
+      <ul class="hint">{% for line in item.causes %}<li>{{ line }}</li>{% endfor %}</ul>
+      {% if conflict_form %}
+      <input type="hidden" name="sett-{{ item.name }}" value="{{ item.seen }}">
+      <label class="choice"><input type="radio" name="valg-{{ item.name }}" value="fil"{% if item.use_file == true %} checked{% endif %}> {{ use_file_label }}</label>
+      <label class="choice"><input type="radio" name="valg-{{ item.name }}" value="pts"{% if item.use_file == false %} checked{% endif %}> {{ keep_label }}</label>
+      {% endif %}
+      <p>{{ item.chosen }}</p>
+    </fieldset>
+  {% endfor %}
+  {% if conflict_form %}
+    <div class="form-actions"><button class="button" type="submit">{{ save_choices_label }}</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
 <nav class="section filter" id="filter" aria-label="{{ filter_label }}">
   <ul>
     {% for item in filters %}
@@ -166,7 +192,6 @@
 {% endif %}
 {% if decisions %}
 <section class="section decision" id="decision">
-  {% if conflict_note %}<p class="alert">{{ conflict_note }}</p>{% endif %}
   {% if problems %}
   <ul class="alert" id="approve-problems">
     {% for problem in problems %}
@@ -174,6 +199,7 @@
     {% endfor %}
   </ul>
   {% endif %}
+  {% if conflicts %}<p class="alert" id="unsaved-choices" role="status" hidden>{{ unsaved_note }}</p>{% endif %}
   <div class="form-actions">
     {% for d in decisions %}
     <button class="button{% if d.primary %} button-primary{% endif %}" type="button" data-opens="{{ d.id }}-dialog" disabled{% if d.blocked %} aria-describedby="approve-problems"{% endif %}>{{ d.button }}</button>

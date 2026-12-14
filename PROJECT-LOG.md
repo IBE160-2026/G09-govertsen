@@ -432,9 +432,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: a rule rejection could hide a conflict; fixed with three smaller findings.
 - All tests pass, and Ruff reports nothing.
 
+## 45. Build: Story 7.3 — decide conflict fields (Extension)
+
+- **Built:** the planner chooses *Bruk verdien fra fila* or *Behold verdien i PTS* per conflict field; only a choice on unchanged values counts, and the import log keeps it.
+- **Reviewed** by one agent: approval ignored unsaved choices on screen; fixed with two smaller findings and more tests.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Story 7.3, decide conflict fields.
+- Next: Story 7.4, several pending imports.

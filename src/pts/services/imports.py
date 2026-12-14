@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -26,6 +27,7 @@ from pts.db.tables import (
     APPROVED,
     PENDING,
     REJECTED,
+    ConflictChoice,
     Export,
     ExportRow,
     HistoryEntry,
@@ -38,7 +40,13 @@ from pts.db.tables import (
 from pts.domain.approval import fingerprint, snapshot
 from pts.domain.cells import raw_from_text, raw_to_text
 from pts.domain.change_view import ChangeView, build_change_view
-from pts.domain.comparison import Cause, ImportEvaluation, evaluate_import, row_job_id
+from pts.domain.comparison import (
+    Cause,
+    Choice,
+    ImportEvaluation,
+    evaluate_import,
+    row_job_id,
+)
 from pts.domain.exports import export_row
 from pts.domain.fields import FILE_FIELDS, canonical_from_text
 from pts.domain.file_checks import F3, UNKNOWN_EXPORT_ID, FileProblem, check_export
@@ -319,7 +327,49 @@ def evaluate_pending_import(
         _closed_jobs(session, job_ids),
         today,
         _latest_changes(session, job_ids),
+        _choices(session, import_id),
     )
+
+
+def _choices(session: Session, import_id: int) -> dict[tuple[int, str], Choice]:
+    stored = session.scalars(select(ConflictChoice).where(ConflictChoice.import_id == import_id))
+    return {(c.row_number, c.key): Choice(c.use_file, c.seen) for c in stored}
+
+
+def save_choices(
+    session: Session,
+    import_id: int,
+    choices: Mapping[tuple[int, str], Choice],
+    clock: Clock,
+) -> int:
+    """Store the planner's conflict choices of a pending import (FR-15b) and return how many
+    were not stored because the PTS values are no longer the ones they were made on.
+
+    Raises AppError(UNKNOWN_IMPORT) or AppError(IMPORT_DECIDED).
+    """
+    with session.begin():
+        _claim_pending(session, import_id)
+        evaluation = evaluate_pending_import(session, import_id, clock.today())
+        seen = {
+            (row.row_number, conflict.key): conflict.seen
+            for row in evaluation.rows
+            for conflict in row.conflicts
+        }
+        stale = 0
+        for (row_number, key), choice in choices.items():
+            if seen.get((row_number, key)) != choice.seen:
+                stale += 1
+                continue
+            session.merge(
+                ConflictChoice(
+                    import_id=import_id,
+                    row_number=row_number,
+                    key=key,
+                    use_file=choice.use_file,
+                    seen=choice.seen,
+                )
+            )
+    return stale
 
 
 def _latest_changes(session: Session, job_ids: set[str]) -> dict[tuple[str, str], Cause]:
@@ -331,6 +381,7 @@ def _latest_changes(session: Session, job_ids: set[str]) -> dict[tuple[str, str]
             HistoryEntry.source,
             HistoryEntry.time,
             HistoryEntry.user,
+            HistoryEntry.seq,
         )
         .where(
             HistoryEntry.job_id.in_(job_ids),
@@ -339,8 +390,8 @@ def _latest_changes(session: Session, job_ids: set[str]) -> dict[tuple[str, str]
         .order_by(HistoryEntry.seq)
     )
     return {
-        (job_id, field): Cause(source == MANUAL_UPDATE, time.date(), user)
-        for job_id, field, source, time, user in entries
+        (job_id, field): Cause(source == MANUAL_UPDATE, time.date(), user, seq)
+        for job_id, field, source, time, user, seq in entries
     }
 
 

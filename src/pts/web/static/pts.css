@@ -220,3 +220,5 @@ h2 { font-size: 1.125rem; font-weight: 600; margin: 0 0 0.75rem; }
 }
 .field textarea { padding: 0.5rem; border: 1px solid var(--border-input); border-radius: 0.5rem;
   background: var(--surface); color: var(--text); font: inherit; resize: vertical; }
+.conflict { margin: 0 0 1rem; border: 1px solid var(--border-input); border-radius: 0.5rem; }
+.conflict .choice { display: flex; gap: 0.5rem; align-items: center; padding: 0.25rem 0; }

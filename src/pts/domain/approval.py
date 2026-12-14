@@ -12,7 +12,14 @@ from datetime import date
 from decimal import Decimal
 
 from pts.domain.cells import RawCell, raw_from_text, raw_to_text
-from pts.domain.comparison import ImportEvaluation, Match, RowEvaluation, Write
+from pts.domain.comparison import (
+    Conflict,
+    ConflictValue,
+    ImportEvaluation,
+    Match,
+    RowEvaluation,
+    Write,
+)
 from pts.domain.fields import FIELDS_BY_KEY, canonical_from_text, canonical_to_text
 from pts.domain.row_rules import RuleResult
 
@@ -47,6 +54,28 @@ def snapshot(
 
 
 def _row(row: RowEvaluation) -> dict[str, object]:
+    kept = _row_values(row)
+    if row.conflicts:
+        kept["conflicts"] = [
+            {
+                "key": conflict.key,
+                "fields": [
+                    {
+                        "field": value.field,
+                        "current": canonical_to_text(value.current),
+                        "file": canonical_to_text(value.file),
+                    }
+                    for value in conflict.fields
+                ],
+                "seen": conflict.seen,
+                "use_file": conflict.use_file,
+            }
+            for conflict in row.conflicts
+        ]
+    return kept
+
+
+def _row_values(row: RowEvaluation) -> dict[str, object]:
     return {
         "row_number": row.row_number,
         "job_id": row.job_id,
@@ -113,7 +142,20 @@ def _row_from(row: Mapping) -> RowEvaluation:
         closed=row["closed"],
         reported_revision=row["reported_revision"],
         revision_cell=_from_plain(row.get("revision_cell")),
+        conflicts=tuple(_conflict_from(item) for item in row.get("conflicts", ())),
     )
+
+
+def _conflict_from(item: Mapping) -> Conflict:
+    values = tuple(
+        ConflictValue(
+            value["field"],
+            _canonical(value["field"], value["current"]),
+            _canonical(value["field"], value["file"]),
+        )
+        for value in item["fields"]
+    )
+    return Conflict(item["key"], values, item["seen"], item["use_file"])
 
 
 def _canonical(key: str, text: str | None) -> object:

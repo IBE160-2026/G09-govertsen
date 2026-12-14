@@ -30,4 +30,18 @@ document.addEventListener("DOMContentLoaded", () => {
       confirm.disabled = true;
     });
   });
+
+  // Approval uses the saved conflict choices: it waits while the screen shows others.
+  const unsaved = document.getElementById("unsaved-choices");
+  const approve = document.querySelector('button[data-opens="approve-dialog"]');
+  if (unsaved && approve && !approve.disabled) {
+    const radios = [...document.querySelectorAll('#conflicts input[type="radio"]')];
+    const check = () => {
+      const changed = radios.some((radio) => radio.checked !== radio.defaultChecked);
+      unsaved.hidden = !changed;
+      approve.disabled = changed;
+    };
+    radios.forEach((radio) => radio.addEventListener("change", check));
+    check(); // the browser may restore choices on reload
+  }
 });
