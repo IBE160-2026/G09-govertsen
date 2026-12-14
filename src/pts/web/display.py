@@ -21,7 +21,7 @@ _FILE_LABELS = {spec.key: spec.label for spec in FILE_FIELDS}
 _SHOWN_LENGTH = 60  # above the longest locked value (50), so a change stays visible
 
 # Types of fields that can appear in history but are not in the registry.
-_OTHER_FIELD_TYPES = {"delivered_date": FieldType.DATE}
+_OTHER_FIELD_TYPES = {"delivered_date": FieldType.DATE, "closed_by_hand": FieldType.YES_NO}
 
 
 def show_date(value: date | None) -> str:

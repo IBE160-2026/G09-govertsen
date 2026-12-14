@@ -62,14 +62,17 @@ from pts.services.jobs import (
     INVALID_JOB,
     INVALID_REVISION,
     JOB_CLOSED,
+    JOB_OPEN,
     UNKNOWN_JOB,
     JobDetail,
+    close_job,
     create_job,
     edit_job,
     get_job_detail,
     list_jobs,
     register_delivery,
     register_new_revision,
+    reopen_job,
 )
 from pts.services.seed import init_database
 from pts.services.suppliers import (
@@ -120,7 +123,13 @@ from pts.web.texts import (
     CHANGES_TITLE,
     CHOOSE_FILE_FIRST,
     CLEAR_FILTER,
+    CLOSE_BUTTON,
+    CLOSE_CONFIRM,
+    CLOSE_EFFECT,
+    CLOSE_QUESTION,
+    CLOSED_BY_HAND,
     CLOSED_NOTE,
+    CLOSED_SHOWN,
     CLOSED_TITLE,
     CURRENT_REVISION_LABEL,
     DATE_HINT,
@@ -163,9 +172,11 @@ from pts.web.texts import (
     HISTORY_SOURCES,
     IGNORED_STOP_REASON,
     IMPORT_TITLE,
+    JOB_CLOSED_STATUS,
     JOB_COLUMN,
     JOB_COUNT_LABEL,
     JOB_CREATED,
+    JOB_REOPENED_STATUS,
     JOB_UPDATED,
     LAST_EXPORT_LABEL,
     LOG_COLUMNS,
@@ -195,7 +206,9 @@ from pts.web.texts import (
     NO_UNCHANGED_BESIDE_REJECTED,
     NO_UNCHANGED_JOBS,
     NO_WARNINGS,
+    NOT_CLOSED,
     NOT_DELIVERED,
+    NOT_REOPENED,
     NOT_SAVED_FIELDS,
     NOTHING_STORED,
     OF_TOTAL,
@@ -217,6 +230,10 @@ from pts.web.texts import (
     RENAME_SUPPLIER,
     RENAME_SUPPLIER_FOR,
     RENAME_SUPPLIER_TITLE,
+    REOPEN_BUTTON,
+    REOPEN_CONFIRM,
+    REOPEN_EFFECT,
+    REOPEN_QUESTION,
     REPORT_ALL_JOBS,
     REPORT_COLUMNS,
     REPORT_DATE,
@@ -245,6 +262,7 @@ from pts.web.texts import (
     SHOW_CLOSED,
     SHOW_REPORT,
     STAGE_PROGRESS_TITLE,
+    STATUS_LABEL,
     STOPPED_WITH_REASON,
     SUMMARY_TITLE,
     SUPPLIER_COLUMN,
@@ -467,6 +485,8 @@ def _cell(job: dict, key: str) -> str:
     if key == "active_stage":
         if job["delivered_date"] is not None:
             return DELIVERED_SHOWN.format(date=show_date(job["delivered_date"]))
+        if job["closed_by_hand"]:
+            return CLOSED_SHOWN
         return ACTIVE_STAGES[job[key]]
     if key == "last_export_date":
         return show_date(job[key])
@@ -773,6 +793,24 @@ def _delivery(
     }
 
 
+def _close_or_reopen(job_id: str, job_is_open: bool) -> dict:
+    """The dialog of «Lukk jobb» for an open job, or of «Gjenåpne jobb» for a closed one."""
+    if job_is_open:
+        action, texts = "lukk", (CLOSE_BUTTON, CLOSE_QUESTION, CLOSE_EFFECT, CLOSE_CONFIRM)
+    else:
+        action, texts = "gjenapne", (REOPEN_BUTTON, REOPEN_QUESTION, REOPEN_EFFECT, REOPEN_CONFIRM)
+    button, question, effect, confirm = texts
+    return {
+        "action": f"/jobber/{job_id}/{action}",
+        "button": button,
+        "question": question.format(job_id=job_id),
+        "effect": effect,
+        "confirm": confirm,
+        "cancel": CANCEL,
+        "needs_script": NEEDS_SCRIPT,
+    }
+
+
 def _job_detail_page(
     request: Request,
     detail: JobDetail,
@@ -803,6 +841,8 @@ def _job_detail_page(
     ]
     if delivered is not None:
         fields.insert(0, (field_label("delivered_date"), show_date(delivered)))
+    elif not is_job_open:
+        fields.insert(0, (STATUS_LABEL, CLOSED_BY_HAND))
     history = [
         {
             "time": show_time(item.time),
@@ -826,6 +866,7 @@ def _job_detail_page(
             request, detail, delivered_value, None if delivered_value is None else alert
         ),
         decision_js_version=DECISION_JS_VERSION,
+        event=_close_or_reopen(detail.job_id, is_job_open),
         flags=_flags(values | detail.flag_inputs, request.app.state.clock.today()),
         flags_label=FLAGS_LABEL,
         steps=steps,
@@ -1308,6 +1349,8 @@ def create_app(settings: Settings) -> FastAPI:
         levert: str = "",
         revisjon: str = "",
         rev: str = "",
+        lukket: str = "",
+        gjenapnet: str = "",
     ) -> HTMLResponse:
         detail = _read_detail(request, job_id)
         status = _detail_status(detail, opprettet, revisjon, rev)
@@ -1315,7 +1358,36 @@ def create_app(settings: Settings) -> FastAPI:
             status = JOB_UPDATED
         if levert == CREATED_FLAG and detail.flag_inputs["delivered_date"] is not None:
             status = DELIVERED_STATUS.format(job_id=detail.job_id)
+        closed = not is_open(
+            detail.flag_inputs["delivered_date"], detail.flag_inputs["closed_by_hand"]
+        )
+        if lukket == CREATED_FLAG and closed:
+            status = JOB_CLOSED_STATUS.format(job_id=detail.job_id)
+        if gjenapnet == CREATED_FLAG and not closed:
+            status = JOB_REOPENED_STATUS.format(job_id=detail.job_id)
         return _job_detail_page(request, detail, status)
+
+    def close_or_reopen(
+        request: Request, job_id: str, use_case, refused: str, message: str, flag: str
+    ) -> HTMLResponse | RedirectResponse:
+        try:
+            with request.app.state.sessions() as session:
+                use_case(session, job_id, request.app.state.clock, settings.user_name)
+        except AppError as error:
+            if error.code == UNKNOWN_JOB:
+                raise HTTPException(404) from None
+            if error.code != refused:
+                raise
+            return _job_detail_page(request, _read_detail(request, job_id), None, message)
+        return RedirectResponse(f"/jobber/{job_id}?{flag}={CREATED_FLAG}", status_code=303)
+
+    @app.post("/jobber/{job_id}/lukk", response_model=None)
+    def close(request: Request, job_id: str) -> HTMLResponse | RedirectResponse:
+        return close_or_reopen(request, job_id, close_job, JOB_CLOSED, NOT_CLOSED, "lukket")
+
+    @app.post("/jobber/{job_id}/gjenapne", response_model=None)
+    def reopen(request: Request, job_id: str) -> HTMLResponse | RedirectResponse:
+        return close_or_reopen(request, job_id, reopen_job, JOB_OPEN, NOT_REOPENED, "gjenapnet")
 
     @app.post("/jobber/{job_id}/levert", response_model=None)
     def deliver(

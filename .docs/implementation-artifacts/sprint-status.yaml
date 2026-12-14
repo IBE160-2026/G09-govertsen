@@ -92,7 +92,7 @@ development_status:
   epic-8-retrospective: optional
 
   epic-9: in-progress
-  9-1-close-and-reopen-a-job: backlog
+  9-1-close-and-reopen-a-job: in-progress
   9-2-create-and-rename-suppliers: done
   epic-9-retrospective: optional
 

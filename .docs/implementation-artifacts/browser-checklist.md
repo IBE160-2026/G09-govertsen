@@ -75,6 +75,10 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] *Rapport*: limit to an area and a room; *Skriv ut* (or Ctrl+P) shows no menu or buttons, and the tables fit the page.
 
+## Story 9.1: close and reopen
+
+- [ ] On a job: *Lukk jobb* (confirm), find it with *Vis lukkede jobber*, *Gjenåpne jobb*; check the history.
+
 ## Choices marked for your approval
 
 - Story 10.1: the report's figures are the three main figures and the six stages, not the action counts.
