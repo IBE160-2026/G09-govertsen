@@ -515,3 +515,5 @@ PACKAGE_NO_ROWS = "Ingen rader kan opprettes."
 PACKAGE_TEMPLATE_HINT = (
     "Fila må ha arket «Jobbpakke» med kolonnene Rom, Område, Tegningsnummer, Revisjon og Frist."
 )
+PACKAGE_FORMULA = "{label} inneholder en formel. Skriv inn verdien, eller lim den inn som verdi."
+PACKAGE_CELL_VALUE = "{reason} Fila har «{value}»."

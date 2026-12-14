@@ -54,6 +54,7 @@ def test_fr31_the_example_shows_creations_a_skipped_row_and_a_duplicate(client, 
     assert "3 jobber kan opprettes, 1 rad hoppes over." in html
     assert "Rad 4</strong>: Tegningsnummer" in html
     assert html.count("Tegningsnummeret finnes fra før i PTS.") == 1
+    assert "PTS." in html.split('<th scope="row">5</th>')[1].split("</tr>")[0]
     assert "Ingenting er opprettet ennå." in html
     assert settings.database_path.read_bytes() == before
 
@@ -73,7 +74,14 @@ def test_fr31_bad_date_formula_and_repeats(client):
     html = preview(client, data)
     assert rows_of(html) == ["2", "3", "7"]
     assert "Samme tegningsnummer står også på rad 2." in html
-    assert html.count("<strong>Rad ") == 3 and "Område" in html
+    assert html.count("<strong>Rad ") == 3
+    assert "Fila har «snart»." in html and "Rom inneholder en formel." in html
+    assert (
+        client.post(
+            "/jobbpakke", data={"leverandor": "9" * 5000}, files={"fil": ("p.xlsx", data)}
+        ).status_code
+        == 200
+    )
 
 
 @pytest.mark.parametrize(

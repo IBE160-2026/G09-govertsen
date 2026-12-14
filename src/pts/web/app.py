@@ -218,10 +218,12 @@ from pts.web.texts import (
     NOTHING_STORED,
     OF_TOTAL,
     OVERVIEW_TITLE,
+    PACKAGE_CELL_VALUE,
     PACKAGE_CHOOSE_SUPPLIER,
     PACKAGE_CREATE_TITLE,
     PACKAGE_EXISTS,
     PACKAGE_FILE_LABEL,
+    PACKAGE_FORMULA,
     PACKAGE_NO_ROWS,
     PACKAGE_NO_SUPPLIER,
     PACKAGE_NOTHING_YET,
@@ -1315,13 +1317,24 @@ def _package_page(
     )
 
 
+def _package_reason(row, key: str, code: str) -> str:
+    """Why a row is skipped; for a bad value it says what the cell held (NFR-6)."""
+    spec, cell = FIELDS_BY_KEY[key], row.raw[key]
+    if cell.kind is CellKind.FORMULA:
+        return PACKAGE_FORMULA.format(label=spec.label)
+    reason = field_error(code, spec)
+    if cell.kind is CellKind.EMPTY:
+        return reason
+    return PACKAGE_CELL_VALUE.format(reason=reason, value=show_cell(cell))
+
+
 def _shown_preview(preview: PackagePreview, file_name: str) -> dict:
     keys = ("room", "area", "drawing_number", "revision", "due_date")
     labels = [FIELDS_BY_KEY[key].label for key in keys]
     created, skipped = [], []
     for row in preview.rows:
         if row.job is None:
-            reasons = [field_error(code, FIELDS_BY_KEY[key]) for key, code in row.errors.items()]
+            reasons = [_package_reason(row, key, code) for key, code in row.errors.items()]
             skipped.append((row.row_number, " ".join(reasons)))
             continue
         job = row.job
@@ -1857,7 +1870,8 @@ def create_app(settings: Settings) -> FastAPI:
         return await run_in_threadpool(_preview, request, supplier, file_name, data)
 
     def _preview(request: Request, supplier: str, file_name: str, data: bytes) -> HTMLResponse:
-        supplier_id = int(supplier) if supplier.isascii() and supplier.isdigit() else 0
+        known = supplier.isascii() and supplier.isdigit() and len(supplier) <= 18
+        supplier_id = int(supplier) if known else 0
         try:
             with request.app.state.sessions() as session:
                 preview = preview_package(session, supplier_id, file_name, data)

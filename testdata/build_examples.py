@@ -53,6 +53,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.writer.excel import ExcelWriter
 
 from pts.domain.fields import EXPORT_ID_FIELD, FILE_FIELDS, FileColumn
+from pts.domain.file_checks import MAX_JOB_ROWS
 from pts.excel import texts
 from pts.excel.writer import set_cell
 from pts.services.seed import (
@@ -289,9 +290,18 @@ def save_fixed(workbook: Workbook, target: Path) -> None:
             copy.writestr(fixed, source.read(member))
 
 
+def keep_as_text(sheet) -> None:
+    """Every job row typed as text (dates as dates), so Excel keeps «0101» and «1-2»."""
+    for row in range(2, MAX_JOB_ROWS + 2):
+        for column in range(1, 6):
+            sheet.cell(row=row, column=column).number_format = "DD.MM.YYYY" if column == 5 else "@"
+
+
 def build_job_packages(folder: Path) -> None:
     """The job package template (PRD addendum A1.2) and the example package made from it."""
-    save_fixed(load_workbook(PACKAGE_SOURCE), folder / PACKAGE_TEMPLATE)
+    template = load_workbook(PACKAGE_SOURCE)
+    keep_as_text(template[texts.PACKAGE_SHEET])
+    save_fixed(template, folder / PACKAGE_TEMPLATE)
     package = load_workbook(PACKAGE_SOURCE)
     sheet = package[texts.PACKAGE_SHEET]
     sheet.delete_rows(2, sheet.max_row - 1)
@@ -299,7 +309,7 @@ def build_job_packages(folder: Path) -> None:
         for column, value in enumerate(values, start=1):
             cell = sheet.cell(row=row, column=column)
             cell.value = value
-            cell.number_format = "DD.MM.YYYY" if column == 5 else "@"
+    keep_as_text(sheet)
     save_fixed(package, folder / JOB_PACKAGE)
 
 

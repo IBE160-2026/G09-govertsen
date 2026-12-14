@@ -2,7 +2,7 @@
 title: 'Story 8.1: Preview a job package'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 context: []
 ---
@@ -30,6 +30,8 @@ Approved by Claude on the owner's behalf (her standing permission for the evenin
 - [x] Reader, rules, page, example files, tests
 
 ## Review Triage Log
+
+One reviewer, all fixed: the template kept leading zeros only in its first rows; a formula gave an unhelpful reason; no test guarded the two new files; a very long supplier value gave a server error.
 
 ## Verification
 
