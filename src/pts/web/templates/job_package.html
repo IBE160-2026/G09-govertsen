@@ -9,6 +9,10 @@
   {% endif %}
 </div>
 {% endif %}
+{% if created %}
+<p class="status" role="status" tabindex="-1" autofocus>{{ created }}</p>
+<p class="actions"><a class="button" href="/jobber">{{ see_jobs }}</a></p>
+{% endif %}
 <form class="card form section" method="post" action="/jobbpakke" enctype="multipart/form-data">
   <div class="field">
     <label for="field-supplier">{{ supplier_label }}</label>
@@ -45,6 +49,12 @@
   <p class="empty-text">{{ preview.no_rows }}</p>
   {% endif %}
 </section>
+{% if preview.created %}
+<form class="section" method="post" action="/jobbpakke/opprett">
+  <input type="hidden" name="data" value="{{ preview.confirmation }}">
+  <button class="button button-primary" type="submit">{{ preview.create_button }}</button>
+</form>
+{% endif %}
 {% if preview.skipped %}
 <section class="card section" aria-labelledby="skipped-title">
   <h2 id="skipped-title">{{ preview.skipped_title }}</h2>

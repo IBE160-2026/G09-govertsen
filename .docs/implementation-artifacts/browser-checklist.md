@@ -83,7 +83,13 @@ Stories merged without a browser check (owner's permission for the evening of 20
 
 - [ ] *Jobber* → *Importer jobbpakke*: choose a supplier and `testdata/job-package.xlsx`; three jobs, one skipped row, one duplicate warning. Also try a file made from the template in Excel.
 
+## Story 8.2: create from the preview
+
+- [ ] After the preview, press *Opprett*; check the jobs in *Jobber*; go back and press again (nothing more is created).
+
 ## Choices marked for your approval
+
+- Story 8.2: nothing is created if PTS has changed for those drawing numbers since the preview.
 
 - Story 8.1: drawing numbers are compared ignoring case.
 

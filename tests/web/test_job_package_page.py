@@ -1,6 +1,8 @@
 """Story 8.1: preview a job package (FR-31)."""
 
+import html as html_module
 import io
+import json
 import re
 from datetime import datetime
 from pathlib import Path
@@ -8,7 +10,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
 
+from pts.db.tables import Job
 from pts.services.seed import reset_database
 from pts.web.app import create_app
 
@@ -107,3 +112,65 @@ def test_fr31_supplier_and_file_are_required(client):
     assert "Velg en leverandør." in preview(client, data, supplier="99")
     assert client.post("/jobbpakke", data={"leverandor": "1"}).status_code == 200
     assert 'href="/jobbpakke"' in client.get("/jobber").text
+
+
+def confirmation(client, data=None) -> str:
+    data = data or (TESTDATA / "job-package.xlsx").read_bytes()
+    value = re.search(r'name="data" value="([^"]*)"', preview(client, data))[1]
+    return html_module.unescape(value)
+
+
+def job_numbers(settings) -> list[str]:
+    engine = create_engine(f"sqlite:///{settings.database_path}")
+    with Session(engine) as session:
+        numbers = list(session.scalars(select(Job.drawing_number).order_by(Job.job_id)))
+    engine.dispose()
+    return numbers
+
+
+def test_fr31_confirming_creates_all_rows_that_are_not_skipped(client, settings):
+    data = confirmation(client)
+    response = client.post("/jobbpakke/opprett", data={"data": data})
+    assert "3 jobber er opprettet. 1 rad ble hoppet over." in response.text
+    assert job_numbers(settings)[17:] == ["DEMO-5001", "DEMO-5002", "DEMO-1001"]
+    assert "DEMO-5002" in client.get("/jobber").text
+    # The same preview sent again creates nothing.
+    again = client.post("/jobbpakke/opprett", data={"data": data}).text
+    assert "PTS er endret siden forhåndsvisningen" in again
+    assert len(job_numbers(settings)) == 20
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: d.update(supplier=99),
+        lambda d: d["rows"][-1].__setitem__(0, ""),
+        lambda d: d["rows"][-1].__setitem__(4, "snart"),
+        lambda d: d["rows"][-1].pop(),
+        lambda d: d.update(rows=[]),
+        lambda d: d.update(rows=d["rows"] * 200),
+    ],
+    ids=["supplier", "empty-room", "bad-date", "short-row", "no-rows", "too-many"],
+)
+def test_fr31_all_or_nothing_when_the_carried_rows_are_wrong(client, settings, change):
+    data = json.loads(confirmation(client))
+    change(data)
+    html = client.post("/jobbpakke/opprett", data={"data": json.dumps(data)}).text
+    assert "Ingen jobber ble opprettet." in html
+    assert len(job_numbers(settings)) == 17
+
+
+@pytest.mark.parametrize("data", ["", "x", "[1]", '{"supplier": 1}', "[" * 100000])
+def test_fr31_anything_else_creates_nothing(client, settings, data):
+    assert (
+        "Ingen jobber ble opprettet." in client.post("/jobbpakke/opprett", data={"data": data}).text
+    )
+    assert len(job_numbers(settings)) == 17
+
+
+def test_fr31_the_largest_package_can_be_confirmed(client, settings):
+    rows = [["R" * 50, "Å" * 50, f"DEMO-{n:05}" + "Ø" * 40, "A", "18.12.2026"] for n in range(500)]
+    data = confirmation(client, package(rows))
+    html = client.post("/jobbpakke/opprett", data={"data": data}).text
+    assert "500 jobber er opprettet." in html
+    assert len(job_numbers(settings)) == 517

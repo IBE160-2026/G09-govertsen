@@ -58,8 +58,11 @@ from pts.services.imports import (
     reject_import,
 )
 from pts.services.job_packages import (
+    INVALID_PACKAGE,
+    PACKAGE_CHANGED,
     UNKNOWN_PACKAGE_SUPPLIER,
     PackagePreview,
+    create_package,
     preview_package,
 )
 from pts.services.jobs import (
@@ -219,18 +222,23 @@ from pts.web.texts import (
     OF_TOTAL,
     OVERVIEW_TITLE,
     PACKAGE_CELL_VALUE,
+    PACKAGE_CHANGED_MESSAGE,
     PACKAGE_CHOOSE_SUPPLIER,
+    PACKAGE_CREATE_BUTTON,
     PACKAGE_CREATE_TITLE,
+    PACKAGE_CREATED,
     PACKAGE_EXISTS,
     PACKAGE_FILE_LABEL,
     PACKAGE_FORMULA,
     PACKAGE_NO_ROWS,
     PACKAGE_NO_SUPPLIER,
+    PACKAGE_NOT_CREATED,
     PACKAGE_NOTHING_YET,
     PACKAGE_PREVIEW_BUTTON,
     PACKAGE_REJECTED,
     PACKAGE_REPEATED,
     PACKAGE_ROW,
+    PACKAGE_SEE_JOBS,
     PACKAGE_SKIPPED_TITLE,
     PACKAGE_SUMMARY,
     PACKAGE_SUPPLIER_LABEL,
@@ -1359,6 +1367,8 @@ def _shown_preview(preview: PackagePreview, file_name: str) -> dict:
         "row_label": PACKAGE_ROW,
         "skipped": skipped,
         "nothing_yet": PACKAGE_NOTHING_YET,
+        "confirmation": preview.confirmation,
+        "create_button": PACKAGE_CREATE_BUTTON.format(jobs=job_count(len(created))),
     }
 
 
@@ -1851,8 +1861,29 @@ def create_app(settings: Settings) -> FastAPI:
         return response
 
     @app.get("/jobbpakke")
-    def job_package_form(request: Request) -> HTMLResponse:
-        return _package_page(request)
+    def job_package_form(request: Request, opprettet: str = "", hoppet: str = "") -> HTMLResponse:
+        created = None
+        if all(n.isascii() and n.isdigit() and len(n) <= 4 for n in (opprettet, hoppet)):
+            created = PACKAGE_CREATED.format(
+                jobs=job_count(int(opprettet)), skipped=rows_text(int(hoppet))
+            )
+        return _package_page(request, created=created, see_jobs=PACKAGE_SEE_JOBS)
+
+    @app.post("/jobbpakke/opprett", response_model=None)
+    def job_package_create(request: Request, data: Text = "") -> HTMLResponse | RedirectResponse:
+        try:
+            with request.app.state.sessions() as session:
+                created, skipped = create_package(session, data, settings.user_name)
+        except AppError as error:
+            messages = {
+                INVALID_PACKAGE: PACKAGE_NOT_CREATED,
+                UNKNOWN_PACKAGE_SUPPLIER: PACKAGE_NOT_CREATED,
+                PACKAGE_CHANGED: PACKAGE_CHANGED_MESSAGE,
+            }
+            if error.code not in messages:
+                raise
+            return _package_page(request, alert=messages[error.code])
+        return RedirectResponse(f"/jobbpakke?opprettet={created}&hoppet={skipped}", status_code=303)
 
     @app.post("/jobbpakke")
     async def job_package_preview(request: Request) -> HTMLResponse:
