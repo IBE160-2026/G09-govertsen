@@ -49,7 +49,7 @@ Alle data i repoet er fiktive (f.eks. «Leverandør Alfa» og DEMO-…). Reelle 
 
 ### 2.3 Teknologi og verktøy
 
-- **Frontend:** server-renderte HTML-sider med Jinja2-maler og egen CSS. Ingen JavaScript.
+- **Frontend:** server-renderte HTML-sider med Jinja2-maler og egen CSS, og litt JavaScript (blant annet til bekreftelsesdialoger og import).
 - **Backend:** Python 3.12 med FastAPI og Uvicorn.
 - **Database:** SQLite gjennom SQLAlchemy 2.1, lokal fil.
 - **Excel:** openpyxl for å lage leverandørfiler, defusedxml for trygg lesing.
@@ -85,7 +85,7 @@ Hver story bygges med `bmad-build` i fem steg:
 4. **Vurdering av funnene.** Hvert funn sjekkes mot koden og får en vurdering: rett nå, utsett til en senere story, eller avvis med begrunnelse. Alt står i spec-ens *Review Triage Log*.
 5. **Sjekk og merge.** Jeg tester storyen i nettleseren og sier «merge».
 
-Denne framgangsmåten ble brukt for de første 14 storiene. Mot slutten lot jeg Claude arbeide mest mulig på egen hånd uten å spørre meg underveis, med én gjennomgangsagent per story og merge før min sjekk i nettleseren. Jeg testet appen etterpå.
+Denne framgangsmåten ble brukt for de første 14 storiene. Mot slutten lot jeg Claude arbeide mest mulig på egen hånd, uten å spørre meg underveis og uten at jeg fulgte med på hver linje, med én gjennomgangsagent per story og merge før min sjekk i nettleseren. Jeg testet appen etterpå.
 
 Alle 36 stories i 10 epics er bygget og testet, dekket av 1297 tester. Rapporten fokuserer på den underliggende logikken framfor en fullstendig gjennomgang av hver story.
 

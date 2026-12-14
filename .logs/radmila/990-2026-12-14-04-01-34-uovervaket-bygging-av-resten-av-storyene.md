@@ -1,9 +1,9 @@
-# Uovervåket bygging av resten av storyene
+# Selvstendig bygging av resten av storyene
 
 ## 2026-12-14 kl. 04:01 — Radmila
 
 ### Oppgave
-Radmila ga 2026-12-13 om kvelden tillatelse til å bygge videre uten henne: først alle Core-stories, så utvidelsene, og pushe underveis så hun kan følge med i GitHub.
+Radmila ga 2026-12-13 om kvelden tillatelse til å bygge videre på egen hånd uten å spørre underveis (hun var ved maskinen, men fulgte ikke med på hver linje): først alle Core-stories, så utvidelsene, og pushe underveis så hun kan følge med i GitHub.
 
 ### Plan
 - Én branch, spec, tester, PR og merge per story; én gjennomgangsagent per story i stedet for tre.
