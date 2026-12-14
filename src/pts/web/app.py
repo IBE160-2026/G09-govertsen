@@ -57,6 +57,11 @@ from pts.services.imports import (
     receive_upload,
     reject_import,
 )
+from pts.services.job_packages import (
+    UNKNOWN_PACKAGE_SUPPLIER,
+    PackagePreview,
+    preview_package,
+)
 from pts.services.jobs import (
     INVALID_DELIVERY,
     INVALID_JOB,
@@ -213,6 +218,25 @@ from pts.web.texts import (
     NOTHING_STORED,
     OF_TOTAL,
     OVERVIEW_TITLE,
+    PACKAGE_CELL_VALUE,
+    PACKAGE_CHOOSE_SUPPLIER,
+    PACKAGE_CREATE_TITLE,
+    PACKAGE_EXISTS,
+    PACKAGE_FILE_LABEL,
+    PACKAGE_FORMULA,
+    PACKAGE_NO_ROWS,
+    PACKAGE_NO_SUPPLIER,
+    PACKAGE_NOTHING_YET,
+    PACKAGE_PREVIEW_BUTTON,
+    PACKAGE_REJECTED,
+    PACKAGE_REPEATED,
+    PACKAGE_ROW,
+    PACKAGE_SKIPPED_TITLE,
+    PACKAGE_SUMMARY,
+    PACKAGE_SUPPLIER_LABEL,
+    PACKAGE_TEMPLATE_HINT,
+    PACKAGE_TITLE,
+    PACKAGE_WARNING_COLUMN,
     PENDING_CARD,
     PENDING_IMPORTS_TITLE,
     PRINT_REPORT,
@@ -574,6 +598,7 @@ def _jobs_page(
         title="Jobber",
         jobs_js_version=JOBS_JS_VERSION,
         new_job=NEW_JOB,
+        job_package=PACKAGE_TITLE,
         filters=filters,
         all_choices=ALL_CHOICES,
         apply_filter=APPLY_FILTER,
@@ -1260,6 +1285,83 @@ def _uploaded_name(file: StarletteUploadFile | None) -> str:
     return PureWindowsPath(file.filename).name  # also strips «/» folders
 
 
+def _package_page(
+    request: Request,
+    supplier: str = "",
+    alert: str | None = None,
+    problems: list[str] | None = None,
+    preview: PackagePreview | None = None,
+    file_name: str = "",
+    **extra,
+) -> HTMLResponse:
+    """Importer jobbpakke: the form, and the preview of an uploaded file."""
+    with request.app.state.sessions() as session:
+        suppliers = list_suppliers(session)
+    return render(
+        request,
+        "job_package.html",
+        nav_path="/jobber",
+        title=PACKAGE_TITLE,
+        alert=alert,
+        problems=problems or [],
+        nothing_stored=NOTHING_STORED,
+        suppliers=suppliers,
+        chosen=supplier,
+        supplier_label=PACKAGE_SUPPLIER_LABEL,
+        choose_supplier=PACKAGE_CHOOSE_SUPPLIER,
+        file_label=PACKAGE_FILE_LABEL,
+        template_hint=PACKAGE_TEMPLATE_HINT,
+        preview_button=PACKAGE_PREVIEW_BUTTON,
+        preview=_shown_preview(preview, file_name) if preview else None,
+        **extra,
+    )
+
+
+def _package_reason(row, key: str, code: str) -> str:
+    """Why a row is skipped; for a bad value it says what the cell held (NFR-6)."""
+    spec, cell = FIELDS_BY_KEY[key], row.raw[key]
+    if cell.kind is CellKind.FORMULA:
+        return PACKAGE_FORMULA.format(label=spec.label)
+    reason = field_error(code, spec)
+    if cell.kind is CellKind.EMPTY:
+        return reason
+    return PACKAGE_CELL_VALUE.format(reason=reason, value=show_cell(cell))
+
+
+def _shown_preview(preview: PackagePreview, file_name: str) -> dict:
+    keys = ("room", "area", "drawing_number", "revision", "due_date")
+    labels = [FIELDS_BY_KEY[key].label for key in keys]
+    created, skipped = [], []
+    for row in preview.rows:
+        if row.job is None:
+            reasons = [_package_reason(row, key, code) for key, code in row.errors.items()]
+            skipped.append((row.row_number, " ".join(reasons)))
+            continue
+        job = row.job
+        notes = [PACKAGE_EXISTS] if row.existing else []
+        if row.earlier_rows:
+            notes.append(PACKAGE_REPEATED.format(rows=and_list([str(n) for n in row.earlier_rows])))
+        values = (job.room, job.area, job.drawing_number, job.revision, job.due_date)
+        cells = [show_value(key, value) for key, value in zip(keys, values, strict=True)]
+        created.append((row.row_number, cells, " ".join(notes)))
+    return {
+        "summary": PACKAGE_SUMMARY.format(
+            file_name=file_name,
+            supplier=preview.supplier_name,
+            jobs=job_count(len(created)),
+            skipped=rows_text(len(skipped)),
+        ),
+        "create_title": PACKAGE_CREATE_TITLE,
+        "columns": [PACKAGE_ROW, *labels, PACKAGE_WARNING_COLUMN],
+        "created": created,
+        "no_rows": PACKAGE_NO_ROWS,
+        "skipped_title": PACKAGE_SKIPPED_TITLE,
+        "row_label": PACKAGE_ROW,
+        "skipped": skipped,
+        "nothing_yet": PACKAGE_NOTHING_YET,
+    }
+
+
 def _placeholder(title: str):
     def page(request: Request) -> HTMLResponse:
         return render(request, "placeholder.html", title=title)
@@ -1747,6 +1849,44 @@ def create_app(settings: Settings) -> FastAPI:
         for name, value in ((THEME_COOKIE, theme), (SIZE_COOKIE, size)):
             response.set_cookie(name, value, max_age=COOKIE_AGE, httponly=True, samesite="lax")
         return response
+
+    @app.get("/jobbpakke")
+    def job_package_form(request: Request) -> HTMLResponse:
+        return _package_page(request)
+
+    @app.post("/jobbpakke")
+    async def job_package_preview(request: Request) -> HTMLResponse:
+        # F1 before parsing: a body over the cap is refused before it is received.
+        too_big = file_problem(FileProblem(F1, TOO_BIG, {"limit_mb": MAX_FILE_MB}))
+        if _content_length(request) > MAX_FILE_BYTES + MULTIPART_MARGIN:
+            return _package_page(request, alert=FILE_REJECTED_UNNAMED, problems=[too_big])
+        async with request.form() as form:
+            fil = form.get("fil")
+            supplier = str(form.get("leverandor", ""))
+            file_name = _uploaded_name(fil if isinstance(fil, StarletteUploadFile) else None)
+            if not file_name:
+                return _package_page(request, supplier, alert=NO_FILE_MESSAGE)
+            data = await fil.read(MAX_FILE_BYTES + 1)
+        return await run_in_threadpool(_preview, request, supplier, file_name, data)
+
+    def _preview(request: Request, supplier: str, file_name: str, data: bytes) -> HTMLResponse:
+        known = supplier.isascii() and supplier.isdigit() and len(supplier) <= 18
+        supplier_id = int(supplier) if known else 0
+        try:
+            with request.app.state.sessions() as session:
+                preview = preview_package(session, supplier_id, file_name, data)
+        except FileRejected as rejection:
+            return _package_page(
+                request,
+                supplier,
+                alert=PACKAGE_REJECTED.format(file_name=file_name),
+                problems=[file_problem(problem) for problem in rejection.problems],
+            )
+        except AppError as error:
+            if error.code != UNKNOWN_PACKAGE_SUPPLIER:
+                raise
+            return _package_page(request, alert=PACKAGE_NO_SUPPLIER)
+        return _package_page(request, supplier, preview=preview, file_name=file_name)
 
     @app.get("/leverandorer")
     def suppliers(request: Request, opprettet: str = "", endret: str = "") -> HTMLResponse:

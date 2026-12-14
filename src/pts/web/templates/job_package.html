@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+{% if alert or problems %}
+<div class="alert" role="alert" tabindex="-1" autofocus>
+  {% if alert %}<p>{{ alert }}</p>{% endif %}
+  {% if problems %}
+  <ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+  <p>{{ nothing_stored }}</p>
+  {% endif %}
+</div>
+{% endif %}
+<form class="card form section" method="post" action="/jobbpakke" enctype="multipart/form-data">
+  <div class="field">
+    <label for="field-supplier">{{ supplier_label }}</label>
+    <select id="field-supplier" name="leverandor">
+      <option value="">{{ choose_supplier }}</option>
+      {% for supplier in suppliers %}
+      <option value="{{ supplier.id }}"{% if supplier.id|string == chosen %} selected{% endif %}>{{ supplier.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="field-file">{{ file_label }}</label>
+    <span class="hint" id="file-hint">{{ template_hint }}</span>
+    <input id="field-file" name="fil" type="file" accept=".xlsx" aria-describedby="file-hint">
+  </div>
+  <div class="form-actions">
+    <button class="button{% if not preview %} button-primary{% endif %}" type="submit">{{ preview_button }}</button>
+  </div>
+</form>
+{% if preview %}
+<p class="status" role="status" tabindex="-1" autofocus>{{ preview.summary }} {{ preview.nothing_yet }}</p>
+<section class="card section table-scroll" aria-labelledby="create-title">
+  <h2 id="create-title">{{ preview.create_title }}</h2>
+  {% if preview.created %}
+  <table class="table">
+    <thead><tr>{% for column in preview.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for number, cells, note in preview.created %}
+      <tr><th scope="row">{{ number }}</th>{% for cell in cells %}<td>{{ cell }}</td>{% endfor %}<td>{% if note %}<span class="rule-tag warning-tag">!</span> {{ note }}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty-text">{{ preview.no_rows }}</p>
+  {% endif %}
+</section>
+{% if preview.skipped %}
+<section class="card section" aria-labelledby="skipped-title">
+  <h2 id="skipped-title">{{ preview.skipped_title }}</h2>
+  <ul class="rejected-rows">
+    {% for number, reason in preview.skipped %}
+    <li><strong>{{ preview.row_label }} {{ number }}</strong>: {{ reason }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

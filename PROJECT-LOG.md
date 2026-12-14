@@ -408,9 +408,15 @@ Brief v1 and v2 were written with Claude Code before BMAD was installed. v1 was 
 - **Reviewed** by one agent: it reproduced a race where a delivery overwrote a close; fixed.
 - All tests pass, and Ruff reports nothing.
 
+## 41. Build: Story 8.1 — job package preview (Extension)
+
+- **Built:** *Importer jobbpakke* with a preview: jobs to be created, skipped rows with reasons, and drawing numbers that already exist. Nothing is stored.
+- **Reviewed** by one agent: the template lost leading zeros below row 7; fixed with three smaller findings.
+- All tests pass, and Ruff reports nothing.
+
 ## Open now
 
 - Ask the study programme leader whether `architecture/technology.md` (which describes another system) is a requirement.
 - Course criteria and deadline for the next delivery are not known.
 - Reflection report: template uploaded by the project owner; draft started in `.docs/reflection/refleksjonsrapport.md`, to be completed at the end.
-- Next: Epic 8, import a job package.
+- Next: Story 8.2, create the jobs from the preview.

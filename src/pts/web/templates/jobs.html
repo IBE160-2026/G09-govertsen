@@ -3,7 +3,7 @@
 <script src="/static/jobs.js?v={{ jobs_js_version }}" defer></script>
 {% endblock %}
 {% block content %}
-<p class="actions"><a class="button button-primary" href="/jobber/ny">{{ new_job }}</a></p>
+<p class="actions"><a class="button button-primary" href="/jobber/ny">{{ new_job }}</a> <a class="button" href="/jobbpakke">{{ job_package }}</a></p>
 {% if has_jobs %}
 <form class="card section job-filters" method="get" action="/jobber">
   <div class="field">

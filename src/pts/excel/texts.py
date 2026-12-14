@@ -125,3 +125,14 @@ def instructions(
             False,
         ),
     ]
+
+
+# The job package (FR-31): its sheet and the headers of its columns, by registry key.
+PACKAGE_SHEET = "Jobbpakke"
+PACKAGE_COLUMNS = {
+    "room": "Rom",
+    "area": "Område",
+    "drawing_number": "Tegningsnummer",
+    "revision": "Revisjon",
+    "due_date": "Frist",
+}

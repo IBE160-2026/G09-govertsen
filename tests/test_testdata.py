@@ -13,6 +13,7 @@ from sqlalchemy import select
 from pts.clock import Clock
 from pts.db.tables import Export, ExportRow
 from pts.domain.fields import FILE_FIELDS, STAGE_KEYS, canonical_from_text
+from pts.excel.package_reader import read_job_package
 from pts.excel.supplier_file import cell_value
 from pts.services.imports import get_change_view, receive_upload
 from pts.services.seed import (
@@ -388,3 +389,15 @@ def test_fr27a_example_gives_its_result_per_row(seeded, settings, name):
     assert [job.job_id for job in view.changed] == changed
     assert list(view.unchanged) == unchanged
     assert [(item.job_id, item.result.rule) for item in view.warnings] == WARNINGS.get(name, [])
+
+
+@pytest.mark.parametrize("name", ["job-package.xlsx", "job-package-template.xlsx"])
+def test_fr31_job_package_files_are_rebuilt_alike_and_keep_text_cells(tmp_path, name):
+    build_examples.build_job_packages(tmp_path)
+    assert cells(tmp_path / name) == cells(TESTDATA / name)
+    assert members(tmp_path / name) == members(TESTDATA / name)
+    content = read_job_package(name, (TESTDATA / name).read_bytes())
+    assert content and all(hasattr(row, "row_number") for row in content)
+    sheet = load_workbook(TESTDATA / name)["Jobbpakke"]
+    for row in (2, 8, 501):
+        assert [sheet.cell(row=row, column=c).number_format for c in (1, 3, 4)] == ["@"] * 3
