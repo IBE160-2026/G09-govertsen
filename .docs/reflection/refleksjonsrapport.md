@@ -113,16 +113,15 @@ Alle 36 stories i 10 epics er bygget og testet, dekket av 1297 tester. Rapporten
 - *Problem:* Pensum var omfattende, og det var utfordrende å vurdere hva som faktisk var relevant for prosjektet mitt, samt unngå å overkomplisere løsningen med unødvendige elementer.
 - *Løsning:* Jeg brukte Claude som sparringspartner for arkitekturvalg, funksjonalitet og stegvise prosesser. I tillegg brukte jeg ChatGPT til å avklare faglige begreper og forstå når de ulike metodene bør anvendes.
 - *KI sin rolle:* Rådgivende sparringspartner for å prioritere og tilpasse pensumteorien til mitt konkrete case.
-- 
+  
 ### 3.2 Samarbeidsutfordringer
 
 Prosjektet har ett gruppemedlem, så de vanlige samarbeidsutfordringene mellom personer har ikke vært der. Samarbeidet har vært mellom meg og KI-agentene, og det har hatt egne utfordringer:
 
-- **Hvem bestemmer?** KI kan ta mange små valg selv. Vi landet på at KI tar valg som kan utledes fra PRD-en, og spør om alt annet, ett spørsmål om gangen.
+- **Hvem bestemmer?** KI kan ta mange små valg selv. Vi landet på at KI tar valg som kan utledes fra PRD-en, og spør om alt annet, ett spørsmål om gangen. Det er lett å skrive at jeg som produkteier har det siste ordet. Hvor mye er det ordet verdt hvis jeg får 22 ferdige oppgaver å ta stilling til på en gang? Jeg fikk stor framdrift, men det ble vanskeligere å huske hvilke små valg som var gjort underveis. S
 - **Hvem merger?** Først var regelen at bare jeg merger. Jeg visste ikke hvordan man merger på GitHub, og ba Claude gjøre det. Da Claude prøvde å endre regelen i `AGENTS.md`, ble endringen stoppet av en sikkerhetssjekk i Claude Code, fordi en agent ikke skal svekke en regel eieren har satt. Jeg tok beslutningen eksplisitt, og regelen ble: «Merge bare når eieren har sjekket storyen og sier merge.» Kontrollen ligger i godkjenningen, ikke i hvem som trykker på knappen.
 - **Å holde oversikt.** Med mange agenter og mye tekst er det lett å miste tråden mellom økter. Sesjonsloggene, `issues.md` og prosjektloggen løste dette.
-
-Jeg har god erfaring med gruppearbeid fra tidligere studier, og som yrkesaktiv har jeg stor forståelse for verdien av samarbeid. Likevel valgte jeg å gjennomføre oppgaven individuelt på grunn av begrenset tid og en krevende timeplan som var vanskelig å samkjøre med en gruppe. I tillegg ønsket jeg å utfordre meg selv til å mestre KI-assistert koding på egen hånd, som en nyttig erfaring for fremtidige prosjekter.
+- Jeg har god erfaring med gruppearbeid fra tidligere studier, og som yrkesaktiv har jeg stor forståelse for verdien av samarbeid. Likevel valgte jeg å gjennomføre oppgaven individuelt på grunn av begrenset tid og en krevende timeplan som var vanskelig å samkjøre med en gruppe. I tillegg ønsket jeg å utfordre meg selv til å mestre KI-assistert koding på egen hånd, som en nyttig erfaring for fremtidige prosjekter.
 
 ### 3.3 KI-spesifikke utfordringer
 
@@ -162,54 +161,46 @@ Jeg har god erfaring med gruppearbeid fra tidligere studier, og som yrkesaktiv h
 - KI-assistert koding åpner dører, selv for folk som meg som egentlig ikke ønsker å sitte foran en skjerm hele dagen. Min styrke ligger i å definere produktet og hva systemet skal gjøre, snarere enn å skrive selve koden. KI-verktøy gir meg likevel muligheten til å realisere løsningene jeg faktisk trenger.
 - Blir jeg en fullblods programmerer av dette? Neppe – til det er jeg altfor glad i den analoge og fysiske verdenen. Men teknologien gir meg en gyllen middelvei der jeg i jobbsammenheng kan bygge skreddersydde verktøy der standardprogrammer kommer til kort. Med de store informasjonsmengdene jeg håndterer i rollen som document manager, ser jeg et enormt potensial i å ta i bruk KI til å løse konkrete oppgaver.
 - Videre syns jeg at mengden av tekst og kode er stor, og det er en risiko for å godkjenne ting som ikke er forstått. Sjekken i nettleseren og «Hva du skal sjekke» i hver pull request var tiltak mot dette.
+- En viktig lærdom fra selve rapportskrivingen er hvor lett det er å gå seg vill i kontinuerlige forbedringer. Når man mater tekst frem og tilbake mellom ulike språkmodeller og vurderer forslag etter forslag, risikerer man fort å miste både fokus og det man opprinnelig ønsket å formidle. Jakten på det perfekte er en reell fallgruve i møte med KI. På et tidspunkt må man tørre å sette strek, beholde sin egen stemme og si at godt nok er godt nok.
 
 **Kreativitet og problemløsning:**
 - Jeg valgte å utvikle en applikasjon basert på et reelt behov fra arbeidshverdagen. Fra start hadde jeg en klar visjon om hva løsningen skulle gjøre, hvordan den burde se ut, og hvilke oppgaver den skulle løse. Samtidig vet jeg av erfaring at krav og funksjonalitet sjelden er statiske; de utvikler og endrer seg underveis i prosessen, og det må det være rom for.
-
-I den kreative prosessen opplever jeg KI litt som en personlig designer: en partner som lytter til innspillene mine og omsetter ideene til praksis, bare langt raskere og helt uten fordyrende mellomledd. I tillegg kan jeg justere kursen fortløpende, helt uten at samarbeidspartneren blir sliten eller frustrert over stadige endringer.
+- I den kreative prosessen opplever jeg KI litt som en personlig designer: en partner som lytter til innspillene mine og omsetter ideene til praksis, bare langt raskere og helt uten fordyrende mellomledd. I tillegg kan jeg justere kursen fortløpende, helt uten at samarbeidspartneren blir sliten eller frustrert over stadige endringer.
 
 ### 4.3 Sammenligning: Med og uten KI
 
-Jeg valgte dette emnet fremfor et tradisjonelt programmeringsfag fordi interessen min ikke ligger i manuell koding. Jeg sitter allerede over 40 timer i uken foran en PC i full jobb, og tanken på å bruke kveldene på ren syntaks var lite fristende. Samtidig har jeg i jobbsammenheng fått et økende systemansvar for bedriftens dokumenthåndteringssystemer – helt opp på administratornivå, og til dels med berøring av kode.
-
-Jeg motiveres av reelle, praktiske utfordringer fra arbeidslivet, men finner lite glede i å kode fiktive øvingsoppgaver eller spill. Tradisjonell programmering ville derfor ha vært en for høy terskel, og jeg hadde ikke fullført slikt kurs. KI-assistert koding ga meg derimot muligheten til å spille på mine fremste styrker: språk, presise beskrivelser og tydelig kommunikasjon. Ved at jeg spesifiserer behovene og Claude står for kodingen, bygger teknologien en uvurderlig bro mellom min forretningsmessige forståelse og den tekniske realiseringen.
+- Jeg valgte dette emnet fremfor et tradisjonelt programmeringsfag fordi interessen min ikke ligger i manuell koding. Jeg sitter allerede over 40 timer i uken foran en PC i full jobb, og tanken på å bruke kveldene på ren syntaks var lite fristende. Samtidig har jeg i jobbsammenheng fått et økende systemansvar for bedriftens dokumenthåndteringssystemer – helt opp på administratornivå, og til dels med berøring av kode.
+- Jeg motiveres av reelle, praktiske utfordringer fra arbeidslivet, men finner lite glede i å kode fiktive øvingsoppgaver eller spill. Tradisjonell programmering ville derfor ha vært en for høy terskel, og jeg hadde ikke fullført slikt kurs. KI-assistert koding ga meg derimot muligheten til å spille på mine fremste styrker: språk, presise beskrivelser og tydelig kommunikasjon. Ved at jeg spesifiserer behovene og Claude står for kodingen, bygger teknologien en uvurderlig bro mellom min forretningsmessige forståelse og den tekniske realiseringen.
 
 ### 4.4 Samlet vurdering
-Som nevnt tidligere, ville det i min livssituasjon rett og slett ikke vært mulig å gjennomføre studiet uten KI. Denne koblingen mellom fagkunnskap og teknologi har vært uunnværlig. Jeg har blitt langt flinkere til å formulere og spisse problemstillinger, og har fått lett tilgjengelige verktøy for å løse praktiske utfordringer.
-
-Samtidig var prosessen mer krevende enn jeg hadde sett for meg; det handler overhodet ikke om å 'bare be KI om noe, så fikser den resten'. Rammene og arbeidsmetodikken var strengt definert av faglærer, noe som tvang meg til å lære alt fra token-økonomisering og systemarkitektur til praktisk bruk av agenter. Hvorvidt jeg vil ta i bruk hele dette apparatet i fremtiden, gjenstår å se. Men jeg har i det minste fått verktøyene inn i verktøykassen, og det gir meg en gyllen middelvei jeg kan velge å bygge videre på når behovet melder seg.
+- Som nevnt tidligere, ville det i min livssituasjon rett og slett ikke vært mulig å gjennomføre studiet uten KI. Denne koblingen mellom fagkunnskap og teknologi har vært uunnværlig. Jeg har blitt langt flinkere til å formulere og spisse problemstillinger, og har fått lett tilgjengelige verktøy for å løse praktiske utfordringer.
+- Samtidig var prosessen mer krevende enn jeg hadde sett for meg; det handler overhodet ikke om å 'bare be KI om noe, så fikser den resten'. Rammene og arbeidsmetodikken var strengt definert av faglærer, noe som tvang meg til å lære alt fra token-økonomisering og systemarkitektur til praktisk bruk av agenter. Hvorvidt jeg vil ta i bruk hele dette apparatet i fremtiden, gjenstår å se. Men jeg har i det minste fått verktøyene inn i verktøykassen, og det gir meg en gyllen middelvei jeg kan velge å bygge videre på når behovet melder seg.
 
 
 ## 5. Etiske implikasjoner
 
 ### 5.1 Ansvar og eierskap
-
-Jeg er ansvarlig for koden, selv om KI har skrevet den. Derfor har jeg kontrollert resultatet i nettleseren, for de første storiene før merge og for resten etterpå. Kvaliteten sikres med tester, uavhengig gjennomgang og arkitekturregler. 
-
-Når det gjelder etikk, opphav og KI-generert kode, ser jeg først og fremst på teknologien som et verktøy – det avgjørende er hvordan vi velger å bruke det. Dersom denne oppgaven var løst i et team, måtte jeg uansett ha stolt på andres arbeid og verifisert det mot kravene. For min del spiller det derfor liten rolle om koden er skrevet av et menneske eller generert av en algoritme, så lenge sluttresultatet møter mine spesifikasjoner og fungerer som tiltenkt.
-
-Tidsmessig leverer KI på et nivå som rett og slett ikke er mulig for et menneske å matche alene. Samtidig gir det fantastiske kreative muligheter: Mine ideer kombineres med forslag fra modellen, og sammen former vi produktet jeg ønsker meg. I stedet for å henge meg opp i feil og mangler, lar jeg meg heller fascinere av hvor raskt og overbevisende teknologien faktisk leverer. Den fungerer som en sparringspartner med en tilnærmet uendelig portefølje av ideer – så hvorfor ikke dra nytte av det?
+- Jeg er ansvarlig for koden, selv om KI har skrevet den. Derfor har jeg kontrollert resultatet i nettleseren, for de første storiene før merge og for resten etterpå. Kvaliteten sikres med tester, uavhengig gjennomgang og arkitekturregler. 
+- Når det gjelder etikk, opphav og KI-generert kode, ser jeg først og fremst på teknologien som et verktøy – det avgjørende er hvordan vi velger å bruke det. Dersom denne oppgaven var løst i et team, måtte jeg uansett ha stolt på andres arbeid og verifisert det mot kravene. For min del spiller det derfor liten rolle om koden er skrevet av et menneske eller generert av en algoritme, så lenge sluttresultatet møter mine spesifikasjoner og fungerer som tiltenkt.
+- Tidsmessig leverer KI på et nivå som rett og slett ikke er mulig for et menneske å matche alene. Samtidig gir det fantastiske kreative muligheter: Mine ideer kombineres med forslag fra modellen, og sammen former vi produktet jeg ønsker meg. I stedet for å henge meg opp i feil og mangler, lar jeg meg heller fascinere av hvor raskt og overbevisende teknologien faktisk leverer. Den fungerer som en sparringspartner med en tilnærmet uendelig portefølje av ideer – så hvorfor ikke dra nytte av det?
 
 ### 5.2 Transparens
+- KI-bruken er dokumentert åpent: `PROJECT-LOG.md` har et eget kapittel om hvordan KI ble brukt, hver KI-assistert commit sier hvilken modell som var med, og sesjonsloggene viser hva som ble spurt og bestemt. 
+- Hvis jeg bare hadde levert programmet og sagt at jeg hadde laget det alene, ville det gitt et ganske misvisende bilde av hva jeg kan gjøre uten hjelp. På den andre siden sier «Claude skrev koden» veldig lite om hvem som oppdaget at vi holdt på å bygge feil løsning.
+- Prosjektloggen, sesjonsloggene og Git-historikken viser hvordan arbeidet foregikk. Det er også viktig å være åpen om at kontrollen endret seg underveis. Den som skal sjekke løsningen, bør vite hvilke funksjoner jeg selv har prøvd, hvilke som er kontrollert automatisk, og hvor det fortsatt er usikkerhet. 
 
-KI-bruken er dokumentert åpent: `PROJECT-LOG.md` har et eget kapittel om hvordan KI ble brukt, hver KI-assistert commit sier hvilken modell som var med, og sesjonsloggene viser hva som ble spurt og bestemt. 
 
 ### 5.3 Påvirkning på læring og kompetanse
-
-For min del var KI selve grunnsteinen for å kunne gjennomføre kurset; uten dette verktøyet hadde det rett og slett ikke vært mulig å ta dette studiet ved siden av full jobb og uten superinteresse for koding. Jeg opplever derfor ikke at KI gjør meg til en svakere koder – tvert imot har det muliggjort at jeg kan fungere som en koder i utgangspunktet.
-
-Gevinsten i tidsbruk og fremdrift var enorm, men krevde samtidig aktiv læring: For å unngå blind tillit til Claude måtte jeg tvinge meg selv til å forstå arkitekturen, stille oppfølgingsspørsmål og bygge et solid sikkerhetsnett med over 1200 automatiserte tester. Balansen ligger i å bruke KI som en læremester og sparringspartner, ikke en passiv snarvei.
+- For min del var KI selve grunnsteinen for å kunne gjennomføre kurset; uten dette verktøyet hadde det rett og slett ikke vært mulig å ta dette studiet ved siden av full jobb og uten superinteresse for koding. Jeg opplever derfor ikke at KI gjør meg til en svakere koder – tvert imot har det muliggjort at jeg kan fungere som en koder i utgangspunktet.
+- Gevinsten i tidsbruk og fremdrift var enorm, men krevde samtidig aktiv læring: For å unngå blind tillit til Claude måtte jeg tvinge meg selv til å forstå arkitekturen, stille oppfølgingsspørsmål og bygge et solid sikkerhetsnett med over 1200 automatiserte tester. Balansen ligger i å bruke KI som en læremester og sparringspartner, ikke en passiv snarvei.
 
 ### 5.4 Arbeidsmarkedet
-I mange år har jeg kjempet for, og forklarer stadig til bedrifter, at vellykket implementering av systemer (enten det er dokumenthåndtering, ERP eller PDM) først og fremst handler om arbeidsprosesser, rutiner og menneskene som skal bruke dem, ikke om IT i seg selv.
-
-Det hjelper lite å kjenne systemene teknisk dersom man ikke forstår hvilke reelle problemer de skal løse, og ingen applikasjon er god hvis den ikke er enkel og intuitiv i praktisk bruk.
-
-Min fremste styrke har alltid vært nettopp dette: å forstå de faktiske utfordringene i driften og finne løsninger som fungerer i hverdagen. Med KI på plass har jeg fått det verktøyet jeg alltid har manglet og som blir stadig viktigere på arbeidsmarkedet generelt:
-
-Jeg kan nå underbygge prosesskunnskapen min med direkte teknisk gjennomføringskraft. I stedet for å vente på IT-avdelinger eller kjempe mot begrensninger i tungrodde standardsystemer, kan jeg selv prototype og bygge skreddersydde mikroløsninger (som PTS) som treffer brukernes behov nøyaktig.
-Fokus på praktisk verdiskaping: Jeg har ingen ambisjon om å bli en tradisjonell koder. Jeg vil være i den operative hverdagen, men med KI som min tekniske forsterker kan jeg løfte virksomhetens prosesser fra idé til fungerende programvare på en brøkdel av tiden.
-I en KI-drevet fremtid er det ikke nødvendigvis de som skriver mest kode som skaper mest verdi, men de som forstår arbeidsflyten, menneskene og prosessene godt nok til å be KI-en løse de riktige problemene.
+- I mange år har jeg forsøkt å forklare bedrifter hvor mye arbeidsprosesser, rutiner og menneskene som bruker systemene, betyr når vi innfører dokumenthåndtering, ERP eller PDM.
+- Det hjelper lite å kjenne systemene teknisk dersom man ikke forstår hvilke reelle problemer de skal løse, og ingen applikasjon er god hvis den ikke er enkel og intuitiv i praktisk bruk.
+- Min fremste styrke har alltid vært nettopp dette: å forstå de faktiske utfordringene i driften og finne løsninger som fungerer i hverdagen. Med KI på plass har jeg fått det verktøyet jeg alltid har manglet og som blir stadig viktigere på arbeidsmarkedet generelt:
+- Jeg kan nå underbygge prosesskunnskapen min med direkte teknisk gjennomføringskraft. I stedet for å vente på IT-avdelinger eller kjempe mot begrensninger i tungrodde standardsystemer, kan jeg selv prototype og bygge skreddersydde mikroløsninger (som PTS) som treffer brukernes behov nøyaktig.
+- Fokus på praktisk verdiskaping: Jeg har ingen ambisjon om å bli en tradisjonell koder. Jeg vil være i den operative hverdagen, men med KI som min tekniske forsterker kan jeg løfte virksomhetens prosesser fra idé til fungerende programvare på en brøkdel av tiden.
+- I en KI-drevet fremtid er det ikke nødvendigvis de som skriver mest kode som skaper mest verdi, men de som forstår arbeidsflyten, menneskene og prosessene godt nok til å be KI-en løse de riktige problemene.
 
 
 ### 5.5 Datasikkerhet og personvern
@@ -221,14 +212,13 @@ I en KI-drevet fremtid er det ikke nødvendigvis de som skriver mest kode som sk
 ## 6. Teknologiske implikasjoner
 
 ### 6.1 Kodekvalitet og vedlikehold
-Kvalitet og forståelighet: Koden Claude leverer fremstår på overflaten som ren, ryddig og veldokumentert. Utfordringen ligger i at KI ofte velger unødvendig komplekse omveier for enkle oppgaver. Uten dyp programmeringsbakgrunn risikerer man å sitte igjen med en «sort boks» man ikke fullt ut forstår.
-Vedlikehold og debugging: Den største fellen var feilsøking i dialog med KI-en; ofte løste modellen et isolert problem, men introduserte samtidig en ny sideeffekt et annet sted. For meg ble de over 1200 automatiserte testene og bruk av Git-branches redningen. Testene fungerte som et sikkerhetsnett som gjorde det trygt å vedlikeholde og bygge videre på løsningen.
-
+- Kvalitet og forståelighet: Koden Claude leverer fremstår på overflaten som ren, ryddig og veldokumentert. Utfordringen ligger i at KI ofte velger unødvendig komplekse omveier for enkle oppgaver. Uten dyp programmeringsbakgrunn risikerer man å sitte igjen med en «sort boks» man ikke fullt ut forstår.
+- Vedlikehold og debugging: Den største fellen var feilsøking i dialog med KI-en; ofte løste modellen et isolert problem, men introduserte samtidig en ny sideeffekt et annet sted. For meg ble de over 1200 automatiserte testene og bruk av Git-branches redningen. Testene fungerte som et sikkerhetsnett som gjorde det trygt å vedlikeholde og bygge videre på løsningen.
 
 ### 6.2 Standarder og beste praksis
-Modellen velger gjerne minste motstands vei og det mest vanlige mønsteret fra treningsdataene, ikke nødvendigvis den mest robuste industristandarden.
-Praktiske eksempler: Claude foreslo tidvis overflødige tredjepartsbiblioteker, og undervurderte kompleksiteten i fil- og datohåndtering i Excel. Modellen tok for eksempel ikke automatisk høyde for reelle kanttilfeller – som hva som skal skje hvis både planlegger og leverandør har redigert samme felt i et excel-ark.
-Mennesket som «gatekeeper»: Dette gjorde det tydelig at validering er avgjørende. BMAD-rammeverket tvang meg til å ta bevisste designvalg og sette absolutte krav, fremfor å stole blindt på at KI-ens første forslag var godt nok.
+- Modellen velger gjerne minste motstands vei og det mest vanlige mønsteret fra treningsdataene, ikke nødvendigvis den mest robuste industristandarden.
+- Praktiske eksempler: Claude foreslo tidvis overflødige tredjepartsbiblioteker, og undervurderte kompleksiteten i fil- og datohåndtering i Excel. Modellen tok for eksempel ikke automatisk høyde for reelle kanttilfeller – som hva som skal skje hvis både planlegger og leverandør har redigert samme felt i et excel-ark.
+- Mennesket som «gatekeeper»: Dette gjorde det tydelig at validering er avgjørende. BMAD-rammeverket tvang meg til å ta bevisste designvalg og sette absolutte krav, fremfor å stole blindt på at KI-ens første forslag var godt nok.
 
 ### 6.3 Fremtidig utvikling
 KI flytter tyngdepunktet i IT-bransjen. Terskelen for å bygge programvare senkes, slik at fagpersoner med dyp prosess- og domenekunnskap selv kan realisere skreddersydde verktøy når standardløsninger kommer til kort.
@@ -243,7 +233,7 @@ Fremtidens kjernekompetanse: Det viktigste blir ikke å huske syntaks, men å ku
 ### 7.1 Viktigste lærdommer
 1. Velg et case du kjenner fra før (domenekunnskap):
 
-Å utvikle en applikasjon basert på en reell problemstilling fra egen arbeidshverdag gir et enormt fortrinn. Eierskap til domenet gjør det mulig å vurdere om KI-ens løsninger faktisk holder mål i praksis, og sikrer at du løser et ekte behov fremfor en teoretisk øvelse.
+Å utvikle en applikasjon basert på en reell problemstilling fra egen arbeidshverdag gir et enormt fortrinn. Eierskap til domenet gjør det mulig å vurdere om KI-ens løsninger faktisk holder mål i praksis, og sikrer at du løser et ekte behov fremfor en teoretisk øvelse. Et eksempel kan avsløre mer enn en lang beskrivelse.
 
 2. Tilpass arbeidsformen etter egen livssituasjon:
 
@@ -254,15 +244,15 @@ Både individuelt arbeid og teamarbeid har sine klare fordeler og ulemper. Det a
 Ikke forhast deg eller prøv å «løpe foran» pensum. Den mest effektive læringen oppnås ved å følge forelesningenes struktur: Forstå konseptene og metodikken først, for deretter å omsette teorien direkte til praktisk koding umiddelbart etterpå.
 
 ### 7.2 Hva ville dere gjort annerledes
-Når jeg ser tilbake på prosessen, mener jeg at jeg tok de riktige valgene for mitt prosjekt og min egen læringskurve. Målet mitt var todelt: å mestre KI-assistert koding i praksis, og å utvikle en løsning for et reelt fagområde jeg kjenner godt. Å jobbe individuelt var det riktige valget ut fra min livs- og arbeidssituasjon.
-
-I etterpåklokskapens lys kan man alltids peke på detaljer og metodikk som kunne vært optimalisert. Likevel velger jeg en mer pragmatisk og deterministisk tilnærming: Jeg handlet ut fra de forutsetningene og den tiden jeg hadde til rådighet, og feilskjærene underveis var en helt nødvendig del av læringsprosessen. Det oppstod aldri noen kritiske 'showstoppere' eller røde lamper underveis, og jeg ville i bunn og grunn ikke ha gjort prosessen annerledes. Valgene jeg tok, førte meg i mål med både et fungerende produkt og verdifull kompetanse.
+- Når jeg ser tilbake på prosessen, mener jeg at jeg tok de riktige valgene for mitt prosjekt og min egen læringskurve. Målet mitt var todelt: å mestre KI-assistert koding i praksis, og å utvikle en løsning for et reelt fagområde jeg kjenner godt. Å jobbe individuelt var det riktige valget ut fra min livs- og arbeidssituasjon.
+- Neste gang ville jeg satt meg ned med en fiktiv jobb før jeg ba Claude skrive en omfattende kravspesifikasjon. Jeg ville sendt ut tegningen, fått en telefon, endret revisjonen og latt den gamle fila komme i retur. Da tror jeg vi hadde kommet fram til trinnmodellen tidligere, og jeg hadde sluppet å lese gjennom en hel del dokumentasjon to ganger.
+- Jeg ville også gitt Claude lov til å jobbe selvstendig igjen. Men før en endring som kan overskrive en opplysning, ville jeg bedt om å få se ett konkret eksempel på hva som står i systemet før og etter. Det er en kontroll jeg kan gjøre selv.
+- I etterpåklokskapens lys kan man alltids peke på detaljer og metodikk som kunne vært optimalisert. Likevel velger jeg en mer pragmatisk tilnærming: Jeg handlet ut fra de forutsetningene og den tiden jeg hadde til rådighet, og feilskjærene underveis var en helt nødvendig del av læringsprosessen. Det oppstod aldri noen kritiske 'showstoppere' eller røde lamper underveis, og jeg ville i bunn og grunn ikke ha gjort prosessen annerledes. Valgene jeg tok, førte meg i mål med både et fungerende produkt og verdifull kompetanse.
 
 ### 7.3 Anbefalinger
-Velg et prosjekt du har et reelt forhold til: Mitt viktigste råd er å velge et domene du kjenner godt fra før. Det er i dette skjæringspunktet magien skjer: når din egen fag- og bransjekunnskap møter KI-ens teknologiske gjennomføringskraft, får du det beste fra to verdener. Uten domenekunnskap blir det nesten umulig å vurdere om forretningslogikken KI-en foreslår faktisk gir mening.
-Følg progresjonen trinn for trinn: Følg forelesningene tett og gjør det praktiske arbeidet fortløpende etter hver modul. Ikke hopp direkte til kodingen: Få først en grundig forklaring på konseptene, og begynn implementeringen først når du faktisk har forstått hensikten bak hvert steg.
-
-Fallgruver å unngå
+- Velg et prosjekt du har et reelt forhold til: Mitt viktigste råd er å velge et domene du kjenner godt fra før. Det er i dette skjæringspunktet magien skjer: når din egen fag- og bransjekunnskap møter KI-ens teknologiske gjennomføringskraft, får du det beste fra to verdener. Uten domenekunnskap blir det nesten umulig å vurdere om forretningslogikken KI-en foreslår faktisk gir mening.
+- Følg progresjonen trinn for trinn: Følg forelesningene tett og gjør det praktiske arbeidet fortløpende etter hver modul. Ikke hopp direkte til kodingen: Få først en grundig forklaring på konseptene, og begynn implementeringen først når du faktisk har forstått hensikten bak hvert steg.
+- Fallgruver å unngå
 «Ville vesten»-fellen: Å be KI-en kode før kravspesifikasjonen er klar, fører bare til bortkastet tid og en uoversiktlig kodebase.
 Blind tillit og «feilsøkings-sirkelen»: Ikke anta at koden fungerer bare fordi KI-en påstår det. Den største fellen er å ukritisk mate feilmeldinger tilbake til modellen; ofte fikser den det umiddelbare symptomet, men introduserer samtidig nye, skjulte feil andre steder.
 Å velge et fiktivt eller ukjent case: Uten eierskap til problemstillingen blir det vanskelig å oppdage når KI-en foreslår naive eller ubrukelige løsninger for sluttbrukeren.
@@ -273,25 +263,22 @@ Blind tillit og «feilsøkings-sirkelen»: Ikke anta at koden fungerer bare ford
 
 Dette prosjektet har vært en lærerik reise som startet med et helt reelt problem fra min egen arbeidshverdag: behovet for å få kontroll på leverandøroppfølging og tegningsrevisjoner gjennom webapplikasjonen PTS.
 
-Hvorfor jeg valgte å stå alene
+Hvorfor jeg valgte å stå alene:
 Med over 40 timer i uken i full jobb og en travel hverdag, innså jeg tidlig at det ville bli for krevende å samkjøre kalendere og tempo i et studentteam. Selv om jeg har god erfaring med teamarbeid fra før, valgte jeg derfor å gjennomføre oppgaven alene. Dette ga meg nødvendig fleksibilitet, men viktigst av alt: Det ga meg muligheten til å teste ut og virkelig lære KI-assistert koding på mine egne premisser.
 
-Hva som fungerte bra
-Spille på egne styrker: Min styrke ligger i produktdefinisjon, kravspesifikasjon og presise beskrivelser, ikke i å skrive rå kodesyntaks. Samarbeidet med Claude fungerte optimalt fordi jeg kunne innta rollen som «arkitekt og bestiller», mens KI-en tok seg av implementeringen.
+Hva som fungerte bra:
+Spille på egne styrker. Min styrke ligger i produktdefinisjon, kravspesifikasjon og presise beskrivelser, ikke i å skrive rå kodesyntaks. Samarbeidet med Claude fungerte optimalt fordi jeg kunne innta rollen som «arkitekt og bestiller», mens KI-en tok seg av implementeringen.
 Det å ha en partner som aldri blir sliten, og som kan kaste frem forslag eller endre retning umiddelbart, ga en enorm fremdrift.
 
-Struktur og trygghet
-Kravet om testing og versjonskontroll med Git ga en orden jeg ellers ikke ville hatt. Med over 1200 tester vet jeg nå at kjernelogikken faktisk holder mål.
+Struktur og trygghet: Kravet om testing og versjonskontroll med Git ga en orden jeg ellers ikke ville hatt. Med over 1200 tester vet jeg nå at kjernelogikken faktisk holder mål.
 
-Hva som fungerte mindre bra (og var utfordrende)
-Mer krevende enn antatt: Jeg trodde i utgangspunktet prosessen skulle være enklere – en slags «fortell hva du vil ha, så fikser KI-en resten». Det viste seg raskt å ikke stemme.
+Hva som fungerte mindre bra (og var utfordrende): Prosjektet var mer krevende enn antatt. Jeg trodde i utgangspunktet prosessen skulle være enklere – en slags «fortell hva du vil ha, så fikser KI-en resten». Det viste seg raskt å ikke stemme.
 
 Bratt læringskurve med BMAD og tokens: Å tilpasse seg BMAD-rammeverket, fornuftig bruk av tokens og kravene stilt av studieveileder var mest utfordrende.  Det ble mange runder med oppklarende spørsmål frem og tilbake før Claude og jeg «snakket samme språk».
 
 Avgrensning av pensum: Med et omfattende pensum og begrenset tid var det krevende å ikke overkomplisere løsningen, men tørre å luke vekk ting som ikke var strengt nødvendige for mitt case.
 
-Veien videre
-Blir det en koder ut av meg etter dette? Tvilsomt – til det trives jeg altfor godt i den fysiske og praktiske prosjektverdenen. Men faget har gitt meg en uvurderlig mellomvei. I rollen som dokumentasjon og systemansvarlig har jeg nå fått verktøyene og tryggheten til å bygge skreddersydde løsninger selv når standardprogrammene svikter. For meg har KI vist seg som en fantastisk brobygger mellom forretningslogikk og ferdig programvare.
+Veien videre: Blir det en koder ut av meg etter dette? Tvilsomt – til det trives jeg altfor godt i den fysiske og praktiske prosjektverdenen. Men faget har gitt meg en uvurderlig mellomvei. I rollen som dokumentasjon og systemansvarlig har jeg nå fått verktøyene og tryggheten til å bygge skreddersydde løsninger selv når standardprogrammene svikter. For meg har KI vist seg som en fantastisk brobygger mellom forretningslogikk og ferdig programvare.
 
 ## 8. Vedlegg
 
@@ -301,7 +288,7 @@ Alt av underlaget finnes i Git Hub.
 - Sesjonslogger: `.logs/radmila/`
 - Planleggingsdokumenter: `.docs/planning-artifacts/`
 - Spesifikasjoner med gjennomgang: `.docs/implementation-artifacts/spec-*.md`
-
-
-
-**Ordantall:** [app. 4800-5000 ord]
+- Utvalgte instrukser til Claude Code i `.docs/reflection/promptliste.md`
+- Svar på faglærerens spørsmål i `.docs/planning-artifacts/prds/prd-PTS-2026-11-08/response-to-prd-feedback.md`
+- Nettleser- og tilgjengelighetskontroll i `.docs/implementation-artifacts/browser-checklist.md` og `accessibility-check.md`
+Omfang · Omtrent 5000 ord før vedlegg.
