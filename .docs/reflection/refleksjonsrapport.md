@@ -263,11 +263,7 @@ Blind tillit og «feilsøkings-sirkelen»: Ikke anta at koden fungerer bare ford
 
 Dette prosjektet har vært en lærerik reise som startet med et helt reelt problem fra min egen arbeidshverdag: behovet for å få kontroll på leverandøroppfølging og tegningsrevisjoner gjennom webapplikasjonen PTS.
 
-Hvorfor jeg valgte å stå alene:
-Med over 40 timer i uken i full jobb og en travel hverdag, innså jeg tidlig at det ville bli for krevende å samkjøre kalendere og tempo i et studentteam. Selv om jeg har god erfaring med teamarbeid fra før, valgte jeg derfor å gjennomføre oppgaven alene. Dette ga meg nødvendig fleksibilitet, men viktigst av alt: Det ga meg muligheten til å teste ut og virkelig lære KI-assistert koding på mine egne premisser.
-
-Hva som fungerte bra:
-Spille på egne styrker. Min styrke ligger i produktdefinisjon, kravspesifikasjon og presise beskrivelser, ikke i å skrive rå kodesyntaks. Samarbeidet med Claude fungerte optimalt fordi jeg kunne innta rollen som «arkitekt og bestiller», mens KI-en tok seg av implementeringen.
+Hva som fungerte bra: Spille på egne styrker. Min styrke ligger i produktdefinisjon, kravspesifikasjon og presise beskrivelser, ikke i å skrive rå kodesyntaks. Samarbeidet med Claude fungerte optimalt fordi jeg kunne innta rollen som «arkitekt og bestiller», mens KI-en tok seg av implementeringen.
 Det å ha en partner som aldri blir sliten, og som kan kaste frem forslag eller endre retning umiddelbart, ga en enorm fremdrift.
 
 Struktur og trygghet: Kravet om testing og versjonskontroll med Git ga en orden jeg ellers ikke ville hatt. Med over 1200 tester vet jeg nå at kjernelogikken faktisk holder mål.
